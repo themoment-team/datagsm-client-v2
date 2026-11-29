@@ -27,3 +27,11 @@ type TextLinkProps = ComponentProps<typeof Link>;
 export const TextLink = ({ className, ...props }: TextLinkProps) => (
   <Link className={cn(textButtonVariants(), className)} {...props} />
 );
+
+type TextAnchorProps = ComponentProps<'a'>;
+
+// 다른 앱(다른 배포) 주소로 가는 글자 링크는 TextAnchor를 쓴다. 모양은 TextLink와 같고 일반 <a>를 그린다.
+// 다른 배포로는 next/link의 앱 안 이동과 prefetch가 동작하지 않기 때문이다(AGENTS.md 레이아웃과 앱 간 이동).
+export const TextAnchor = ({ className, ...props }: TextAnchorProps) => (
+  <a className={cn(textButtonVariants(), className)} {...props} />
+);
