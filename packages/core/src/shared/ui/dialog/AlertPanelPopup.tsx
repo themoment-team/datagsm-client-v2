@@ -24,11 +24,13 @@ type AlertPanelPopupProps = Pick<
 //   AlertPanel의 본문 div는 줄어들지 않으므로(min-height: auto) 창에서 [&>div]:min-h-0으로 풀어 준다.
 // - 덮개: 사이드바는 두고 사이드바와 창 사이(왼쪽 칸들)만 scrim-card로 덮는다. 왼쪽 끝은 AppSidebar 폭(w-68, 272)과 맞춘다.
 //   덮개 밖(사이드바)을 눌러도 Base UI가 바깥 클릭으로 본다. 모달이라 뒤 화면 조작과 문서 스크롤은 Base UI가 막는다.
+//   화면이 사이드바 272 + 창 최소 폭 429.5(= 1264 × 560/1648) = 701.5보다 좁으면 둘 사이에 덮을 자리가 없어
+//   덮개 폭이 0이 되므로, 그때는 사이드바까지 창 왼쪽 전체를 덮는다. 화면이 창 폭보다 좁으면 창이 화면 전체를 덮는다.
 // - 모션: Figma에 없어 넣지 않았다.
 export const AlertPanelPopup = ({ children, ...panelProps }: AlertPanelPopupProps) => (
   // 창 폭을 한 번만 적고 창 폭과 덮개 오른쪽 끝이 함께 쓴다. 100%는 쓰는 곳(fixed)의 기준인 화면 폭이다.
   <BaseDialog.Portal className="[--card-width:min(100%,calc(max(1264px,100%_-_--spacing(68))*560/1648))]">
-    <BaseDialog.Backdrop className="fixed inset-y-0 right-(--card-width) left-68 z-40 bg-scrim-card" />
+    <BaseDialog.Backdrop className="fixed inset-y-0 right-(--card-width) left-68 z-40 bg-scrim-card max-[701.5px]:left-0" />
     <BaseDialog.Popup
       className="fixed inset-y-0 right-0 z-40 w-(--card-width) max-w-none backdrop-blur-glass [&>div]:min-h-0"
       render={(props) => (
