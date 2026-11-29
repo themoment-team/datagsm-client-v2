@@ -15,12 +15,12 @@ const NotFound = async () => {
 
   return (
     <NotFoundSwitch
-      console={
+      consoleNotFound={
         <ShellLayout>
           <NotFoundPage />
         </ShellLayout>
       }
-      landing={
+      landingNotFound={
         <>
           {/* 루트 레이아웃은 랜딩 때문에 공통 배경을 깔지 않는다. 카드 404는 셸 밖이라 배경을 여기서 깐다. */}
           <IridescenceBackground />
