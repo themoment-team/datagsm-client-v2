@@ -98,6 +98,32 @@ describe('HelpPanel', () => {
     expect(screen.getByRole('button', { name: '관련 문서 접기' })).toHaveFocus();
   });
 
+  // 누른 기억이 남으면, 나중에 다른 이유로 접힘이 바뀔 때 포커스를 가져간다.
+  it('누른 뒤 부모가 값을 바꾸지 않았다면 나중에 접힘이 바뀌어도 포커스를 가져가지 않는다', () => {
+    const panel = (collapsed: boolean, searchValue: string) => (
+      <HelpPanel
+        collapsed={collapsed}
+        // 요청을 받아도 값을 바꾸지 않는 부모
+        onCollapsedChange={vi.fn()}
+        synced
+        onSync={vi.fn()}
+        searchValue={searchValue}
+        onSearchChange={vi.fn()}
+        docHref="https://docs.datagsm.kr"
+      >
+        <p>문서 본문</p>
+      </HelpPanel>
+    );
+    const { rerender } = render(panel(true, ''));
+
+    fireEvent.click(screen.getByRole('button', { name: '관련 문서 펼치기' }));
+    // 접힘과 상관없는 이유(검색어)로 한 번 다시 그린 뒤, 부모가 다른 이유로 펼친다.
+    rerender(panel(true, '토큰'));
+    rerender(panel(false, '토큰'));
+
+    expect(screen.getByRole('button', { name: '관련 문서 접기' })).not.toHaveFocus();
+  });
+
   it('처음 그릴 때는 포커스를 가져가지 않는다', () => {
     renderPanel({ collapsed: true });
 

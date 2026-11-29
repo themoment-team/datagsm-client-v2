@@ -8,7 +8,7 @@ import { HelpTitle } from '@datagsm/core/shared/ui/help-title';
 import { ChevronLeftIcon, FileTextIcon, SearchIcon } from '@datagsm/core/shared/ui/icon';
 import { IconButton } from '@datagsm/core/shared/ui/icon-button';
 import { Panel } from '@datagsm/core/shared/ui/panel-layout';
-import { TextLink } from '@datagsm/core/shared/ui/text-button';
+import { TextAnchor } from '@datagsm/core/shared/ui/text-button';
 
 interface HelpPanelProps {
   // 접힘 여부. 저장하지 않으므로 화면을 옮기거나 새로고침하면 다시 펼쳐진다(이슈 #54).
@@ -51,18 +51,22 @@ export const HelpPanel = ({
   const toggleRef = useRef<HTMLButtonElement>(null);
   // 접기·펼치기 버튼을 누르면 그 버튼이 사라지고 반대 버튼이 새로 그려진다.
   // 키보드 사용자의 포커스가 body로 떨어지지 않도록, 직접 누른 경우에만 새 버튼으로 포커스를 옮긴다.
-  const focusToggleRef = useRef(false);
+  // 누른 버튼이 요청한 값을 기억해 두고, 누른 뒤 첫 렌더에서 그 값이 반영됐을 때만 옮긴다.
+  // 반영되지 않았으면(부모가 값을 바꾸지 않음) 그 렌더에서 기억을 지워, 나중에 다른 이유로
+  // collapsed가 바뀔 때 엉뚱하게 포커스를 가져가지 않게 한다.
+  const focusTargetRef = useRef<boolean | null>(null);
 
   const toggle = (next: boolean) => {
-    focusToggleRef.current = true;
+    focusTargetRef.current = next;
     onCollapsedChange(next);
   };
 
   useEffect(() => {
-    if (!focusToggleRef.current) return;
-    focusToggleRef.current = false;
-    toggleRef.current?.focus();
-  }, [collapsed]);
+    const target = focusTargetRef.current;
+    if (target === null) return;
+    focusTargetRef.current = null;
+    if (target === collapsed) toggleRef.current?.focus();
+  });
 
   if (collapsed) {
     return (
@@ -120,8 +124,9 @@ export const HelpPanel = ({
           </label>
         </>
       }
-      // 문서 사이트는 다른 앱(다른 배포)이다. 다른 origin의 절대 주소라 next/link는 앱 안 이동·prefetch 없이 일반 <a>로 동작한다.
-      footer={<TextLink href={docHref}>문서 사이트에서 열기</TextLink>}
+      // 문서 사이트는 다른 앱(다른 배포)이라 next/link가 아닌 일반 <a>(TextAnchor)로 간다.
+      // Figma에 새 탭 표시가 없어 같은 탭에서 연다.
+      footer={<TextAnchor href={docHref}>문서 사이트에서 열기</TextAnchor>}
     >
       {/* Figma "문서": 문서 경로·제목 묶음과 본문 사이 간격 24. */}
       <div className="flex flex-col gap-6">{children}</div>
