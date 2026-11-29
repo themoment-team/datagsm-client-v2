@@ -1,0 +1,106 @@
+import { useState } from 'react';
+
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { HelpPanel } from './HelpPanel';
+
+const renderPanel = (props: Partial<React.ComponentProps<typeof HelpPanel>> = {}) =>
+  render(
+    <HelpPanel
+      collapsed={false}
+      onCollapsedChange={vi.fn()}
+      synced
+      onSync={vi.fn()}
+      searchValue=""
+      onSearchChange={vi.fn()}
+      docHref="https://docs.datagsm.kr"
+      {...props}
+    >
+      <p>문서 본문</p>
+    </HelpPanel>,
+  );
+
+// 페이지처럼 접힘 상태를 바깥 useState로 들고 있는 경우다.
+const StatefulPanel = () => {
+  const [collapsed, setCollapsed] = useState(false);
+  return (
+    <HelpPanel
+      collapsed={collapsed}
+      onCollapsedChange={setCollapsed}
+      synced
+      onSync={() => {}}
+      searchValue=""
+      onSearchChange={() => {}}
+      docHref="https://docs.datagsm.kr"
+    >
+      <p>문서 본문</p>
+    </HelpPanel>
+  );
+};
+
+describe('HelpPanel', () => {
+  it('펼침 상태에서 제목·문서 검색·본문·문서 사이트 링크를 그린다', () => {
+    const onSearchChange = vi.fn();
+    renderPanel({ onSearchChange });
+
+    expect(screen.getByRole('region', { name: '관련 문서' })).toBeInTheDocument();
+    expect(screen.getByText('관련 문서')).toBeInTheDocument();
+    expect(screen.getByText('문서 본문')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '문서 사이트에서 열기' })).toHaveAttribute(
+      'href',
+      'https://docs.datagsm.kr',
+    );
+
+    fireEvent.change(screen.getByRole('searchbox', { name: '문서 검색' }), {
+      target: { value: 'OAuth' },
+    });
+    expect(onSearchChange).toHaveBeenCalledWith('OAuth');
+  });
+
+  it('접기 버튼은 aria-expanded=true이고 누르면 접기를 요청한다', () => {
+    const onCollapsedChange = vi.fn();
+    renderPanel({ onCollapsedChange });
+
+    const collapse = screen.getByRole('button', { name: '관련 문서 접기' });
+    expect(collapse).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(collapse);
+    expect(onCollapsedChange).toHaveBeenCalledWith(true);
+  });
+
+  it('접힘 상태는 칸 전체가 펼치기 버튼 하나다', () => {
+    const onCollapsedChange = vi.fn();
+    renderPanel({ collapsed: true, onCollapsedChange });
+
+    const buttons = screen.getAllByRole('button');
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toHaveAccessibleName('관련 문서 펼치기');
+    expect(buttons[0]).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('문서 본문')).not.toBeInTheDocument();
+
+    fireEvent.click(buttons[0]!);
+    expect(onCollapsedChange).toHaveBeenCalledWith(false);
+  });
+
+  // 누른 버튼이 사라져도 키보드 포커스를 잃지 않게 새로 그려진 반대 버튼으로 옮긴다.
+  it('접고 펼 때 포커스가 새로 그려진 토글 버튼으로 옮겨 간다', () => {
+    render(<StatefulPanel />);
+
+    const collapse = screen.getByRole('button', { name: '관련 문서 접기' });
+    collapse.focus();
+    fireEvent.click(collapse);
+
+    const expand = screen.getByRole('button', { name: '관련 문서 펼치기' });
+    expect(expand).toHaveFocus();
+
+    fireEvent.click(expand);
+    expect(screen.getByRole('button', { name: '관련 문서 접기' })).toHaveFocus();
+  });
+
+  it('처음 그릴 때는 포커스를 가져가지 않는다', () => {
+    renderPanel({ collapsed: true });
+
+    expect(document.body).toHaveFocus();
+  });
+});
