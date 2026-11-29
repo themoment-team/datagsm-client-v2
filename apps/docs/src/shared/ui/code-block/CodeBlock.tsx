@@ -1,5 +1,7 @@
 'use client';
 
+import { useId } from 'react';
+
 import { cn } from '@datagsm/core/shared/lib';
 import { Button } from '@datagsm/core/shared/ui/button';
 import { CopyIcon } from '@datagsm/core/shared/ui/icon';
@@ -18,6 +20,8 @@ interface CodeBlockProps {
 // - 바탕 table-head, 모서리 4. 머리: 높이 40, 왼쪽 16·오른쪽 8, 아래 1px line, 제목 label-14 text-muted.
 // - 복사: WF/Button Ghost. 결과는 토스트로 알린다(문서 앱 루트 레이아웃에 Toaster가 있다).
 // - 코드: 여백 16, 글자 code-12. 긴 줄은 접지 않고 가로로 스크롤한다(Figma에 긴 줄 변형이 없어 코드 관례를 따랐다).
+// - 머리 줄 전체가 figcaption이다(figcaption은 figure의 첫째 자식이어야 한다). 복사 버튼 글자가 이름에 섞이지 않도록
+//   figure의 이름은 aria-labelledby로 제목 글자만 가리킨다.
 // - 문법 강조는 하지 않는다. 라이브러리를 더하지 않고 Figma도 한 가지 글자색이다.
 export const CodeBlock = ({ title, code, className }: CodeBlockProps) => {
   // clipboard가 없는 환경(HTTPS가 아닌 주소)은 writeText 전에 TypeError가 나므로 함께 catch한다.
@@ -30,12 +34,17 @@ export const CodeBlock = ({ title, code, className }: CodeBlockProps) => {
     }
   };
 
+  const titleId = useId();
+
   return (
-    <figure className={cn('overflow-hidden rounded bg-table-head', className)}>
-      <div className="flex h-10 items-center gap-2 border-b border-line pr-2 pl-4">
-        <figcaption className="min-w-0 flex-1 truncate text-label-14 text-foreground-muted">
+    <figure
+      aria-labelledby={titleId}
+      className={cn('overflow-hidden rounded bg-table-head', className)}
+    >
+      <figcaption className="flex h-10 items-center gap-2 border-b border-line pr-2 pl-4">
+        <span id={titleId} className="min-w-0 flex-1 truncate text-label-14 text-foreground-muted">
           {title}
-        </figcaption>
+        </span>
         <Button
           variant="ghost"
           className="shrink-0"
@@ -45,7 +54,7 @@ export const CodeBlock = ({ title, code, className }: CodeBlockProps) => {
           <CopyIcon />
           복사
         </Button>
-      </div>
+      </figcaption>
       <ScrollArea orientation="horizontal" label={`${title} 코드`} contentClassName="p-4">
         <pre className="font-mono text-code-12 text-foreground">
           <code>{code}</code>

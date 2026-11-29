@@ -34,6 +34,17 @@ describe('CodeBlock', () => {
     expect(code?.parentElement).toHaveClass('font-mono', 'text-code-12', 'text-foreground');
   });
 
+  // figcaption은 figure의 첫째 자식이어야 제목이 코드 블록의 이름으로 연결된다.
+  it('머리 줄이 figure의 첫째 자식 figcaption이고 figure 이름은 제목이다', () => {
+    render(<CodeBlock title="cURL" code={CODE} />);
+    const figure = screen.getByRole('figure', { name: 'cURL' });
+
+    expect(figure.firstElementChild?.tagName).toBe('FIGCAPTION');
+    expect(figure.firstElementChild).toContainElement(
+      screen.getByRole('button', { name: 'cURL 복사' }),
+    );
+  });
+
   it('긴 줄은 접지 않고 이름 있는 가로 스크롤 영역에 둔다', () => {
     render(<CodeBlock title="cURL" code={CODE} />);
 
