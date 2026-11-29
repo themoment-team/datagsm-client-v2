@@ -27,6 +27,8 @@ it.each(['triple', 'main-side', 'docs-example'] as const)(
     const portalClass = dialog.parentElement!.className;
 
     expect(portalClass).toContain(`max(${minWidth}px,`);
+    // 화면이 카드 최소 폭보다 좁아도 창이 화면 밖으로 밀리지 않게 화면 폭으로 상한을 둔다.
+    expect(portalClass).toContain('[--card-width:min(100%,');
     expect(portalClass).toContain(`*${columns.at(-1)}/${columns.reduce((a, b) => a + b, 0)}`);
   },
 );
