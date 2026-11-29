@@ -10,7 +10,7 @@ const visibleSlots = () =>
   within(screen.getByRole('navigation', { name: '페이지' }))
     .getAllByRole('listitem')
     .slice(1, -1)
-    .map((item) => item.textContent || (item.querySelector('input') ? 'input' : ''));
+    .map((item) => (item.querySelector('input') ? 'input' : item.textContent));
 
 // onPageChange를 받아 page를 바꾸는 실제 사용 모양
 const ControlledPagination = ({
@@ -157,9 +157,51 @@ describe('Pagination', () => {
       fireEvent.keyDown(input, { key: 'Enter' });
 
       expect(handlePageChange).not.toHaveBeenCalled();
-      expect(screen.getByRole('textbox', { name: '이동할 쪽 번호' })).toBeInTheDocument();
+      const after = screen.getByRole('textbox', { name: '이동할 쪽 번호' });
+      expect(after).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByRole('alert')).toHaveTextContent('1~16쪽 사이만 입력할 수 있습니다');
+      expect(after).toHaveAccessibleDescription(
+        '1~16쪽 중 하나를 입력하고 Enter를 누르세요 1~16쪽 사이만 입력할 수 있습니다',
+      );
     },
   );
+
+  it('입력은 처음부터 허용 범위를 설명으로 읽고, 다시 고치면 오류를 지운다', () => {
+    render(<Pagination page={1} totalPages={16} onPageChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /쪽 번호 입력/ }));
+    const input = screen.getByRole('textbox', { name: '이동할 쪽 번호' });
+
+    expect(input).toHaveAccessibleDescription('1~16쪽 중 하나를 입력하고 Enter를 누르세요');
+    expect(input).not.toHaveAttribute('aria-invalid');
+
+    fireEvent.change(input, { target: { value: '99' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.change(input, { target: { value: '9' } });
+
+    expect(input).not.toHaveAttribute('aria-invalid');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  // router.push·startTransition처럼 page가 Enter 다음 렌더보다 늦게 바뀌는 경우다.
+  it('page가 늦게 바뀌어도 이동한 쪽 버튼으로 포커스를 옮긴다', () => {
+    const handlePageChange = vi.fn();
+    const { rerender } = render(
+      <Pagination page={6} totalPages={16} onPageChange={handlePageChange} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: '쪽 번호 입력(8~15쪽 생략)' }));
+    const input = screen.getByRole('textbox', { name: '이동할 쪽 번호' });
+
+    fireEvent.change(input, { target: { value: '12' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(handlePageChange).toHaveBeenCalledWith(12);
+    // 아직 page=6인 렌더에서는 이전 쪽으로 포커스를 옮기지 않는다.
+    expect(screen.getByRole('button', { name: '6쪽' })).not.toHaveFocus();
+
+    rerender(<Pagination page={12} totalPages={16} onPageChange={handlePageChange} />);
+
+    expect(screen.getByRole('button', { name: '12쪽' })).toHaveFocus();
+  });
 
   it("앞뒤 '…'은 따로 입력으로 바뀐다", () => {
     render(<Pagination page={8} totalPages={16} onPageChange={vi.fn()} />);
