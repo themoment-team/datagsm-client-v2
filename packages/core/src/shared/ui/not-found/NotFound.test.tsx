@@ -7,8 +7,12 @@ import { NotFoundPane } from './NotFoundPane';
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   window.history.replaceState(null, '', '/');
 });
+
+// jsdom에는 Navigation API가 없어서 canGoBack 값을 정해 넣는다.
+const stubCanGoBack = (canGoBack: boolean) => vi.stubGlobal('navigation', { canGoBack });
 
 it('본문 칸은 404 안내와 주 버튼, 이전 페이지 버튼을 그린다', () => {
   render(<NotFoundPane homeLabel="학생 관리로 이동" homeHref="/students" />);
@@ -27,11 +31,12 @@ it('본문 칸은 404 안내와 주 버튼, 이전 페이지 버튼을 그린다
   );
 });
 
-it('이전 페이지는 기록이 없으면 주 버튼과 같은 곳으로 이동한다', () => {
+it('이전 페이지는 앱 안에서 돌아갈 기록이 없으면 주 버튼과 같은 곳으로 이동한다', () => {
   const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
+  // 첫 기록으로 뒤로 돌아온 경우처럼 history.length는 1보다 커도 canGoBack은 false다.
+  window.history.pushState(null, '', '/next');
+  stubCanGoBack(false);
   render(<NotFoundPane homeLabel="애플리케이션으로 이동" homeHref="/applications" />);
-  // jsdom의 첫 기록 하나뿐이라 돌아갈 곳이 없다.
-  expect(window.history.length).toBe(1);
 
   const link = screen.getByRole('link', { name: '이전 페이지' });
   // fireEvent는 기본 동작을 막지 않았으면 true를 준다. 막지 않았으므로 href로 이동한다.
@@ -40,12 +45,35 @@ it('이전 페이지는 기록이 없으면 주 버튼과 같은 곳으로 이�
   expect(back).not.toHaveBeenCalled();
 });
 
-it('이전 페이지는 기록이 있으면 링크 이동을 막고 뒤로 간다', () => {
+it('이전 페이지는 Navigation API가 없는 브라우저에서 주 버튼과 같은 곳으로 이동한다', () => {
   const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
-  window.history.pushState(null, '', '/previous');
+  window.history.pushState(null, '', '/next');
+  expect('navigation' in window).toBe(false);
+  render(<NotFoundPane homeLabel="애플리케이션으로 이동" homeHref="/applications" />);
+
+  expect(fireEvent.click(screen.getByRole('link', { name: '이전 페이지' }))).toBe(true);
+  expect(back).not.toHaveBeenCalled();
+});
+
+it('이전 페이지는 앱 안에서 돌아갈 기록이 있으면 링크 이동을 막고 뒤로 간다', () => {
+  const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
+  stubCanGoBack(true);
   render(<NotFoundPane homeLabel="애플리케이션으로 이동" homeHref="/applications" />);
 
   expect(fireEvent.click(screen.getByRole('link', { name: '이전 페이지' }))).toBe(false);
+  expect(back).toHaveBeenCalledTimes(1);
+});
+
+it('이전 페이지는 다른 앱 주소로 가는 fallback도 같은 규칙으로 동작한다', () => {
+  const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
+  stubCanGoBack(true);
+  render(
+    <NotFoundPane homeLabel="애플리케이션으로 이동" homeHref="https://datagsm.kr/applications" />,
+  );
+
+  const link = screen.getByRole('link', { name: '이전 페이지' });
+  expect(link).toHaveAttribute('href', 'https://datagsm.kr/applications');
+  expect(fireEvent.click(link)).toBe(false);
   expect(back).toHaveBeenCalledTimes(1);
 });
 
