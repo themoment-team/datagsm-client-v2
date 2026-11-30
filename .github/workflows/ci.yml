@@ -82,7 +82,7 @@ jobs:
       # 웹훅 시크릿이 없으면(fork PR 포함) 알림만 건너뛰고(ack_no_webhook), 알림이 실패해도 CI 결과는 바꾸지 않는다(nofail 기본값).
       # 새 커밋으로 취소된 실행(cancel-in-progress)은 success()·failure() 모두 아니라서 알리지 않는다.
       - name: Success Discord Notification
-        uses: sarisia/actions-status-discord@v1.16.0
+        uses: sarisia/actions-status-discord@v1.16.1
         if: success()
         with:
           webhook: ${{ secrets.DISCORD_WEBHOOK_URL }}
@@ -97,7 +97,7 @@ jobs:
           color: 0x4CAF50
 
       - name: Failure Discord Notification
-        uses: sarisia/actions-status-discord@v1.16.0
+        uses: sarisia/actions-status-discord@v1.16.1
         if: failure()
         with:
           webhook: ${{ secrets.DISCORD_WEBHOOK_URL }}
