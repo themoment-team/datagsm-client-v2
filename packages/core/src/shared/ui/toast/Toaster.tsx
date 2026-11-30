@@ -34,7 +34,7 @@ const ToastList = () => {
       key={item.id}
       toast={item}
       swipeDirection="up"
-      className="absolute inset-x-0 top-0 mx-auto flex w-fit max-w-full translate-x-(--toast-swipe-movement-x) translate-y-(--offset-y) items-center gap-3 rounded border border-glass-line bg-toast-fill p-4 text-foreground backdrop-blur-glass-toast transition-opacity duration-300 ease-out select-none [--offset-y:calc(var(--toast-offset-y)+var(--toast-index)*0.5rem+var(--toast-swipe-movement-y))] after:absolute after:inset-x-0 after:top-full after:h-2 data-ending-style:opacity-0 data-limited:opacity-0 data-starting-style:opacity-0 data-swiping:transition-none motion-safe:transition-[opacity,translate] motion-safe:data-starting-style:-translate-y-full"
+      className="absolute inset-x-0 top-0 mx-auto flex w-fit max-w-full translate-x-(--toast-swipe-movement-x) translate-y-(--offset-y) items-center gap-3 rounded border border-glass-line bg-toast-fill p-4 text-foreground backdrop-blur-glass-toast transition-opacity duration-300 ease-out select-none [--offset-y:calc(var(--toast-offset-y)+var(--toast-index)*0.5rem+var(--toast-swipe-movement-y))] after:absolute after:inset-x-0 after:top-full after:h-2 data-ending-style:opacity-0 data-limited:opacity-0 data-starting-style:opacity-0 data-swiping:[transform:none]! data-swiping:transition-none motion-safe:transition-[opacity,translate] motion-safe:data-starting-style:-translate-y-full"
     >
       {item.data?.icon ?? <CheckCircleIcon />}
       <div className="flex min-w-0 flex-col">
@@ -54,6 +54,9 @@ const ToastList = () => {
 // - 여러 개: 새 토스트가 맨 위에 오고 앞의 토스트는 아래로 8 간격을 두고 밀린다. 한 번에 3개까지 보이고(Base UI 기본),
 //   넘친 오래된 토스트는 숨긴다. 토스트 사이 8도 마우스가 머문 것으로 보도록 ::after로 메운다.
 // - 동작: 5초 뒤 닫히고, 마우스를 올리거나 포커스가 가면 타이머가 멈춘다. 위로 밀어 닫는다. 닫기 버튼은 Figma에 없다.
+//   위치는 CSS translate 속성 하나로 정한다(쌓임 위치 + 끄는 이동량 --toast-swipe-movement-*).
+//   Base UI는 끄는 동안 인라인 transform에도 같은 이동량을 넣는데, Tailwind의 translate는 transform과 다른 속성이라
+//   둘이 더해져 두 배로 움직인다. 그래서 끄는 동안(data-swiping) 인라인 transform을 !important로 끈다.
 //   스크린 리더 알림(live region)과 F6 이동은 Base UI 기본 동작이다.
 // - 모션: Figma에 없어 위에서 내려오며 나타나고 흐려지며 사라지게 했다. 동작 줄이기 설정이면 투명도만 바꾼다.
 export const Toaster = () => {

@@ -27,6 +27,8 @@ it.each(['triple', 'main-side', 'docs-example'] as const)(
     const portalClass = dialog.parentElement!.className;
 
     expect(portalClass).toContain(`max(${minWidth}px,`);
+    // 화면이 카드 최소 폭보다 좁아도 창이 화면 밖으로 밀리지 않게 화면 폭으로 상한을 둔다.
+    expect(portalClass).toContain('[--card-width:min(100%,');
     expect(portalClass).toContain(`*${columns.at(-1)}/${columns.reduce((a, b) => a + b, 0)}`);
   },
 );
@@ -43,6 +45,8 @@ it('창은 덮개와 같은 폭 변수로 오른쪽 끝에 붙고 본문을 스�
 
   expect(dialog).toHaveClass('right-0', 'w-(--card-width)', 'backdrop-blur-glass');
   expect(backdrop).toHaveClass('left-68', 'right-(--card-width)');
+  // 사이드바(272)와 창 최소 폭(429.5) 사이에 자리가 없는 좁은 화면에서는 창 왼쪽 전체를 덮는다.
+  expect(backdrop).toHaveClass('max-[701.5px]:left-0');
   // 내용 상자 → Viewport → 바깥 틀. 바깥 틀은 창 여백(p-6)을 넘어 창 폭 전체를 써서 막대가 여백 안에 온다.
   const content = screen.getByText('본문').parentElement;
   expect(content).toHaveClass('px-6');

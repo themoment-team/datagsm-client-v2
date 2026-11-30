@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import type { FormEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { TextButton, TextLink } from './TextButton';
+import { TextAnchor, TextButton, TextLink } from './TextButton';
 
 // Figma WF/Link의 글자·밑줄·호버 칠
 const BASE_CLASSES = [
@@ -75,5 +75,16 @@ describe('TextLink', () => {
 
     expect(link).toHaveAttribute('href', '/signup');
     expect(link).toHaveClass(...BASE_CLASSES, 'mt-4');
+  });
+});
+
+describe('TextAnchor', () => {
+  it('다른 앱 주소로 가는 일반 <a>를 TextLink와 같은 모양으로 그린다', () => {
+    render(<TextAnchor href="https://docs.datagsm.kr">문서 사이트에서 열기</TextAnchor>);
+    const link = screen.getByRole('link', { name: '문서 사이트에서 열기' });
+
+    expect(link.tagName).toBe('A');
+    expect(link).toHaveAttribute('href', 'https://docs.datagsm.kr');
+    expect(link).toHaveClass(...BASE_CLASSES);
   });
 });

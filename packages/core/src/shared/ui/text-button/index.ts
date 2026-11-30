@@ -1,1 +1,1 @@
-export { TextButton, TextLink } from './TextButton';
+export { TextAnchor, TextButton, TextLink } from './TextButton';
