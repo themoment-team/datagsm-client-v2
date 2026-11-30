@@ -46,15 +46,15 @@
 
 프로젝트 루트에서 실행한다. 루트 스크립트가 모든 앱과 패키지에 대해 돈다. CI(`.github/workflows/ci.yml`)도 아래 순서로 전부 실행한다.
 
-| 명령                | 상태                                                        |
-| ------------------- | ----------------------------------------------------------- |
-| `pnpm lint`         | verified (exit 0, 2026-11-18)                               |
-| `pnpm lint:fsd`     | verified (exit 0, 2026-11-18)                               |
-| `pnpm format:check` | verified (exit 0, 2026-11-18)                               |
-| `pnpm check-types`  | verified (exit 0, 2026-11-18)                               |
-| `pnpm test`         | verified (exit 0, 2026-11-18)                               |
-| `pnpm test:e2e`     | unverified. 3000~3005 포트가 모두 비었을 때 실행해 확인한다 |
-| `pnpm build`        | verified (exit 0, 2026-11-18)                               |
+| 명령                | 상태                                                                    |
+| ------------------- | ----------------------------------------------------------------------- |
+| `pnpm lint`         | verified (exit 0, 2026-11-18)                                           |
+| `pnpm lint:fsd`     | verified (exit 0, 2026-11-18)                                           |
+| `pnpm format:check` | verified (exit 0, 2026-11-18)                                           |
+| `pnpm check-types`  | verified (exit 0, 2026-11-18)                                           |
+| `pnpm test`         | verified (exit 0, 2026-11-18)                                           |
+| `pnpm build`        | verified (exit 0, 2026-11-18)                                           |
+| `pnpm test:e2e`     | verified (exit 0, 2026-11-30). 3000~3005 포트가 모두 비었을 때 실행한다 |
 
 - `check-types`, `test`, `test:e2e`, `build`, `dev`는 환경 변수가 있어야 돈다. 앱 폴더의 `.env.local`이 있으면 거기서 읽고, 없으면 `ci.yml`의 `env` 블록 값(자리 표시용)을 명령 앞에 붙인다.
 - E2E는 처음에 `pnpm exec playwright install --with-deps chromium`이 필요하다. 로컬에서는 Playwright가 `webServer.env` 값으로 앱을 빌드해 띄운 뒤 돈다(`.env.local`과 상관없음). CI(`CI` 환경 변수가 있을 때)에서는 앞의 Build 단계 결과를 띄우기만 하므로, CI에서 E2E는 Build 다음에 둔다.
