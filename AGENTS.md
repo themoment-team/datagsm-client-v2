@@ -58,7 +58,7 @@
 
 - `check-types`, `test`, `test:e2e`, `build`, `dev`는 환경 변수가 있어야 돈다. 앱 폴더의 `.env.local`이 있으면 거기서 읽고, 없으면 `ci.yml`의 `env` 블록 값(자리 표시용)을 명령 앞에 붙인다.
 - E2E는 처음에 `pnpm exec playwright install --with-deps chromium`이 필요하다. 로컬에서는 Playwright가 `webServer.env` 값으로 앱을 빌드해 띄운 뒤 돈다(`.env.local`과 상관없음). CI(`CI` 환경 변수가 있을 때)에서는 앞의 Build 단계 결과를 띄우기만 하므로, CI에서 E2E는 Build 다음에 둔다.
-- CI는 Vercel Remote Cache로 turbo 작업 결과를 실행 사이에 공유한다. Vercel 팀의 Turborepo CLI OIDC 정책(이 저장소)과 저장소 변수 `TURBO_TEAM`으로 인증한다. 입력과 `turbo.json`의 `env` 값이 같으면 lint·check-types·test·build를 다시 돌리지 않고 저장된 결과와 로그를 보여 준다. 인증하지 못하면(포크 PR 등) 캐시 없이 돈다. turbo는 로그도 캐시에 저장하므로 비밀값을 출력하지 않는다.
+- CI는 Vercel Remote Cache로 turbo 작업 결과를 실행 사이에 공유한다. Vercel 팀의 Turborepo CLI OIDC 정책(이 저장소)과 저장소 변수 `TURBO_TEAM`으로 인증한다. 입력과 `turbo.json`의 `env` 값이 같으면 lint·check-types·test·build를 다시 돌리지 않고 저장된 결과와 로그를 보여 준다. 인증하지 못하면(포크 PR 등) 캐시 없이 돈다. turbo는 로그도 캐시에 저장하므로 비밀값을 출력하지 않는다. turbo가 맞지 않아 다시 빌드할 때 쓰는 Next 컴파일 캐시(`.next/cache`, turbo 캐시에서는 제외)는 `actions/cache`로 따로 보존한다.
 - `lint:fsd`는 루트 `steiger.config.mjs`로 각 앱 `src`와 `packages/core/src`를 `--fail-on-warnings`로 검사한다. turbo 작업이 아니라서 turbo 옵션을 받지 않는다.
 - 범위에 맞게 고른다. FSD 경계, 공개 API, 서버·클라이언트 경계를 바꿨다면 최소한 `lint:fsd`, `check-types`, `build`를 돌린다.
 - 동작을 바꾸면 그 동작을 확인하는 테스트를 함께 고치거나 추가한다. CI에는 백엔드가 없으므로 E2E는 API 응답 없이 통과하는 화면(홈, 404, 보안 헤더, 사이드바 등)만 다룬다.
