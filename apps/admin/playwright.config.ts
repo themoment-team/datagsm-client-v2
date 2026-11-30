@@ -20,8 +20,12 @@ export default defineConfig({
   ],
   // 배포와 같은 조건으로 확인하려고 빌드한 뒤 띄운다. 현재 검사는 백엔드 없이 통과하는 화면만 다룬다.
   // 셸이나 .env.local의 값과 상관없이 같은 조건이 되도록 API 주소와 포트를 직접 넘긴다.
+  // CI에서는 앞의 Build 단계(turbo, 캐시 사용)가 만든 결과를 띄우기만 한다. 같은 앱을 두 번 빌드하지 않으려는 것이다.
+  // CI 빌드는 ci.yml의 env 값으로 만들어지고, 아래 env는 next start의 실행 환경에 들어간다.
   webServer: {
-    command: `pnpm build && pnpm start --port ${port}`,
+    command: process.env.CI
+      ? `pnpm exec next start --port ${port}`
+      : `pnpm build && pnpm exec next start --port ${port}`,
     url: baseURL,
     env: {
       API_BASE_URL: apiBaseURL,
