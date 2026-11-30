@@ -12,6 +12,8 @@ concurrency:
 
 permissions:
   contents: read
+  # Vercel Remote Cache 인증(OIDC)에 쓰는 GitHub 토큰을 받는다.
+  id-token: write
 
 jobs:
   verify:
@@ -40,6 +42,15 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      # turbo 작업 결과를 Vercel Remote Cache로 실행 사이에 공유한다. 입력이 같으면 다시 돌리지 않고 저장된 결과와 로그를 쓴다.
+      # Vercel 팀 OIDC 정책(이 저장소)과 저장소 변수 TURBO_TEAM으로 인증한다.
+      # 포크 PR처럼 OIDC 토큰을 받지 못하면 이 단계만 실패하고, 이후 단계는 캐시 없이 돈다.
+      - name: Set up Turborepo Remote Cache
+        uses: vercel/setup-turborepo-remote-cache-action@v1.1.0
+        continue-on-error: true
+        with:
+          team: ${{ vars.TURBO_TEAM }}
 
       # pnpm 버전은 package.json의 packageManager(pnpm@12.18.0)를 따른다.
       - name: Setup pnpm
