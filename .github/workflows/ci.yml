@@ -87,13 +87,14 @@ jobs:
         run: pnpm test
 
       # Next(Turbopack) 컴파일 캐시를 실행 사이에 보존한다. turbo 캐시가 맞지 않아 다시 빌드하는 앱이 처음부터 컴파일하지 않게 한다.
-      # 키는 빌드 입력 소스의 해시라서, 소스가 같으면(문서만 바뀐 실행 등) 새로 저장하지 않는다.
-      # 소스가 바뀌면 같은 lockfile의 가장 최근 캐시에서 시작한다.
+      # 키는 빌드 입력(소스와 빌드 설정, 테스트 파일 제외)의 해시라서, 입력이 같으면(문서·테스트만 바뀐 실행 등) 새로 저장하지 않는다.
+      # 입력이 바뀌면 같은 lockfile의 가장 최근 캐시에서 시작한다. 캐시 내용이 맞는지는 Next가 파일 내용으로 다시 확인한다.
+      # 저장은 잡이 성공했을 때만 한다(actions/cache 기본 동작).
       - name: Restore Next.js build cache
         uses: actions/cache@v6.1.0
         with:
           path: apps/*/.next/cache
-          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/*/app/**', 'apps/*/src/**', 'apps/*/next.config.ts', 'apps/*/proxy.ts', 'packages/core/src/**', 'packages/tailwind-config/**') }}
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/*/app/**', 'apps/*/src/**', 'apps/*/next.config.ts', 'apps/*/proxy.ts', 'apps/*/package.json', 'apps/*/tsconfig.json', 'apps/*/postcss.config.mjs', 'packages/core/src/**', 'packages/core/package.json', 'packages/tailwind-config/**', 'packages/typescript-config/**', '!**/node_modules/**', '!**/*.test.ts', '!**/*.test.tsx') }}
           restore-keys: |
             nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
 
