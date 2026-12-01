@@ -6,6 +6,7 @@ import { Skeleton } from '@datagsm/core/shared/ui/skeleton';
 import { type Scope, ScopeList } from '@/entities/scope';
 import { withSubjectParticle } from '@/shared/lib';
 import { AuthWindow } from '@/shared/ui/auth-window';
+import { InvalidAccessNotice } from '@/widgets/auth-notice';
 
 type ConsentPageProps =
   | { status: 'loading' }
@@ -100,17 +101,6 @@ export const ConsentPage = (props: ConsentPageProps) => {
         </AuthWindow>
       );
     case 'invalid':
-      return (
-        <AuthWindow
-          title="잘못된 접근입니다"
-          description={
-            <>
-              잘못되었거나 만료된 접근입니다.
-              <br />
-              서비스에서 다시 로그인하세요.
-            </>
-          }
-        />
-      );
+      return <InvalidAccessNotice />;
   }
 };
