@@ -142,6 +142,18 @@ describe('callback', () => {
     expect(response.status).toBe(400);
   });
 
+  it('인가 서버가 잠시 요청을 받지 못하면 503으로 답한다', async () => {
+    const response = await callback(
+      request('/api/callback?error=temporarily_unavailable&state=state-1', {
+        headers: { cookie: loginFlowCookie(flow) },
+      }),
+    );
+
+    expect(response.status).toBe(503);
+    expect(await response.text()).toContain('잠시 뒤 다시 시도해 주세요');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('그 밖의 오류나 code가 없는 콜백은 400으로 답한다', async () => {
     const response = await callback(
       request('/api/callback?error=server_error&state=state-1', {
