@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 
-import { AuthWindow } from './AuthWindow';
+import { AuthPanel, AuthWindow } from './AuthWindow';
 
 it('제목을 h1로, 그 위에 Brand를, 아래에 children을 그린다', () => {
   render(
@@ -78,4 +78,21 @@ it('titleAdornment는 제목 옆에 두고 제목 글자에는 넣지 않는다'
   const heading = screen.getByRole('heading', { level: 1, name: '정보 변경' });
   expect(heading.parentElement).toHaveClass('flex', 'items-center', 'gap-2');
   expect(heading.parentElement).toHaveTextContent('정보 변경1 / 2');
+});
+
+it('aside를 창 옆(좁은 화면에서는 아래)에 함께 둔다', () => {
+  render(
+    <AuthWindow
+      title="회원가입"
+      aside={
+        <AuthPanel aria-label="개인정보 처리방침">
+          <p>전문</p>
+        </AuthPanel>
+      }
+    />,
+  );
+
+  const main = screen.getByRole('main');
+  expect(main).toHaveClass('flex-col', 'gap-6', 'xl:flex-row');
+  expect(screen.getByRole('region', { name: '개인정보 처리방침' }).parentElement).toBe(main);
 });

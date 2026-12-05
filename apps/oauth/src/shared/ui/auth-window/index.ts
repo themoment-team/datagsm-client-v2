@@ -1,1 +1,1 @@
-export { AuthWindow } from './AuthWindow';
+export { AuthPanel, AuthWindow } from './AuthWindow';
