@@ -1,12 +1,16 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
+import { getDataEditRequirements } from '../api/getDataEditRequirements';
 import { submitLogin } from '../api/submitLogin';
 import { LoginScreen } from './LoginScreen';
 
 vi.mock('../api/submitLogin', () => ({ submitLogin: vi.fn() }));
+vi.mock('../api/getDataEditRequirements', () => ({ getDataEditRequirements: vi.fn() }));
+vi.mock('@datagsm/core/shared/ui/toast', () => ({ toast: { error: vi.fn() } }));
 
 const submitLoginMock = vi.mocked(submitLogin);
+const getDataEditRequirementsMock = vi.mocked(getDataEditRequirements);
 const assignMock = vi.fn();
 
 beforeEach(() => {
@@ -15,6 +19,7 @@ beforeEach(() => {
 
 afterEach(() => {
   submitLoginMock.mockReset();
+  getDataEditRequirementsMock.mockReset();
   assignMock.mockReset();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -96,4 +101,88 @@ it('남은 시간이 0이 되면 만료 화면으로 바꾼다', async () => {
   await act(() => vi.advanceTimersByTimeAsync(2000));
 
   expect(screen.getByRole('heading', { name: '인증 세션이 만료되었습니다' })).toBeInTheDocument();
+});
+
+const CREDENTIALS = { email: 's24001@gsm.hs.kr', password: 'password1' };
+
+const startDataEdit = async () => {
+  submitLoginMock.mockResolvedValueOnce({ ok: false, reason: 'data-edit-required' });
+  getDataEditRequirementsMock.mockResolvedValueOnce({
+    ok: true,
+    fields: [
+      {
+        name: 'MAJOR_CLUB',
+        options: [
+          { value: 0, label: '무소속' },
+          { value: 7, label: '전공 동아리' },
+        ],
+      },
+      { name: 'STUDENT_NUMBER' },
+    ],
+  });
+  renderScreen();
+  fillAndSubmit();
+  await screen.findByRole('heading', { name: '정보 변경' });
+};
+
+const fillStudentNumber = (value: string) => {
+  fireEvent.change(screen.getByRole('textbox', { name: '학번' }), { target: { value } });
+  fireEvent.click(screen.getByRole('button', { name: '다음' }));
+};
+
+it('정보 변경 요청을 받으면 입력칸 단계부터 받은 뒤 값을 실어 로그인을 다시 보낸다', async () => {
+  await startDataEdit();
+
+  expect(getDataEditRequirementsMock).toHaveBeenCalledWith(CREDENTIALS);
+  expect(screen.getByText('1 / 2')).toBeInTheDocument();
+  expect(screen.queryByRole('textbox', { name: '기숙사 호실' })).not.toBeInTheDocument();
+
+  fillStudentNumber('2103');
+
+  expect(await screen.findByText('2 / 2')).toBeInTheDocument();
+  submitLoginMock.mockResolvedValueOnce({
+    ok: true,
+    redirectUrl: 'https://oauth.example.com/next',
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: '전공동아리' }), {
+    target: { value: '7' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: '저장' }));
+
+  await waitFor(() => expect(assignMock).toHaveBeenCalledWith('https://oauth.example.com/next'));
+  expect(submitLoginMock).toHaveBeenLastCalledWith('state-token', CREDENTIALS, {
+    studentGrade: 2,
+    studentClass: 1,
+    studentNumber: 3,
+    majorClubId: 7,
+  });
+});
+
+it('학번이 이미 있으면 학번 단계로 돌아가 그 칸에 알린다', async () => {
+  await startDataEdit();
+  fillStudentNumber('2103');
+  await screen.findByText('2 / 2');
+
+  submitLoginMock.mockResolvedValueOnce({ ok: false, reason: 'student-number-taken' });
+  fireEvent.change(screen.getByRole('combobox', { name: '전공동아리' }), {
+    target: { value: '0' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: '저장' }));
+
+  expect(await screen.findByText('이미 등록된 학번입니다')).toBeInTheDocument();
+  expect(screen.getByText('1 / 2')).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: '학번' })).toHaveValue('2103');
+});
+
+it('정보 변경 항목을 쓸 수 없으면 로그인 화면에 알린다', async () => {
+  submitLoginMock.mockResolvedValueOnce({ ok: false, reason: 'data-edit-required' });
+  getDataEditRequirementsMock.mockResolvedValueOnce({ ok: false, reason: 'unsupported' });
+  renderScreen();
+
+  fillAndSubmit();
+
+  expect(
+    await screen.findByText('이 화면에서 바꿀 수 없는 정보 변경 요청입니다. 관리자에게 문의하세요'),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '로그인' })).toBeEnabled();
 });

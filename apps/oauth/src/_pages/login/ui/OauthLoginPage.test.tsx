@@ -7,6 +7,7 @@ import { OauthLoginPage } from './OauthLoginPage';
 
 vi.mock('../api/getOauthSession', () => ({ getOauthSession: vi.fn() }));
 vi.mock('../api/submitLogin', () => ({ submitLogin: vi.fn() }));
+vi.mock('../api/getDataEditRequirements', () => ({ getDataEditRequirements: vi.fn() }));
 
 const getOauthSessionMock = vi.mocked(getOauthSession);
 

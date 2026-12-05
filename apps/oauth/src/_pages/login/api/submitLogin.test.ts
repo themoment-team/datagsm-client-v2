@@ -74,6 +74,7 @@ it('입력 검증에 걸린 400은 이메일·비밀번호 불일치로 본다',
 it.each([
   [401, 'invalid-credentials'],
   [403, 'pending-approval'],
+  [409, 'student-number-taken'],
   [422, 'data-edit-required'],
   [429, 'too-many-attempts'],
   [500, 'unavailable'],
@@ -87,4 +88,36 @@ it('요청이 실패하면 unavailable이다', async () => {
   fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
 
   await expect(login()).resolves.toEqual({ ok: false, reason: 'unavailable' });
+});
+
+it('정보 변경 값을 함께 싣는다', async () => {
+  respond(302, { location: 'https://oauth.example.com/v1/oauth/authorize/session?ticket=t' });
+
+  await submitLogin(
+    'state-token',
+    { email: 'user@gsm.hs.kr', password: 'password1' },
+    { studentGrade: 2, studentClass: 1, studentNumber: 3, majorClubId: 0 },
+  );
+
+  expect(JSON.parse(fetchMock.mock.calls[0]![1]!.body as string)).toEqual({
+    email: 'user@gsm.hs.kr',
+    password: 'password1',
+    token: 'state-token',
+    studentGrade: 2,
+    studentClass: 1,
+    studentNumber: 3,
+    majorClubId: 0,
+  });
+});
+
+it('정보 변경 값을 실은 요청의 입력 검증 400은 그 값의 문제다', async () => {
+  respond(400, { body: { status: '400 BAD_REQUEST', code: 400, message: '검증 실패' } });
+
+  await expect(
+    submitLogin(
+      'state-token',
+      { email: 'user@gsm.hs.kr', password: 'password1' },
+      { studentGrade: 9 },
+    ),
+  ).resolves.toEqual({ ok: false, reason: 'invalid-data-edit' });
 });
