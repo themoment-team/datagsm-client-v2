@@ -112,3 +112,16 @@ it('회원가입·비밀번호 찾기 링크는 받은 주소를 새 탭으로 �
   expect(screen.getByRole('link', { name: '회원가입' })).toHaveAttribute('target', '_blank');
   expect(screen.getByRole('link', { name: '비밀번호 찾기' })).toHaveAttribute('target', '_blank');
 });
+
+it('요청 권한이 없으면 요청 문구와 권한 목록을 그리지 않는다', () => {
+  renderLoginPage({ scopes: [] });
+
+  expect(screen.queryByText(/아래 권한을 요청합니다/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('list')).not.toBeInTheDocument();
+});
+
+it('notice를 넘기면 입력칸 아래에 경고 안내를 알림으로 보인다', () => {
+  renderLoginPage({ notice: '승인 대기 중인 계정입니다.' });
+
+  expect(screen.getByRole('alert')).toHaveTextContent('승인 대기 중인 계정입니다.');
+});

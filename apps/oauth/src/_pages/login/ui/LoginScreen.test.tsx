@@ -1,3 +1,4 @@
+import { toast } from '@datagsm/core/shared/ui/toast';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -7,7 +8,9 @@ import { LoginScreen } from './LoginScreen';
 
 vi.mock('../api/submitLogin', () => ({ submitLogin: vi.fn() }));
 vi.mock('../api/getDataEditRequirements', () => ({ getDataEditRequirements: vi.fn() }));
-vi.mock('@datagsm/core/shared/ui/toast', () => ({ toast: { error: vi.fn() } }));
+vi.mock('@datagsm/core/shared/ui/toast', () => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn() }),
+}));
 
 const submitLoginMock = vi.mocked(submitLogin);
 const getDataEditRequirementsMock = vi.mocked(getDataEditRequirements);
@@ -21,6 +24,8 @@ afterEach(() => {
   submitLoginMock.mockReset();
   getDataEditRequirementsMock.mockReset();
   assignMock.mockReset();
+  vi.mocked(toast).mockReset();
+  vi.mocked(toast.error).mockReset();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -70,15 +75,56 @@ it('이메일·비밀번호가 틀리면 오류 문구를 보이고 다시 제�
   expect(screen.getByRole('button', { name: '로그인' })).toBeEnabled();
 });
 
-it('Server Function 호출이 실패해도 오류 문구를 보인다', async () => {
+it('승인 대기 계정이면 입력칸 아래에 경고 안내를 보인다', async () => {
+  submitLoginMock.mockResolvedValueOnce({ ok: false, reason: 'pending-approval' });
+  renderScreen();
+
+  fillAndSubmit();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    '승인 대기 중인 계정입니다. 관리자가 승인하면 로그인할 수 있습니다.',
+  );
+  expect(screen.getByLabelText('비밀번호')).not.toHaveAttribute('aria-invalid');
+});
+
+it.each([
+  ['too-many-attempts', '요청이 너무 많습니다', '잠시 뒤 다시 시도하세요.'],
+  ['unavailable', '로그인하지 못했습니다', '잠시 뒤 다시 시도하세요.'],
+] as const)('%s면 토스트로 알린다', async (reason, title, description) => {
+  submitLoginMock.mockResolvedValueOnce({ ok: false, reason });
+  renderScreen();
+
+  fillAndSubmit();
+
+  await waitFor(() => expect(toast.error).toHaveBeenCalledWith(title, { description }));
+  expect(screen.getByRole('button', { name: '로그인' })).toBeEnabled();
+});
+
+it('Server Function 호출이 실패하면 네트워크 오류 토스트를 띄운다', async () => {
   submitLoginMock.mockRejectedValueOnce(new Error('network'));
   renderScreen();
 
   fillAndSubmit();
 
-  expect(
-    await screen.findByText('로그인하지 못했습니다. 잠시 뒤 다시 시도하세요'),
-  ).toBeInTheDocument();
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith('네트워크 오류가 발생했습니다', {
+      description: '연결을 확인하고 다시 시도하세요.',
+    }),
+  );
+});
+
+it('남은 시간이 1분이 되면 한 번 알린다', async () => {
+  vi.useFakeTimers();
+  renderScreen(62);
+
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+
+  expect(toast).toHaveBeenCalledTimes(1);
+  expect(toast).toHaveBeenCalledWith('1분 뒤 세션이 만료됩니다', {
+    icon: expect.anything(),
+    description: '시간 안에 로그인을 마치세요.',
+  });
 });
 
 it('서버가 토큰 만료를 알리면 만료 화면으로 바꾼다', async () => {

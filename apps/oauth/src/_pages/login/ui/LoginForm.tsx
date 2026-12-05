@@ -2,6 +2,7 @@
 
 import { SessionTimer } from '@datagsm/core/entities/auth-session';
 import { Button } from '@datagsm/core/shared/ui/button';
+import { Notice } from '@datagsm/core/shared/ui/notice';
 import { TextLink } from '@datagsm/core/shared/ui/text-button';
 import { TextField } from '@datagsm/core/shared/ui/text-field';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -14,6 +15,8 @@ import { type LoginRequest, LoginSchema } from '../model/loginSchema';
 export interface LoginFormProps {
   sessionRemainingSeconds: number;
   error?: string;
+  // 칸 오류가 아닌 계정 상태 안내(예: 승인 대기). Figma "케이스 / 로그인 · 승인 대기 중인 계정"의 경고 안내다.
+  notice?: string;
   submitting?: boolean;
   signUpHref: string;
   resetPasswordHref: string;
@@ -23,11 +26,13 @@ export interface LoginFormProps {
 // Figma "WF/OAuth modal"의 form(입력칸 두 개, 간격 8) → session → footer(전체폭 로그인 버튼, 글자 링크 두 개)다.
 // 셋을 form 하나로 묶고 창과 같은 16 간격을 다시 준다.
 // Error 상태(로그인 실패)는 Figma대로 비밀번호 칸에만 오류 선과 문구를 둔다. 빈 값 오류가 있으면 그 문구가 먼저다.
+// notice가 있으면 입력칸 아래에 경고 안내(WF/Notice)를 둔다. 나중에 나타나는 안내라 role="alert"로 알린다.
 // 제출 중(submitting)은 두 번 보내지 않도록 로그인 버튼을 막고 라벨을 바꾼다. 기본 제출 버튼이 disabled면
 // 브라우저가 Enter 암시적 제출도 하지 않으므로(HTML 명세) 따로 막지 않는다.
 export const LoginForm = ({
   sessionRemainingSeconds,
   error,
+  notice,
   submitting = false,
   signUpHref,
   resetPasswordHref,
@@ -63,6 +68,11 @@ export const LoginForm = ({
           error={errors.password?.message ?? error}
         />
       </div>
+      {notice && (
+        <Notice kind="warning" role="alert">
+          {notice}
+        </Notice>
+      )}
       <SessionTimer remainingSeconds={sessionRemainingSeconds} />
       <div className="flex flex-col gap-4">
         <Button type="submit" className="w-full" disabled={submitting}>

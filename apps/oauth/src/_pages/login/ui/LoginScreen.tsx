@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
+import { ClockIcon } from '@datagsm/core/shared/ui/icon';
 import { toast } from '@datagsm/core/shared/ui/toast';
 
 import type { Scope } from '@/entities/scope';
@@ -24,24 +25,43 @@ import { DataEditPage } from './DataEditPage';
 import { LoginExpiredPage } from './LoginExpiredPage';
 import { LoginPage } from './LoginPage';
 
-const LOGIN_ERROR_MESSAGE: Partial<Record<LoginFailure, string>> = {
-  'invalid-credentials': '이메일 또는 비밀번호가 일치하지 않습니다',
-  'pending-approval': '승인 대기 중인 계정입니다. 관리자 승인 후 로그인할 수 있습니다',
-  'too-many-attempts': '로그인 시도 횟수를 초과했습니다. 잠시 뒤 다시 시도하세요',
+const INVALID_CREDENTIALS = '이메일 또는 비밀번호가 일치하지 않습니다';
+
+// Figma "케이스 / 로그인 · 승인 대기 중인 계정"의 경고 안내다. 칸 오류가 아니라 계정 상태라 입력칸 아래에 둔다.
+const PENDING_APPROVAL_NOTICE =
+  '승인 대기 중인 계정입니다. 관리자가 승인하면 로그인할 수 있습니다.';
+
+// Figma "케이스 / 로그인 · 요청 횟수 초과·네트워크 오류"의 토스트(제목 + 설명)다. 그 밖의 실패도 토스트로 알린다.
+const FAILURE_TOAST: Partial<Record<LoginFailure, { title: string; description: string }>> = {
+  'too-many-attempts': { title: '요청이 너무 많습니다', description: '잠시 뒤 다시 시도하세요.' },
+  network: {
+    title: '네트워크 오류가 발생했습니다',
+    description: '연결을 확인하고 다시 시도하세요.',
+  },
+};
+const DEFAULT_FAILURE_TOAST = {
+  title: '로그인하지 못했습니다',
+  description: '잠시 뒤 다시 시도하세요.',
 };
 
-const DEFAULT_LOGIN_ERROR = '로그인하지 못했습니다. 잠시 뒤 다시 시도하세요';
+const toastFailure = (reason: LoginFailure) => {
+  const { title, description } = FAILURE_TOAST[reason] ?? DEFAULT_FAILURE_TOAST;
+  toast.error(title, { description });
+};
+
+// Figma "케이스 / 권한 요청 · 세션 만료 1분 전"이다. 남은 시간이 이 값이 되면 한 번 알린다.
+const EXPIRY_WARNING_SECONDS = 60;
 
 const REQUIREMENTS_ERROR_MESSAGE: Record<
   Extract<DataEditRequirementsResult, { ok: false }>['reason'],
   string
 > = {
   unsupported: '이 화면에서 바꿀 수 없는 정보 변경 요청입니다. 관리자에게 문의하세요',
-  'too-many-attempts': LOGIN_ERROR_MESSAGE['too-many-attempts']!,
+  'too-many-attempts': '로그인 시도 횟수를 초과했습니다. 잠시 뒤 다시 시도하세요',
   unavailable: '정보 변경 항목을 불러오지 못했습니다. 잠시 뒤 다시 시도하세요',
 };
 
-const failed = (): LoginResult => ({ ok: false, reason: 'unavailable' });
+const failed = (): LoginResult => ({ ok: false, reason: 'network' });
 
 // 요청받은 항목을 Figma의 두 단계(입력칸, 동아리 선택)로 나눈다. 항목이 없는 단계는 뺀다.
 const toSteps = (fields: DataEditField[]) =>
@@ -78,7 +98,18 @@ export const LoginScreen = ({
   const [expiredByServer, setExpiredByServer] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
+  const [notice, setNotice] = useState<string>();
   const [dataEdit, setDataEdit] = useState<DataEditState | null>(null);
+
+  const warnedExpiry = useRef(false);
+  useEffect(() => {
+    if (remainingSeconds !== EXPIRY_WARNING_SECONDS || warnedExpiry.current) return;
+    warnedExpiry.current = true;
+    toast('1분 뒤 세션이 만료됩니다', {
+      icon: <ClockIcon />,
+      description: '시간 안에 로그인을 마치세요.',
+    });
+  }, [remainingSeconds]);
 
   // 성공하면 페이지를 떠나므로 submitting을 끄지 않는다. 버튼이 다시 눌리지 않게 막아 둔다.
   const leave = (redirectUrl: string) => window.location.assign(redirectUrl);
@@ -104,6 +135,7 @@ export const LoginScreen = ({
   const handleLogin = async (values: LoginRequest) => {
     setSubmitting(true);
     setError(undefined);
+    setNotice(undefined);
 
     // Server Function 호출 자체가 실패하는 경우(네트워크 끊김, 배포 교체)도 다시 시도할 수 있게 한다.
     const result = await submitLogin(token, values).catch(failed);
@@ -117,8 +149,12 @@ export const LoginScreen = ({
       setExpiredByServer(true);
     } else if (result.reason === 'data-edit-required') {
       await startDataEdit(values);
+    } else if (result.reason === 'invalid-credentials') {
+      setError(INVALID_CREDENTIALS);
+    } else if (result.reason === 'pending-approval') {
+      setNotice(PENDING_APPROVAL_NOTICE);
     } else {
-      setError(LOGIN_ERROR_MESSAGE[result.reason] ?? DEFAULT_LOGIN_ERROR);
+      toastFailure(result.reason);
     }
 
     setSubmitting(false);
@@ -163,10 +199,10 @@ export const LoginScreen = ({
         backToLogin('정보 변경 요청이 바뀌었습니다. 다시 로그인하세요');
         return;
       case 'invalid-credentials':
-        backToLogin(LOGIN_ERROR_MESSAGE['invalid-credentials']!);
+        backToLogin(INVALID_CREDENTIALS);
         return;
       default:
-        toast.error(LOGIN_ERROR_MESSAGE[result.reason] ?? DEFAULT_LOGIN_ERROR);
+        toastFailure(result.reason);
     }
   };
 
@@ -210,6 +246,7 @@ export const LoginScreen = ({
       scopes={scopes}
       sessionRemainingSeconds={remainingSeconds}
       error={error}
+      notice={notice}
       submitting={submitting}
       signUpHref="/signup"
       resetPasswordHref="/reset-password"

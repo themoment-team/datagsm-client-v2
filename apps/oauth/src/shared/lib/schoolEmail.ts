@@ -9,7 +9,7 @@ const stripSchoolDomain = (value: string) =>
     ? value.slice(0, -SCHOOL_EMAIL_DOMAIN.length)
     : value;
 
-// 이메일 아이디 칸의 값이다. 도메인을 떼고도 @가 남으면 다른 도메인의 이메일이라 아이디만 입력하게 한다.
+// 이메일 아이디 칸의 값이다. 도메인을 떼고도 @가 남으면 형식이 틀린 것이다(Figma "케이스 / 로그인 · 이메일 형식 오류").
 export const SchoolEmailIdSchema = z
   .string()
   .trim()
@@ -19,7 +19,7 @@ export const SchoolEmailIdSchema = z
       .string()
       .trim()
       .min(1, '이메일 아이디를 입력하세요')
-      .refine((value) => !value.includes('@'), '아이디만 입력하세요'),
+      .refine((value) => !value.includes('@'), '이메일 형식을 확인하세요'),
   );
 
 export const toSchoolEmail = (emailId: string) => `${emailId}${SCHOOL_EMAIL_DOMAIN}`;

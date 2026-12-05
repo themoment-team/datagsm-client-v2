@@ -14,6 +14,8 @@ export type LoginFailure =
   | 'invalid-data-edit'
   | 'student-number-taken'
   | 'too-many-attempts'
+  // 브라우저에서 Server Function 호출 자체가 실패했다(사용자 네트워크). submitLogin은 돌려주지 않고 화면이 붙인다.
+  | 'network'
   | 'unavailable';
 
 export type LoginResult = { ok: true; redirectUrl: string } | { ok: false; reason: LoginFailure };
