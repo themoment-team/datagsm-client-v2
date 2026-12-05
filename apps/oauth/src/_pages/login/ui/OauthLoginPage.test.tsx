@@ -2,10 +2,11 @@ import { ApiError } from '@datagsm/core/shared/api';
 import { render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { getOauthSession } from '../api/getOauthSession';
+import { getOauthSession } from '@/entities/oauth-session/index.server';
+
 import { OauthLoginPage } from './OauthLoginPage';
 
-vi.mock('../api/getOauthSession', () => ({ getOauthSession: vi.fn() }));
+vi.mock('@/entities/oauth-session/index.server', () => ({ getOauthSession: vi.fn() }));
 vi.mock('../api/submitLogin', () => ({ submitLogin: vi.fn() }));
 vi.mock('../api/getDataEditRequirements', () => ({ getDataEditRequirements: vi.fn() }));
 
@@ -28,10 +29,7 @@ const expiredHeading = () => screen.getByRole('heading', { name: '인증 세션�
 it('세션 정보로 서비스 이름, 권한, 남은 시간을 그린다', async () => {
   getOauthSessionMock.mockResolvedValueOnce({
     serviceName: '급식 알리미',
-    expiresAt: 1_583_000,
-    requestedScopes: [
-      { scope: 'datagsm:account_read', description: '계정 정보 읽기', applicationName: 'DataGSM' },
-    ],
+    scopes: [{ id: 'datagsm:account_read', label: '계정 정보 읽기' }],
     remainingSeconds: 583,
   });
 

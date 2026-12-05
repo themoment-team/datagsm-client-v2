@@ -1,6 +1,7 @@
 import { ApiError } from '@datagsm/core/shared/api';
 
-import { getOauthSession } from '../api/getOauthSession';
+import { getOauthSession } from '@/entities/oauth-session/index.server';
+
 import { LoginExpiredPage } from './LoginExpiredPage';
 import { LoginScreen } from './LoginScreen';
 
@@ -29,10 +30,7 @@ export const OauthLoginPage = async ({ searchParams }: PageProps<'/oauth/authori
     <LoginScreen
       token={token}
       clientName={session.serviceName}
-      scopes={session.requestedScopes.map(({ scope, description }) => ({
-        id: scope,
-        label: description,
-      }))}
+      scopes={session.scopes}
       initialRemainingSeconds={session.remainingSeconds}
     />
   );

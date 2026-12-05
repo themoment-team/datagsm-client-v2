@@ -125,3 +125,13 @@ it('invalid: 제목과 안내만 그리고 버튼이 없다', () => {
   expect(screen.queryByRole('button')).toBeNull();
   expect(screen.queryByRole('link')).toBeNull();
 });
+
+it('expired: 만료 제목과 안내만 그리고 버튼이 없다', () => {
+  render(<ConsentPage status="expired" />);
+
+  expect(
+    screen.getByRole('heading', { level: 1, name: '인증 세션이 만료되었습니다' }),
+  ).toBeInTheDocument();
+  expect(screen.getByText(/보안을 위해 인증 세션을 끝냈습니다/)).toBeInTheDocument();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+});
