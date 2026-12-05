@@ -107,12 +107,14 @@
 - 브라우저 요청은 `@/shared/api`, 서버(RSC, Server Function) 요청은 `@/shared/api/index.server`의 `get / post / patch / put / del`로 보낸다. 서버 쪽은 `server-only`라서 클라이언트 코드에서 import하면 빌드가 실패한다.
 - 브라우저 인스턴스의 baseURL은 `/backend`다. 각 앱 `next.config.ts` rewrite가 `API_BASE_URL`로 넘기고, client·admin은 `proxy.ts`가 먼저 받아 토큰을 붙인다. `/api/*`는 Route Handler용으로 비워 둔다.
 - 브라우저의 401은 `setOnUnauthorized(redirectToLogin)`가 로그인을 다시 시작한다(client·admin의 `shared/api/client.ts`). 서버 인스턴스에는 사용자별 훅을 등록하지 않는다.
+- oauth 앱의 서버 인스턴스는 `API_BASE_URL`이 아니라 인가 서버(`OAUTH_AUTHORIZATION_BASE_URL`)를 본다. 세션 조회·로그인·계정 API가 모두 인가 서버에 있다.
 
 ## 인증
 
 로그인이 필요한 앱은 client와 admin뿐이다. 로그인 화면은 oauth 앱이 띄우고, client·admin은 인가 서버의 OAuth client 하나를 함께 쓴다. 기준 문서는 https://docs.datagsm.kr/oauth 이다. 공용 코드는 `@datagsm/core/shared/auth`(브라우저)와 `@datagsm/core/shared/auth/server`(Route Handler, Proxy, 서버 인스턴스)에 있고, 앱은 검증한 env를 넘겨 `createAuthRoutes`·`createAuthProxy`를 만들기만 한다.
 
 - 흐름은 Authorization Code + PKCE S256이다: `GET /api/login?returnTo=` → 인가 서버 → `GET /api/callback`에서 Next 서버가 code를 토큰으로 바꾼다. `returnTo`는 같은 앱의 `/` 경로만 허용한다(open redirect 방지).
+- 인가 서버는 SSO 세션이 없으면 oauth 앱 `/oauth/authorize?token=`으로 보낸다(경로는 인가 서버 코드에 고정). 화면은 `GET /v1/oauth/sessions/{token}`을 서버에서 조회해 그리고, 로그인은 Server Function이 `POST /v1/oauth/authorize`를 `redirect: 'manual'`로 보낸다. 인가 서버가 이 호출을 서버 간 요청으로 보고 302로 핸드오프 주소(`/v1/oauth/authorize/session?ticket=`)를 주므로, 따라가지 말고 브라우저를 그 주소로 보낸다. 거기서 SSO 세션 쿠키가 심긴다.
 - `scope`는 보내지 않는다. client에 등록되지 않은 값을 보내면 `invalid_scope`로 로그인이 막힌다. 등록된 범위를 확인한 뒤에만 명시한다.
 - 토큰은 앱 도메인의 host-only httpOnly 쿠키(SameSite=Lax)에만 둔다. 브라우저 코드는 토큰을 읽지 않는다. 쿠키 이름과 만료는 core `shared/auth/cookies.ts`가 정한다.
 - 백엔드는 `Authorization: Bearer`만 읽는다. 브라우저 요청은 `proxy.ts`가 `/backend/*`에서 쿠키를 헤더로 바꾸고(쿠키는 넘기지 않음), 서버 요청은 `withAccessToken`이 `cookies()`에서 읽어 붙인다.
