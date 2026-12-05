@@ -98,7 +98,7 @@ it('error를 넘기면 비밀번호 칸에 오류 문구를 알림으로 보인�
   expect(emailInput()).not.toHaveAttribute('aria-invalid');
 });
 
-it('회원가입·비밀번호 찾기 링크는 받은 주소로 간다', () => {
+it('회원가입·비밀번호 찾기 링크는 받은 주소를 새 탭으로 연다', () => {
   renderLoginPage();
 
   expect(screen.getByRole('link', { name: '회원가입' })).toHaveAttribute(
@@ -109,4 +109,6 @@ it('회원가입·비밀번호 찾기 링크는 받은 주소로 간다', () => 
     'href',
     '/reset-password?session=abc',
   );
+  expect(screen.getByRole('link', { name: '회원가입' })).toHaveAttribute('target', '_blank');
+  expect(screen.getByRole('link', { name: '비밀번호 찾기' })).toHaveAttribute('target', '_blank');
 });

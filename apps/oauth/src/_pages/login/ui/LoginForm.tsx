@@ -7,7 +7,9 @@ import { TextField } from '@datagsm/core/shared/ui/text-field';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 
-import { EMAIL_DOMAIN, type LoginRequest, LoginSchema } from '../model/loginSchema';
+import { SCHOOL_EMAIL_DOMAIN } from '@/shared/lib';
+
+import { type LoginRequest, LoginSchema } from '../model/loginSchema';
 
 export interface LoginFormProps {
   sessionRemainingSeconds: number;
@@ -49,7 +51,7 @@ export const LoginForm = ({
           autoComplete="username"
           aria-label="이메일 아이디"
           placeholder="이메일 아이디를 입력하세요"
-          suffix={EMAIL_DOMAIN}
+          suffix={SCHOOL_EMAIL_DOMAIN}
           error={errors.emailId?.message}
         />
         <TextField
@@ -67,8 +69,13 @@ export const LoginForm = ({
           {submitting ? '로그인하는 중…' : '로그인'}
         </Button>
         <div className="flex gap-4">
-          <TextLink href={signUpHref}>회원가입</TextLink>
-          <TextLink href={resetPasswordHref}>비밀번호 찾기</TextLink>
+          {/* 새 탭으로 연다. 가입·재설정을 마친 화면이 "이 창을 닫고 원래 페이지에서 로그인하세요"로 이 탭에 돌아오게 한다. */}
+          <TextLink href={signUpHref} target="_blank">
+            회원가입
+          </TextLink>
+          <TextLink href={resetPasswordHref} target="_blank">
+            비밀번호 찾기
+          </TextLink>
         </div>
       </div>
     </form>
