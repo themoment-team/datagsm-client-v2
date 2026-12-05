@@ -1,0 +1,132 @@
+import { toast } from '@datagsm/core/shared/ui/toast';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+
+import { resetPassword, sendResetPasswordCode } from '../api/resetPasswordActions';
+import { ResetPasswordScreen } from './ResetPasswordScreen';
+
+vi.mock('../api/resetPasswordActions', () => ({
+  sendResetPasswordCode: vi.fn(),
+  resetPassword: vi.fn(),
+}));
+vi.mock('@datagsm/core/shared/ui/toast', () => ({ toast: { error: vi.fn() } }));
+
+const sendMock = vi.mocked(sendResetPasswordCode);
+const resetMock = vi.mocked(resetPassword);
+
+afterEach(() => {
+  vi.resetAllMocks();
+  vi.useRealTimers();
+});
+
+const textbox = (name: string) => screen.getByRole('textbox', { name });
+const type = (element: HTMLElement, value: string) =>
+  fireEvent.change(element, { target: { value } });
+
+const sendCode = async () => {
+  sendMock.mockResolvedValueOnce({ ok: true });
+  type(textbox('이메일 아이디'), 's25008');
+  fireEvent.click(screen.getByRole('button', { name: '코드 전송' }));
+  await screen.findByRole('button', { name: '재전송' });
+};
+
+const fillAndSubmit = (password = 'password1') => {
+  type(textbox('인증 코드'), '25095814');
+  type(screen.getByLabelText('새 비밀번호'), password);
+  type(screen.getByLabelText('새 비밀번호 확인'), password);
+  fireEvent.click(screen.getByRole('button', { name: '비밀번호 바꾸기' }));
+};
+
+it('처음에는 코드 칸을 잠그고, 코드를 보내면 안내와 남은 시간을 보인다', async () => {
+  render(<ResetPasswordScreen clientUrl="https://datagsm.kr" />);
+
+  expect(screen.getByRole('heading', { level: 1, name: '비밀번호 초기화' })).toBeInTheDocument();
+  expect(textbox('인증 코드')).toBeDisabled();
+  expect(screen.getByRole('button', { name: '비밀번호 바꾸기' })).toBeEnabled();
+
+  await sendCode();
+
+  expect(sendMock).toHaveBeenCalledWith('s25008@gsm.hs.kr');
+  expect(screen.getByText('인증 코드를 보냈습니다. 메일함을 확인하세요')).toBeInTheDocument();
+  expect(textbox('인증 코드')).toBeEnabled();
+  expect(screen.getByText('05:00')).toBeInTheDocument();
+});
+
+it('비밀번호를 바꾸면 완료 화면으로 바꾼다', async () => {
+  resetMock.mockResolvedValueOnce({ ok: true });
+  render(<ResetPasswordScreen clientUrl="https://datagsm.kr" />);
+  await sendCode();
+
+  fillAndSubmit();
+
+  expect(await screen.findByRole('heading', { name: '비밀번호를 바꿨습니다' })).toBeInTheDocument();
+  expect(resetMock).toHaveBeenCalledWith({
+    email: 's25008@gsm.hs.kr',
+    code: '25095814',
+    newPassword: 'password1',
+  });
+  expect(screen.getByRole('button', { name: '로그인하기' })).toBeInTheDocument();
+});
+
+it.each([
+  [{ status: 400, step: 'verify' }, '인증 코드가 일치하지 않습니다'],
+  [{ status: 404, step: 'verify' }, '인증 시간이 지났습니다. 코드를 다시 받으세요'],
+  [{ status: 400, step: 'change' }, '이전 비밀번호와 같습니다. 다른 비밀번호를 입력하세요'],
+] as const)('실패(%o)는 "%s"를 칸에 알린다', async (failure, message) => {
+  resetMock.mockResolvedValueOnce({ ok: false, message: '', ...failure });
+  render(<ResetPasswordScreen clientUrl="https://datagsm.kr" />);
+  await sendCode();
+
+  fillAndSubmit();
+
+  expect(await screen.findByText(message)).toBeInTheDocument();
+});
+
+it('요청 횟수를 넘기면 서버 문구를 토스트로 보인다', async () => {
+  resetMock.mockResolvedValueOnce({
+    ok: false,
+    status: 429,
+    message: '요청 횟수를 초과했습니다. 60초 후에 다시 시도해주세요.',
+    step: 'verify',
+  });
+  render(<ResetPasswordScreen clientUrl="https://datagsm.kr" />);
+  await sendCode();
+
+  fillAndSubmit();
+
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith(
+      '요청 횟수를 초과했습니다. 60초 후에 다시 시도해주세요.',
+    ),
+  );
+});
+
+it('5분이 지나면 코드를 다시 받으라고 알리고 보내지 않는다', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  render(<ResetPasswordScreen clientUrl="https://datagsm.kr" />);
+  await sendCode();
+
+  await act(() => vi.advanceTimersByTimeAsync(300_000));
+  expect(screen.getByText('인증 시간이 지났습니다. 코드를 다시 받으세요')).toBeInTheDocument();
+
+  fillAndSubmit();
+
+  await waitFor(() =>
+    expect(screen.getByText('인증 시간이 지났습니다. 코드를 다시 받으세요')).toBeInTheDocument(),
+  );
+  expect(resetMock).not.toHaveBeenCalled();
+});
+
+it('코드를 보내지 못하면 토스트로 알린다', async () => {
+  sendMock.mockResolvedValueOnce({ ok: false, status: 500, message: '' });
+  render(<ResetPasswordScreen clientUrl="https://datagsm.kr" />);
+
+  type(textbox('이메일 아이디'), 's25008');
+  fireEvent.click(screen.getByRole('button', { name: '코드 전송' }));
+
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith(
+      '인증 코드를 보내지 못했습니다. 잠시 뒤 다시 시도하세요',
+    ),
+  );
+});
