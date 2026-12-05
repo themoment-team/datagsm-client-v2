@@ -1,0 +1,45 @@
+import { useId } from 'react';
+
+import { Button } from '@datagsm/core/shared/ui/button';
+import { CloseIcon } from '@datagsm/core/shared/ui/icon';
+
+import { AuthPanel } from '@/shared/ui/auth-window';
+
+import { PRIVACY_POLICY } from '../model/privacyPolicy';
+
+interface PrivacyPolicyPanelProps {
+  onAgree: () => void;
+  onClose: () => void;
+}
+
+// Figma DataGSMv2 "Flow 9 · 4. 개인정보 처리방침"의 오른쪽 창(Modal/개인정보 처리방침)이다.
+// 제목 줄(제목 + 고스트 '닫기') → 조항(간격 16, 조항 안 제목·본문 간격 8) → 전체폭 '동의합니다'. 브랜드는 없다.
+// 회원가입 창 옆에 나란히 뜨는 보조 창이라 화면을 막지 않는다(모달이 아니다).
+export const PrivacyPolicyPanel = ({ onAgree, onClose }: PrivacyPolicyPanelProps) => {
+  const titleId = useId();
+
+  return (
+    <AuthPanel aria-labelledby={titleId}>
+      <div className="flex items-start gap-4">
+        <h2 id={titleId} className="flex-1 text-title-24">
+          개인정보 처리방침
+        </h2>
+        <Button variant="ghost" onClick={onClose}>
+          <CloseIcon />
+          닫기
+        </Button>
+      </div>
+      <div className="flex flex-col gap-4">
+        {PRIVACY_POLICY.map(({ title, body }) => (
+          <section key={title} className="flex flex-col gap-2">
+            <h3 className="text-body-16">{title}</h3>
+            <p className="text-body-16-regular text-foreground-muted">{body}</p>
+          </section>
+        ))}
+      </div>
+      <Button className="w-full" onClick={onAgree}>
+        동의합니다
+      </Button>
+    </AuthPanel>
+  );
+};
