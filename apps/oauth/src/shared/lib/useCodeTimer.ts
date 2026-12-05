@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useEffectEvent, useState } from 'react';
 
 // 이메일 인증 코드는 보낸 뒤 5분 동안 쓸 수 있다(인가 서버 TTL 300초). 회원가입·비밀번호 초기화가 같다.

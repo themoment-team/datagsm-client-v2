@@ -6,9 +6,13 @@ import { post } from '@/shared/api/index.server';
 import { createAccount, sendSignUpCode, verifySignUpCode } from './signUpActions';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/shared/api/index.server', async () => ({
+// index.server는 server-only이고 env를 읽으므로 둘을 바꾼 뒤 HTTP 메서드만 가짜로 둔다. runAction은 실제 것을 쓴다.
+vi.mock('@/shared/config', () => ({
+  env: { OAUTH_AUTHORIZATION_BASE_URL: 'https://oauth.example.com' },
+}));
+vi.mock('@/shared/api/index.server', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   post: vi.fn(),
-  runAction: (await import('@/shared/api/action')).runAction,
 }));
 
 const postMock = vi.mocked(post);
