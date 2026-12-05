@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { SchoolEmailIdSchema, toSchoolEmail } from '@/shared/lib';
+import { checkNewPassword, CODE_LENGTH, SchoolEmailIdSchema, toSchoolEmail } from '@/shared/lib';
 
 export type SignUpObjectType = 'STUDENT' | 'TEACHER';
 
@@ -21,9 +21,6 @@ const DEPARTMENT_VALUES = TEACHER_DEPARTMENTS.map(({ value }) => value) as [
   TeacherDepartment,
   ...TeacherDepartment[],
 ];
-
-// 인증 코드는 서버가 8자리 숫자로 만든다.
-export const SIGN_UP_CODE_LENGTH = 8;
 
 // 칸 순서대로 검사해 위에서부터 오류를 보인다. 범위는 서버 CreateAccountReqDto 검증과 같다(비밀번호 8~100자, 이름 10자, 소개 100자).
 // verified는 입력칸이 아니라 이메일 인증을 마쳤는지다. 마치지 않았으면 인증 코드 칸에 알린다.
@@ -47,23 +44,13 @@ const createSignUpSchema = (objectType: SignUpObjectType) =>
       if (!values.verified) {
         issue(
           'code',
-          values.code !== '' && values.code.length !== SIGN_UP_CODE_LENGTH
-            ? `인증 코드는 ${SIGN_UP_CODE_LENGTH}자리입니다`
+          values.code !== '' && values.code.length !== CODE_LENGTH
+            ? `인증 코드는 ${CODE_LENGTH}자리입니다`
             : '이메일 인증을 마치세요',
         );
       }
 
-      if (values.password === '') {
-        issue('password', '비밀번호를 입력하세요');
-      } else if (!/^(?=.*[A-Za-z])(?=.*\d).{8,100}$/.test(values.password)) {
-        issue('password', '영문과 숫자를 섞어 8자 이상 입력하세요');
-      }
-
-      if (values.passwordConfirm === '') {
-        issue('passwordConfirm', '비밀번호를 한 번 더 입력하세요');
-      } else if (values.password !== values.passwordConfirm) {
-        issue('passwordConfirm', '비밀번호가 일치하지 않습니다');
-      }
+      checkNewPassword(ctx, values);
 
       if (objectType === 'TEACHER') {
         if (values.name === '') issue('name', '성함을 입력하세요');

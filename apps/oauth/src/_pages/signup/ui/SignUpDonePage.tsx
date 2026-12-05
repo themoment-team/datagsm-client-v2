@@ -2,6 +2,7 @@
 
 import { Button } from '@datagsm/core/shared/ui/button';
 
+import { closeWindow } from '@/shared/lib';
 import { AuthWindow } from '@/shared/ui/auth-window';
 
 import type { SignUpObjectType } from '../model/signUpSchema';
@@ -24,21 +25,13 @@ interface SignUpDonePageProps {
 }
 
 // Figma DataGSMv2 "Flow 9 · 6. 회원가입 완료"·"케이스 / 선생님 가입 · 가입 신청 완료"다.
-// 로그인 화면이 회원가입을 새 탭으로 열므로 이 탭을 닫으면 로그인하던 탭이 남는다.
-// 브라우저는 스크립트가 열지 않은 탭을 닫지 않을 수 있어, 닫히지 않았으면 DataGSM으로 보낸다(v1과 같다).
+// '이 창 닫기'는 이 탭을 닫아 로그인하던 탭으로 돌아가게 한다(closeWindow).
 export const SignUpDonePage = ({ objectType, clientUrl }: SignUpDonePageProps) => {
   const { title, description } = CONTENT[objectType];
 
-  const close = () => {
-    window.close();
-    setTimeout(() => {
-      if (!window.closed) window.location.assign(clientUrl);
-    }, 100);
-  };
-
   return (
     <AuthWindow title={title} description={description}>
-      <Button className="w-full" onClick={close}>
+      <Button className="w-full" onClick={() => closeWindow(clientUrl)}>
         이 창 닫기
       </Button>
     </AuthWindow>

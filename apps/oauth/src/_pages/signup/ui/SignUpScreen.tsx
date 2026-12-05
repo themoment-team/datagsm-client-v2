@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { formatRemainingTime } from '@datagsm/core/entities/auth-session';
 import { cn } from '@datagsm/core/shared/lib';
@@ -16,17 +16,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 
-import { SCHOOL_EMAIL_DOMAIN, toSchoolEmail } from '@/shared/lib';
+import type { ActionResult } from '@/shared/api/index.server';
+import { CODE_LENGTH, SCHOOL_EMAIL_DOMAIN, toSchoolEmail, useCodeTimer } from '@/shared/lib';
 import { AuthWindow } from '@/shared/ui/auth-window';
 
+import { createAccount, sendSignUpCode, verifySignUpCode } from '../api/signUpActions';
 import {
-  createAccount,
-  sendSignUpCode,
-  type SignUpActionResult,
-  verifySignUpCode,
-} from '../api/signUpActions';
-import {
-  SIGN_UP_CODE_LENGTH,
   SIGN_UP_DEFAULT_VALUES,
   type SignUpObjectType,
   STUDENT_SIGN_UP_SCHEMA,
@@ -36,9 +31,6 @@ import {
 } from '../model/signUpSchema';
 import { PrivacyPolicyPanel } from './PrivacyPolicyPanel';
 import { SignUpDonePage } from './SignUpDonePage';
-
-// 인증 코드는 보낸 뒤 5분 동안 쓸 수 있다(서버 TTL 300초).
-const CODE_TTL_SECONDS = 300;
 
 const MESSAGE = {
   emailTaken: '이미 이 이메일로 가입한 계정이 있습니다',
@@ -67,7 +59,7 @@ const SCREEN = {
 } as const;
 
 // Server Function 호출 자체가 실패해도(네트워크 끊김, 배포 교체) 화면이 멈추지 않게 실패 결과로 바꾼다.
-const failed = (): SignUpActionResult => ({ ok: false, status: 0, message: '' });
+const failed = (): ActionResult => ({ ok: false, status: 0, message: '' });
 
 interface SignUpScreenProps {
   objectType: SignUpObjectType;
@@ -99,28 +91,15 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
   });
   const [verified, agreed] = useWatch({ control, name: ['verified', 'agreed'] });
 
-  const [sentAt, setSentAt] = useState<number | null>(null);
-  const [remainingSeconds, setRemainingSeconds] = useState(CODE_TTL_SECONDS);
   const [sending, setSending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [policyOpen, setPolicyOpen] = useState(false);
   const [done, setDone] = useState(false);
 
-  // 백그라운드 탭에서는 타이머가 늦게 돌므로 보낸 시각부터 지난 시간으로 계산한다.
-  useEffect(() => {
-    if (sentAt === null || verified) return;
-
-    const timer = setInterval(() => {
-      const remaining = Math.max(0, CODE_TTL_SECONDS - Math.floor((Date.now() - sentAt) / 1000));
-      setRemainingSeconds(remaining);
-      if (remaining === 0) {
-        clearInterval(timer);
-        setError('code', { message: MESSAGE.codeExpired });
-      }
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [sentAt, verified, setError]);
+  const codeTimer = useCodeTimer({
+    paused: verified,
+    onExpire: () => setError('code', { message: MESSAGE.codeExpired }),
+  });
 
   const currentEmail = () => toSchoolEmail(getValues('emailId').trim());
 
@@ -137,8 +116,7 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
     setSending(false);
 
     if (result.ok) {
-      setSentAt(Date.now());
-      setRemainingSeconds(CODE_TTL_SECONDS);
+      codeTimer.start();
       setValue('code', '');
       clearErrors(['emailId', 'code']);
       return;
@@ -179,7 +157,7 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
   const codeField = register('code', {
     onChange: (event: { target: { value: string } }) => {
       const code = event.target.value;
-      if (code.length === SIGN_UP_CODE_LENGTH && remainingSeconds > 0) void verifyCode(code);
+      if (code.length === CODE_LENGTH && !codeTimer.expired) void verifyCode(code);
     },
   });
 
@@ -209,7 +187,7 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
     return <SignUpDonePage objectType={objectType} clientUrl={clientUrl} />;
   }
 
-  const codeSent = sentAt !== null;
+  const codeSent = codeTimer.sent;
 
   return (
     <AuthWindow
@@ -236,8 +214,8 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
             {...register('emailId', {
               // 코드는 보낸 이메일에 묶인다. 이메일을 고치면 코드를 다시 받게 한다.
               onChange: () => {
-                if (sentAt === null) return;
-                setSentAt(null);
+                if (!codeTimer.sent) return;
+                codeTimer.reset();
                 setValue('code', '');
                 clearErrors('code');
               },
@@ -266,11 +244,13 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
             type="text"
             inputMode="numeric"
             autoComplete="one-time-code"
-            maxLength={SIGN_UP_CODE_LENGTH}
+            maxLength={CODE_LENGTH}
             aria-label="인증 코드"
             placeholder={codeSent ? '메일로 받은 코드를 입력하세요' : '코드를 전송하세요'}
             disabled={!codeSent || verified}
-            trailing={codeSent && !verified ? formatRemainingTime(remainingSeconds) : undefined}
+            trailing={
+              codeSent && !verified ? formatRemainingTime(codeTimer.remainingSeconds) : undefined
+            }
             hint={verified ? MESSAGE.codeVerified : undefined}
             error={errors.code?.message}
           />

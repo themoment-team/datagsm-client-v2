@@ -5,7 +5,11 @@ import { post } from '@/shared/api/index.server';
 
 import { createAccount, sendSignUpCode, verifySignUpCode } from './signUpActions';
 
-vi.mock('@/shared/api/index.server', () => ({ post: vi.fn() }));
+vi.mock('server-only', () => ({}));
+vi.mock('@/shared/api/index.server', async () => ({
+  post: vi.fn(),
+  runAction: (await import('@/shared/api/action')).runAction,
+}));
 
 const postMock = vi.mocked(post);
 
