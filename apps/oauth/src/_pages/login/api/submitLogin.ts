@@ -1,6 +1,7 @@
 'use server';
 
 import { env } from '@/shared/config';
+import { toSafeHttpUrl } from '@/shared/lib';
 
 import type { DataEditPayload } from '../model/dataEdit';
 import type { LoginRequest } from '../model/loginSchema';
@@ -65,15 +66,12 @@ export const submitLogin = async (
   }
 
   if (response.status === 302) {
-    const location = response.headers.get('Location');
-    const redirectUrl = location ? new URL(location, env.OAUTH_AUTHORIZATION_BASE_URL) : null;
+    const redirectUrl = toSafeHttpUrl(
+      response.headers.get('Location'),
+      env.OAUTH_AUTHORIZATION_BASE_URL,
+    );
 
-    // 서버가 준 주소라도 javascript: 같은 스킴이면 이동하지 않는다.
-    if (redirectUrl?.protocol === 'https:' || redirectUrl?.protocol === 'http:') {
-      return { ok: true, redirectUrl: redirectUrl.toString() };
-    }
-
-    return { ok: false, reason: 'unavailable' };
+    return redirectUrl ? { ok: true, redirectUrl } : { ok: false, reason: 'unavailable' };
   }
 
   if (response.status === 400) {

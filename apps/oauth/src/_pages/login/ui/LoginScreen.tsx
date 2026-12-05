@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { toast } from '@datagsm/core/shared/ui/toast';
 
 import type { Scope } from '@/entities/scope';
+import { useCountdown } from '@/shared/lib';
 
 import {
   type DataEditRequirementsResult,
@@ -73,22 +74,11 @@ export const LoginScreen = ({
   scopes,
   initialRemainingSeconds,
 }: LoginScreenProps) => {
-  const [remainingSeconds, setRemainingSeconds] = useState(initialRemainingSeconds);
+  const remainingSeconds = useCountdown(initialRemainingSeconds);
   const [expiredByServer, setExpiredByServer] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
   const [dataEdit, setDataEdit] = useState<DataEditState | null>(null);
-
-  // 백그라운드 탭에서는 타이머가 늦게 돌므로 1초씩 빼지 않고 시작 시각부터 지난 시간으로 계산한다.
-  useEffect(() => {
-    const startedAt = Date.now();
-    const timer = setInterval(() => {
-      const elapsedSeconds = Math.floor((Date.now() - startedAt) / 1000);
-      setRemainingSeconds(Math.max(0, initialRemainingSeconds - elapsedSeconds));
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [initialRemainingSeconds]);
 
   // 성공하면 페이지를 떠나므로 submitting을 끄지 않는다. 버튼이 다시 눌리지 않게 막아 둔다.
   const leave = (redirectUrl: string) => window.location.assign(redirectUrl);
