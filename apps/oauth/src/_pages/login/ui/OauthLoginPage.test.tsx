@@ -7,6 +7,7 @@ import { getOauthSession } from '@/entities/oauth-session/index.server';
 import { OauthLoginPage } from './OauthLoginPage';
 
 vi.mock('@/entities/oauth-session/index.server', () => ({ getOauthSession: vi.fn() }));
+vi.mock('@/shared/config', () => ({ env: { APP_CLIENT_URL: 'https://datagsm.kr' } }));
 vi.mock('../api/submitLogin', () => ({ submitLogin: vi.fn() }));
 vi.mock('../api/getDataEditRequirements', () => ({ getDataEditRequirements: vi.fn() }));
 
@@ -41,11 +42,12 @@ it('세션 정보로 서비스 이름, 권한, 남은 시간을 그린다', asyn
   expect(screen.getByText('세션 만료까지 09:43')).toBeInTheDocument();
 });
 
-it('token이 없으면 조회하지 않고 만료 화면을 그린다', async () => {
+it('token이 없으면 조회하지 않고 잘못된 접근을 그린다', async () => {
   await renderPage({});
 
   expect(getOauthSessionMock).not.toHaveBeenCalled();
-  expect(expiredHeading()).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: '잘못된 접근입니다' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '로그인으로 돌아가기' })).toBeInTheDocument();
 });
 
 it('토큰이 없거나 만료돼 401이면 만료 화면을 그린다', async () => {
