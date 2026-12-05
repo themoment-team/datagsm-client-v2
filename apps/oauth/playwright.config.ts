@@ -30,6 +30,8 @@ export default defineConfig({
     env: {
       API_BASE_URL: apiBaseURL,
       APP_CLIENT_URL: 'http://localhost:3000',
+      APP_DOCS_URL: 'http://localhost:3002',
+      APP_STATUS_URL: 'http://localhost:3003',
       OAUTH_AUTHORIZATION_BASE_URL: 'http://localhost:8083',
     },
     reuseExistingServer: false,
