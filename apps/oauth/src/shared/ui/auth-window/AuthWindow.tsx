@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 
 interface AuthWindowProps {
   title: ReactNode;
+  // 제목 오른쪽 8 간격에 붙는 것(예: 단계 배지 '1 / 2'). 제목(h1) 글자에는 들어가지 않는다.
+  titleAdornment?: ReactNode;
   description?: ReactNode;
   children?: ReactNode;
   className?: string;
@@ -15,7 +17,13 @@ interface AuthWindowProps {
 // description은 제목 바로 아래 흐린 본문이다(Expired·Unavailable·Invalid의 text). 요청 문구처럼 흐리지 않은 본문은 children으로 넘긴다.
 // children은 창의 flex 항목으로 바로 들어가므로 덩어리(요청 문구와 목록, 폼, 버튼 줄)를 형제로 넘기면 16 간격이 생긴다.
 // 글래스는 Figma 효과 스타일 WF/Glass를 같은 이름의 토큰 backdrop-blur-glass(--blur-glass)로 옮겼다. Figma GLASS는 굴절이 들어간 효과라 CSS 블러로는 비슷하게만 보인다.
-export const AuthWindow = ({ title, description, children, className }: AuthWindowProps) => (
+export const AuthWindow = ({
+  title,
+  titleAdornment,
+  description,
+  children,
+  className,
+}: AuthWindowProps) => (
   <main className="flex min-h-dvh items-center justify-center bg-scrim p-4">
     <section
       className={cn(
@@ -24,7 +32,14 @@ export const AuthWindow = ({ title, description, children, className }: AuthWind
       )}
     >
       <Brand padding="none" />
-      <h1 className="text-title-24">{title}</h1>
+      {titleAdornment ? (
+        <div className="flex items-center gap-2">
+          <h1 className="text-title-24">{title}</h1>
+          {titleAdornment}
+        </div>
+      ) : (
+        <h1 className="text-title-24">{title}</h1>
+      )}
       {description && <p className="text-body-16-regular text-foreground-muted">{description}</p>}
       {children}
     </section>

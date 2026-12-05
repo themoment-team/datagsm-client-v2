@@ -71,3 +71,11 @@ it('className을 창에 더한다', () => {
   expect(box).toHaveClass('gap-6');
   expect(box).not.toHaveClass('gap-4');
 });
+
+it('titleAdornment는 제목 옆에 두고 제목 글자에는 넣지 않는다', () => {
+  render(<AuthWindow title="정보 변경" titleAdornment={<span>1 / 2</span>} />);
+
+  const heading = screen.getByRole('heading', { level: 1, name: '정보 변경' });
+  expect(heading.parentElement).toHaveClass('flex', 'items-center', 'gap-2');
+  expect(heading.parentElement).toHaveTextContent('정보 변경1 / 2');
+});
