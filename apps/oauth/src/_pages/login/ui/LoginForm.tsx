@@ -21,6 +21,8 @@ export interface LoginFormProps {
   signUpHref: string;
   resetPasswordHref: string;
   onSubmit: (values: LoginRequest) => void;
+  // 입력 검증에 걸려 보내지 않았을 때. 앞선 서버 오류·안내를 지워 새 입력 오류만 보이게 한다.
+  onInvalidSubmit?: () => void;
 }
 
 // Figma "WF/OAuth modal"의 form(입력칸 두 개, 간격 8) → session → footer(전체폭 로그인 버튼, 글자 링크 두 개)다.
@@ -37,6 +39,7 @@ export const LoginForm = ({
   signUpHref,
   resetPasswordHref,
   onSubmit,
+  onInvalidSubmit,
 }: LoginFormProps) => {
   const {
     register,
@@ -48,7 +51,10 @@ export const LoginForm = ({
   });
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={(event) => void handleSubmit(onSubmit)(event)}>
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(event) => void handleSubmit(onSubmit, onInvalidSubmit)(event)}
+    >
       <div className="flex flex-col gap-2">
         <TextField
           {...register('emailId')}

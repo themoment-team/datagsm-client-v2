@@ -251,6 +251,10 @@ export const LoginScreen = ({
       signUpHref="/signup"
       resetPasswordHref="/reset-password"
       onSubmit={(values) => void handleLogin(values)}
+      onInvalidSubmit={() => {
+        setError(undefined);
+        setNotice(undefined);
+      }}
     />
   );
 };

@@ -232,3 +232,19 @@ it('정보 변경 항목을 쓸 수 없으면 로그인 화면에 알린다', as
   ).toBeInTheDocument();
   expect(screen.getByRole('button', { name: '로그인' })).toBeEnabled();
 });
+
+it('서버 오류 뒤 입력 검증에 걸리면 서버 오류를 지우고 입력 오류만 보인다', async () => {
+  submitLoginMock.mockResolvedValueOnce({ ok: false, reason: 'invalid-credentials' });
+  renderScreen();
+  fillAndSubmit();
+  await screen.findByText('이메일 또는 비밀번호가 일치하지 않습니다');
+
+  fireEvent.change(screen.getByRole('textbox', { name: '이메일 아이디' }), {
+    target: { value: 'a@b' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: '로그인' }));
+
+  expect(await screen.findByText('이메일 형식을 확인하세요')).toBeInTheDocument();
+  expect(screen.queryByText('이메일 또는 비밀번호가 일치하지 않습니다')).not.toBeInTheDocument();
+  expect(submitLoginMock).toHaveBeenCalledTimes(1);
+});
