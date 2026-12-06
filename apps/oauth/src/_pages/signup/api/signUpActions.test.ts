@@ -41,7 +41,7 @@ it('코드 전송·확인·가입을 인가 서버 계정 API로 보낸다', asy
   ]);
 });
 
-it('API 오류는 상태와 서버 문구로 돌려준다', async () => {
+it('API 오류는 상태로 돌려주고, 서버 본문 문구가 없으면 message는 빈 문자열이다', async () => {
   postMock.mockRejectedValueOnce(
     new ApiError({ status: 429, code: 'ERR_BAD_REQUEST', message: '요청 횟수를 초과했습니다.' }),
   );
@@ -49,7 +49,7 @@ it('API 오류는 상태와 서버 문구로 돌려준다', async () => {
   await expect(sendSignUpCode('s25008@gsm.hs.kr')).resolves.toEqual({
     ok: false,
     status: 429,
-    message: '요청 횟수를 초과했습니다.',
+    message: '',
   });
 });
 

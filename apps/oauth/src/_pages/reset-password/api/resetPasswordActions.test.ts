@@ -55,7 +55,7 @@ it('코드 확인이 실패하면 바꾸지 않고 verify 단계 실패로 돌�
   await expect(resetPassword(REQUEST)).resolves.toEqual({
     ok: false,
     status: 400,
-    message: '실패',
+    message: '',
     step: 'verify',
   });
   expect(putMock).not.toHaveBeenCalled();
@@ -68,7 +68,7 @@ it('비밀번호 변경이 실패하면 change 단계 실패로 돌려준다', a
   await expect(resetPassword(REQUEST)).resolves.toEqual({
     ok: false,
     status: 400,
-    message: '실패',
+    message: '',
     step: 'change',
   });
 });
