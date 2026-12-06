@@ -17,6 +17,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // 세션 마감 시각을 토큰마다 sessionStorage에 남기므로 테스트끼리 섞이지 않게 지운다.
+  sessionStorage.clear();
   vi.resetAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { toast } from '@datagsm/core/shared/ui/toast';
 
 import type { Scope } from '@/entities/scope';
-import { useCountdown } from '@/shared/lib';
+import { useSessionCountdown } from '@/shared/lib';
 
 import { type ConsentFailure, submitConsent } from '../api/submitConsent';
 import { ConsentPage } from './ConsentPage';
@@ -54,7 +54,7 @@ export const ConsentScreen = ({
   initialRemainingSeconds,
   consentUrl,
 }: ConsentScreenProps) => {
-  const remainingSeconds = useCountdown(initialRemainingSeconds);
+  const remainingSeconds = useSessionCountdown(token, initialRemainingSeconds);
   const [approving, setApproving] = useState(false);
   const [expired, setExpired] = useState(false);
 

@@ -6,7 +6,7 @@ import { ClockIcon } from '@datagsm/core/shared/ui/icon';
 import { toast } from '@datagsm/core/shared/ui/toast';
 
 import type { Scope } from '@/entities/scope';
-import { useCountdown } from '@/shared/lib';
+import { useSessionCountdown } from '@/shared/lib';
 
 import {
   type DataEditRequirementsResult,
@@ -94,7 +94,7 @@ export const LoginScreen = ({
   scopes,
   initialRemainingSeconds,
 }: LoginScreenProps) => {
-  const remainingSeconds = useCountdown(initialRemainingSeconds);
+  const remainingSeconds = useSessionCountdown(token, initialRemainingSeconds);
   const [expiredByServer, setExpiredByServer] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string>();
