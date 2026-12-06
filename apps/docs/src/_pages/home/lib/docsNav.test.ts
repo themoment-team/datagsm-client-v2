@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+
+import type { DocsNavItem } from '../model/docsNav';
+import { filterDocsNav, getActiveDocsNavGroupKeys } from './docsNav';
+
+const NAV: DocsNavItem[] = [
+  { label: '시작하기', children: [{ label: '개요', href: '/' }] },
+  {
+    label: 'OpenAPI',
+    children: [
+      { label: '개요', href: '/api' },
+      {
+        label: 'HTTP',
+        children: [
+          { label: '학생 데이터 OpenAPI', href: '/api/http/student' },
+          { label: '동아리 데이터 OpenAPI', href: '/api/http/club' },
+        ],
+      },
+    ],
+  },
+  {
+    label: 'OAuth',
+    children: [{ label: 'HTTP', children: [{ label: '토큰', href: '/oauth/t' }] }],
+  },
+];
+
+describe('getActiveDocsNavGroupKeys', () => {
+  it('지금 페이지를 담은 묶음을 바깥부터 모두 돌려준다', () => {
+    expect(getActiveDocsNavGroupKeys(NAV, '/api/http/club')).toEqual(['OpenAPI', 'OpenAPI/HTTP']);
+  });
+
+  it('목록에 없는 페이지면 빈 배열이다', () => {
+    expect(getActiveDocsNavGroupKeys(NAV, '/nope')).toEqual([]);
+  });
+});
+
+describe('filterDocsNav', () => {
+  it('맞는 아래 줄만 남기고 비는 묶음은 지운다', () => {
+    expect(filterDocsNav(NAV, '학생')).toEqual([
+      {
+        label: 'OpenAPI',
+        children: [
+          {
+            label: 'HTTP',
+            children: [{ label: '학생 데이터 OpenAPI', href: '/api/http/student' }],
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('묶음 이름이 맞으면 묶음을 통째로 남기고 대소문자를 가리지 않는다', () => {
+    expect(filterDocsNav(NAV, 'openapi')).toEqual([NAV[1]]);
+  });
+
+  it('검색어가 비었거나 공백뿐이면 목록을 그대로 돌려준다', () => {
+    expect(filterDocsNav(NAV, '  ')).toBe(NAV);
+  });
+});
