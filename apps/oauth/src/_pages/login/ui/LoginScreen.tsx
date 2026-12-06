@@ -49,7 +49,8 @@ const toastFailure = (reason: LoginFailure) => {
   toast.error(title, { description });
 };
 
-// Figma "케이스 / 권한 요청 · 세션 만료 1분 전"이다. 남은 시간이 이 값이 되면 한 번 알린다.
+// Figma "케이스 / 권한 요청 · 세션 만료 1분 전"이다. 남은 시간이 이 값 이하가 되면 한 번 알린다.
+// 같을 때만 비교하면 백그라운드 탭·늦은 하이드레이션·1분 미만으로 다시 열었을 때 60을 건너뛰어 놓친다.
 const EXPIRY_WARNING_SECONDS = 60;
 
 const REQUIREMENTS_ERROR_MESSAGE: Record<
@@ -103,7 +104,8 @@ export const LoginScreen = ({
 
   const warnedExpiry = useRef(false);
   useEffect(() => {
-    if (remainingSeconds !== EXPIRY_WARNING_SECONDS || warnedExpiry.current) return;
+    if (remainingSeconds > EXPIRY_WARNING_SECONDS || remainingSeconds === 0) return;
+    if (warnedExpiry.current) return;
     warnedExpiry.current = true;
     toast('1분 뒤 세션이 만료됩니다', {
       icon: <ClockIcon />,
@@ -183,6 +185,11 @@ export const LoginScreen = ({
         const stepIndex = state.steps.findIndex((step) =>
           step.some(({ name }) => name === 'STUDENT_NUMBER'),
         );
+        // 학번을 요청받지 않았는데 409가 오면 고칠 칸이 없다. 처음부터 다시 하게 한다.
+        if (stepIndex < 0) {
+          backToLogin('이미 등록된 학번입니다. 관리자에게 문의하세요');
+          return;
+        }
         setDataEdit({
           ...state,
           stepIndex,

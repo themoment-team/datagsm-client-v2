@@ -250,3 +250,35 @@ it('서버 오류 뒤 입력 검증에 걸리면 서버 오류를 지우고 입�
   expect(screen.queryByText('이메일 또는 비밀번호가 일치하지 않습니다')).not.toBeInTheDocument();
   expect(submitLoginMock).toHaveBeenCalledTimes(1);
 });
+
+it('1분 미만으로 열면(새로고침 등) 60을 지나지 않아도 한 번 알린다', async () => {
+  vi.useFakeTimers();
+  renderScreen(45);
+
+  await act(() => vi.advanceTimersByTimeAsync(3000));
+
+  expect(toast).toHaveBeenCalledTimes(1);
+  expect(toast).toHaveBeenCalledWith('1분 뒤 세션이 만료됩니다', expect.anything());
+});
+
+it('학번을 요청받지 않았는데 학번 중복(409)이 오면 로그인 화면으로 돌아가 알린다', async () => {
+  submitLoginMock.mockResolvedValueOnce({ ok: false, reason: 'data-edit-required' });
+  getDataEditRequirementsMock.mockResolvedValueOnce({
+    ok: true,
+    fields: [{ name: 'MAJOR_CLUB', options: [{ value: 7, label: '전공 동아리' }] }],
+  });
+  renderScreen();
+  fillAndSubmit();
+  await screen.findByRole('heading', { name: '정보 변경' });
+
+  submitLoginMock.mockResolvedValueOnce({ ok: false, reason: 'student-number-taken' });
+  fireEvent.change(screen.getByRole('combobox', { name: '전공동아리' }), {
+    target: { value: '7' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: '저장' }));
+
+  expect(
+    await screen.findByText('이미 등록된 학번입니다. 관리자에게 문의하세요'),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: '로그인' })).toBeInTheDocument();
+});
