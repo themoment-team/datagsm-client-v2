@@ -215,3 +215,96 @@ it('선생님은 성함·소속 부서·소개를 받아 함께 보낸다', asyn
     description: '2학년 담임을 맡고 있습니다',
   });
 });
+
+// 응답을 원하는 때 돌려주려고 resolve를 밖으로 꺼낸다.
+const deferred = <T,>() => {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+};
+
+it('코드를 보내는 동안 이메일을 고치면 늦게 온 발송 응답을 새 이메일에 적용하지 않는다', async () => {
+  const send = deferred<{ ok: true }>();
+  sendMock.mockReturnValueOnce(send.promise);
+  renderScreen();
+
+  type(textbox('이메일 아이디'), 's25008');
+  fireEvent.click(screen.getByRole('button', { name: '코드 전송' }));
+  await waitFor(() => expect(sendMock).toHaveBeenCalledWith('s25008@gsm.hs.kr'));
+  type(textbox('이메일 아이디'), 's25009');
+
+  await act(async () => {
+    send.resolve({ ok: true });
+    await send.promise;
+  });
+
+  expect(screen.getByRole('button', { name: '코드 전송' })).toBeEnabled();
+  expect(screen.queryByText('인증 코드를 보냈습니다. 메일함을 확인하세요')).not.toBeInTheDocument();
+  expect(textbox('인증 코드')).toBeDisabled();
+});
+
+it('코드는 보낸 이메일로 확인하고, 확인 중에 다시 보내면 늦게 온 확인 응답을 버린다', async () => {
+  renderScreen();
+  await sendCode();
+
+  const verify = deferred<{ ok: true }>();
+  verifyMock.mockReturnValueOnce(verify.promise);
+  type(textbox('인증 코드'), '25095814');
+  expect(verifyMock).toHaveBeenCalledWith('s25008@gsm.hs.kr', '25095814');
+
+  sendMock.mockResolvedValueOnce({ ok: true });
+  fireEvent.click(screen.getByRole('button', { name: '재전송' }));
+  await waitFor(() => expect(sendMock).toHaveBeenCalledTimes(2));
+
+  await act(async () => {
+    verify.resolve({ ok: true });
+    await verify.promise;
+  });
+
+  expect(screen.queryByText('인증되었습니다')).not.toBeInTheDocument();
+  expect(textbox('이메일 아이디')).toBeEnabled();
+});
+
+it('재전송을 기다리는 동안에는 코드를 입력·확인하지 못하고, 재전송 뒤 인증은 풀린 상태다', async () => {
+  renderScreen();
+  await sendCode();
+
+  const resend = deferred<{ ok: true }>();
+  sendMock.mockReturnValueOnce(resend.promise);
+  fireEvent.click(screen.getByRole('button', { name: '재전송' }));
+
+  await waitFor(() => expect(textbox('인증 코드')).toBeDisabled());
+  type(textbox('인증 코드'), '25095814');
+  expect(verifyMock).not.toHaveBeenCalled();
+
+  await act(async () => {
+    resend.resolve({ ok: true });
+    await resend.promise;
+  });
+
+  expect(textbox('인증 코드')).toBeEnabled();
+  expect(textbox('인증 코드')).toHaveValue('');
+  expect(textbox('이메일 아이디')).toBeEnabled();
+  expect(screen.queryByText('인증되었습니다')).not.toBeInTheDocument();
+});
+
+it('가입 요청을 보내는 동안에는 재전송을 막는다', async () => {
+  const create = deferred<{ ok: true }>();
+  createMock.mockReturnValueOnce(create.promise);
+  renderScreen();
+  await sendCode();
+  await verify();
+  fillPasswordsAndAgree();
+
+  fireEvent.click(screen.getByRole('button', { name: '가입하기' }));
+
+  await waitFor(() => expect(screen.getByRole('button', { name: '가입하는 중…' })).toBeDisabled());
+  expect(screen.getByRole('button', { name: '재전송' })).toBeDisabled();
+
+  await act(async () => {
+    create.resolve({ ok: true });
+    await create.promise;
+  });
+});

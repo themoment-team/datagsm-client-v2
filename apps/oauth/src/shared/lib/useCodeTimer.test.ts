@@ -14,7 +14,7 @@ it('보내기 전에는 세지 않고, 보낸 뒤 5분을 세다가 0이 되면 
 
   expect(result.current.sent).toBe(false);
 
-  act(() => result.current.start());
+  act(() => result.current.start('s25008@gsm.hs.kr'));
   act(() => {
     vi.advanceTimersByTime(60_000);
   });
@@ -39,7 +39,7 @@ it('paused면 멈추고 알리지 않는다', () => {
     initialProps: { paused: false },
   });
 
-  act(() => result.current.start());
+  act(() => result.current.start('s25008@gsm.hs.kr'));
   rerender({ paused: true });
   act(() => {
     vi.advanceTimersByTime(400_000);
@@ -53,13 +53,32 @@ it('다시 보내면 5분부터 다시 세고, reset하면 보내기 전으로 �
   vi.useFakeTimers();
   const { result } = renderHook(() => useCodeTimer({ onExpire: vi.fn() }));
 
-  act(() => result.current.start());
+  act(() => result.current.start('s25008@gsm.hs.kr'));
   act(() => {
     vi.advanceTimersByTime(100_000);
   });
-  act(() => result.current.start());
+  act(() => result.current.start('s25008@gsm.hs.kr'));
   expect(result.current.remainingSeconds).toBe(300);
 
   act(() => result.current.reset());
   expect(result.current.sent).toBe(false);
+});
+
+it('보낸 이메일을 기억하고, 다시 보내거나 reset하면 앞선 시도를 무효로 만든다', () => {
+  const { result } = renderHook(() => useCodeTimer({ onExpire: vi.fn() }));
+
+  const first = result.current.beginAttempt();
+  expect(result.current.isLatest(first)).toBe(true);
+  act(() => result.current.start('a@gsm.hs.kr'));
+  expect(result.current.sentTo).toBe('a@gsm.hs.kr');
+
+  const verifying = result.current.currentAttempt();
+  const second = result.current.beginAttempt();
+  expect(result.current.isLatest(first)).toBe(false);
+  expect(result.current.isLatest(verifying)).toBe(false);
+  expect(result.current.isLatest(second)).toBe(true);
+
+  act(() => result.current.reset());
+  expect(result.current.isLatest(second)).toBe(false);
+  expect(result.current.sentTo).toBeNull();
 });

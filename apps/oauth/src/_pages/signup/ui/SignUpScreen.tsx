@@ -111,12 +111,19 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
   const sendCode = async () => {
     if (!(await trigger('emailId'))) return;
 
+    const email = currentEmail();
+    const attempt = codeTimer.beginAttempt();
     setSending(true);
-    const result = await sendSignUpCode(currentEmail()).catch(failed);
+    const result = await sendSignUpCode(email).catch(failed);
     setSending(false);
 
+    // 기다리는 동안 이메일을 고쳤으면 이 응답은 다른 이메일의 것이라 버린다.
+    if (!codeTimer.isLatest(attempt)) return;
+
     if (result.ok) {
-      codeTimer.start();
+      codeTimer.start(email);
+      // 새 코드를 보냈으니 앞선 코드로 마친 인증은 쓸 수 없다.
+      setValue('verified', false);
       setValue('code', '');
       clearErrors(['emailId', 'code']);
       return;
@@ -132,10 +139,14 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
   };
 
   const verifyCode = async (code: string) => {
-    const result = await verifySignUpCode(currentEmail(), code).catch(failed);
+    // 코드는 보낸 이메일에 묶여 있으므로 그 이메일로 확인한다.
+    const email = codeTimer.sentTo;
+    if (email === null) return;
+    const attempt = codeTimer.currentAttempt();
+    const result = await verifySignUpCode(email, code).catch(failed);
 
-    // 확인을 기다리는 동안 코드를 고쳤으면 이 결과는 버린다.
-    if (getValues('code') !== code) return;
+    // 확인을 기다리는 동안 코드를 고쳤거나, 이메일을 고쳤거나, 코드를 다시 보냈으면 이 결과는 버린다.
+    if (getValues('code') !== code || !codeTimer.isLatest(attempt)) return;
 
     if (result.ok) {
       setValue('verified', true);
@@ -157,7 +168,8 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
   const codeField = register('code', {
     onChange: (event: { target: { value: string } }) => {
       const code = event.target.value;
-      if (code.length === CODE_LENGTH && !codeTimer.expired) void verifyCode(code);
+      // 재전송을 기다리는 동안에는 확인하지 않는다. 그 확인이 새 발송과 같은 시도로 묶이기 때문이다.
+      if (code.length === CODE_LENGTH && !codeTimer.expired && !sending) void verifyCode(code);
     },
   });
 
@@ -213,9 +225,11 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
           <TextField
             {...register('emailId', {
               // 코드는 보낸 이메일에 묶인다. 이메일을 고치면 코드를 다시 받게 한다.
+              // 보내는 중이었다면 그 응답도 버린다.
               onChange: () => {
-                if (!codeTimer.sent) return;
+                const wasSent = codeTimer.sent;
                 codeTimer.reset();
+                if (!wasSent) return;
                 setValue('code', '');
                 clearErrors('code');
               },
@@ -232,7 +246,7 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
               <Button
                 variant="secondary"
                 className="w-20"
-                disabled={verified || sending}
+                disabled={verified || sending || submitting}
                 onClick={() => void sendCode()}
               >
                 {codeSent ? '재전송' : '코드 전송'}
@@ -247,7 +261,8 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
             maxLength={CODE_LENGTH}
             aria-label="인증 코드"
             placeholder={codeSent ? '메일로 받은 코드를 입력하세요' : '코드를 전송하세요'}
-            disabled={!codeSent || verified}
+            // 재전송을 기다리는 동안에는 코드를 입력·확인하지 못하게 잠근다.
+            disabled={!codeSent || verified || sending}
             trailing={
               codeSent && !verified ? formatRemainingTime(codeTimer.remainingSeconds) : undefined
             }

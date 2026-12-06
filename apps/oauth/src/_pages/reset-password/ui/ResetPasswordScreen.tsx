@@ -87,13 +87,17 @@ export const ResetPasswordScreen = ({ clientUrl }: ResetPasswordScreenProps) => 
   const sendCode = async () => {
     if (!(await trigger('emailId'))) return;
 
-    setSending(true);
     const email = toSchoolEmail(getValues('emailId').trim());
+    const attempt = codeTimer.beginAttempt();
+    setSending(true);
     const result = await sendResetPasswordCode(email).catch(sendFailed);
     setSending(false);
 
+    // 기다리는 동안 이메일을 고쳤으면 이 응답은 다른 이메일의 것이라 버린다.
+    if (!codeTimer.isLatest(attempt)) return;
+
     if (result.ok) {
-      codeTimer.start();
+      codeTimer.start(email);
       setValue('code', '');
       clearErrors(['emailId', 'code']);
       return;
@@ -151,9 +155,11 @@ export const ResetPasswordScreen = ({ clientUrl }: ResetPasswordScreenProps) => 
           <TextField
             {...register('emailId', {
               // 코드는 보낸 이메일에 묶인다. 이메일을 고치면 코드를 다시 받게 한다.
+              // 보내는 중이었다면 그 응답도 버린다.
               onChange: () => {
-                if (!codeTimer.sent) return;
+                const wasSent = codeTimer.sent;
                 codeTimer.reset();
+                if (!wasSent) return;
                 setValue('code', '');
                 clearErrors('code');
               },
@@ -169,7 +175,7 @@ export const ResetPasswordScreen = ({ clientUrl }: ResetPasswordScreenProps) => 
               <Button
                 variant="secondary"
                 className="w-20"
-                disabled={sending}
+                disabled={sending || submitting}
                 onClick={() => void sendCode()}
               >
                 {codeTimer.sent ? '재전송' : '코드 전송'}
@@ -184,7 +190,8 @@ export const ResetPasswordScreen = ({ clientUrl }: ResetPasswordScreenProps) => 
             maxLength={CODE_LENGTH}
             aria-label="인증 코드"
             placeholder={codeTimer.sent ? '메일로 받은 코드를 입력하세요' : '코드를 전송하세요'}
-            disabled={!codeTimer.sent}
+            // 재전송을 기다리는 동안에는 코드를 입력하지 못하게 잠근다.
+            disabled={!codeTimer.sent || sending}
             trailing={codeTimer.sent ? formatRemainingTime(codeTimer.remainingSeconds) : undefined}
             error={errors.code?.message}
           />
@@ -206,7 +213,8 @@ export const ResetPasswordScreen = ({ clientUrl }: ResetPasswordScreenProps) => 
           />
         </div>
         <div className="flex flex-col items-start gap-4">
-          <Button type="submit" className="w-full" disabled={submitting}>
+          {/* 재전송과 비밀번호 변경이 같은 코드를 두고 동시에 돌지 않게 서로 막는다. */}
+          <Button type="submit" className="w-full" disabled={submitting || sending}>
             {submitting ? '바꾸는 중…' : '비밀번호 바꾸기'}
           </Button>
           <TextButton type="button" onClick={() => closeWindow(clientUrl)}>

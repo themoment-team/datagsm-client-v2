@@ -130,3 +130,72 @@ it('코드를 보내지 못하면 토스트로 알린다', async () => {
     ),
   );
 });
+
+it('코드를 보내는 동안 이메일을 고치면 늦게 온 발송 응답을 새 이메일에 적용하지 않는다', async () => {
+  let resolveSend!: (value: { ok: true }) => void;
+  sendMock.mockReturnValueOnce(
+    new Promise((resolve) => {
+      resolveSend = resolve;
+    }),
+  );
+  render(<ResetPasswordScreen clientUrl="https://datagsm.kr" />);
+
+  type(textbox('이메일 아이디'), 's25008');
+  fireEvent.click(screen.getByRole('button', { name: '코드 전송' }));
+  await waitFor(() => expect(sendMock).toHaveBeenCalledWith('s25008@gsm.hs.kr'));
+  type(textbox('이메일 아이디'), 's25009');
+
+  await act(async () => {
+    resolveSend({ ok: true });
+    await Promise.resolve();
+  });
+
+  expect(screen.getByRole('button', { name: '코드 전송' })).toBeEnabled();
+  expect(screen.queryByText('인증 코드를 보냈습니다. 메일함을 확인하세요')).not.toBeInTheDocument();
+  expect(textbox('인증 코드')).toBeDisabled();
+});
+
+it('재전송을 기다리는 동안에는 코드 입력과 비밀번호 바꾸기를 막는다', async () => {
+  render(<ResetPasswordScreen clientUrl="https://datagsm.kr" />);
+  await sendCode();
+
+  let resolveResend!: (value: { ok: true }) => void;
+  sendMock.mockReturnValueOnce(
+    new Promise((resolve) => {
+      resolveResend = resolve;
+    }),
+  );
+  fireEvent.click(screen.getByRole('button', { name: '재전송' }));
+
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: '비밀번호 바꾸기' })).toBeDisabled(),
+  );
+  expect(textbox('인증 코드')).toBeDisabled();
+
+  await act(async () => {
+    resolveResend({ ok: true });
+    await Promise.resolve();
+  });
+  expect(screen.getByRole('button', { name: '비밀번호 바꾸기' })).toBeEnabled();
+});
+
+it('비밀번호를 바꾸는 동안에는 재전송을 막는다', async () => {
+  let resolveReset!: (value: { ok: true }) => void;
+  resetMock.mockReturnValueOnce(
+    new Promise((resolve) => {
+      resolveReset = resolve;
+    }),
+  );
+  render(<ResetPasswordScreen clientUrl="https://datagsm.kr" />);
+  await sendCode();
+
+  fillAndSubmit();
+
+  await waitFor(() => expect(screen.getByRole('button', { name: '바꾸는 중…' })).toBeDisabled());
+  expect(screen.getByRole('button', { name: '재전송' })).toBeDisabled();
+
+  await act(async () => {
+    resolveReset({ ok: true });
+    await Promise.resolve();
+  });
+});
