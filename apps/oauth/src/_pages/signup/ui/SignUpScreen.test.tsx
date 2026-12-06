@@ -308,3 +308,45 @@ it('가입 요청을 보내는 동안에는 재전송을 막는다', async () =>
     await create.promise;
   });
 });
+
+it('이메일 전체를 붙여 넣어도 도메인을 한 번만 붙여 코드를 보내고 확인한다', async () => {
+  sendMock.mockResolvedValueOnce({ ok: true });
+  verifyMock.mockResolvedValueOnce({ ok: true });
+  renderScreen();
+
+  type(textbox('이메일 아이디'), 's25008@gsm.hs.kr');
+  fireEvent.click(screen.getByRole('button', { name: '코드 전송' }));
+  await screen.findByRole('button', { name: '재전송' });
+  type(textbox('인증 코드'), '25095814');
+
+  expect(sendMock).toHaveBeenCalledWith('s25008@gsm.hs.kr');
+  await waitFor(() => expect(verifyMock).toHaveBeenCalledWith('s25008@gsm.hs.kr', '25095814'));
+});
+
+it('가입이 409면 이메일 칸에 알리고 잠긴 이메일·코드 칸을 풀어 다시 시작할 수 있게 한다', async () => {
+  createMock.mockResolvedValueOnce({ ok: false, status: 409, message: '' });
+  renderScreen();
+  await sendCode();
+  await verify();
+  fillPasswordsAndAgree();
+
+  fireEvent.click(screen.getByRole('button', { name: '가입하기' }));
+
+  expect(await screen.findByText('이미 이 이메일로 가입한 계정이 있습니다')).toBeInTheDocument();
+  expect(textbox('이메일 아이디')).toBeEnabled();
+  expect(screen.getByRole('button', { name: '코드 전송' })).toBeEnabled();
+  expect(screen.queryByText('인증되었습니다')).not.toBeInTheDocument();
+});
+
+it('가입이 400이면 코드가 맞지 않다고 알리고 코드를 다시 입력하게 한다', async () => {
+  createMock.mockResolvedValueOnce({ ok: false, status: 400, message: '' });
+  renderScreen();
+  await sendCode();
+  await verify();
+  fillPasswordsAndAgree();
+
+  fireEvent.click(screen.getByRole('button', { name: '가입하기' }));
+
+  expect(await screen.findByText('인증 코드가 맞지 않습니다')).toBeInTheDocument();
+  expect(textbox('인증 코드')).toBeEnabled();
+});

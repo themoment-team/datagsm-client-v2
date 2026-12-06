@@ -199,3 +199,14 @@ it('비밀번호를 바꾸는 동안에는 재전송을 막는다', async () => 
     await Promise.resolve();
   });
 });
+
+it('이메일 전체를 붙여 넣어도 도메인을 한 번만 붙여 코드를 보낸다', async () => {
+  sendMock.mockResolvedValueOnce({ ok: true });
+  render(<ResetPasswordScreen clientUrl="https://datagsm.kr" />);
+
+  type(textbox('이메일 아이디'), 's25008@gsm.hs.kr');
+  fireEvent.click(screen.getByRole('button', { name: '코드 전송' }));
+
+  await screen.findByRole('button', { name: '재전송' });
+  expect(sendMock).toHaveBeenCalledWith('s25008@gsm.hs.kr');
+});

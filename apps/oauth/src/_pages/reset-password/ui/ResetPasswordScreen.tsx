@@ -15,8 +15,8 @@ import type { ActionResult } from '@/shared/api/index.server';
 import {
   closeWindow,
   CODE_LENGTH,
+  parseSchoolEmail,
   SCHOOL_EMAIL_DOMAIN,
-  toSchoolEmail,
   useCodeTimer,
 } from '@/shared/lib';
 import { AuthWindow } from '@/shared/ui/auth-window';
@@ -87,7 +87,7 @@ export const ResetPasswordScreen = ({ clientUrl }: ResetPasswordScreenProps) => 
   const sendCode = async () => {
     if (!(await trigger('emailId'))) return;
 
-    const email = toSchoolEmail(getValues('emailId').trim());
+    const email = parseSchoolEmail(getValues('emailId'));
     const attempt = codeTimer.beginAttempt();
     setSending(true);
     const result = await sendResetPasswordCode(email).catch(sendFailed);

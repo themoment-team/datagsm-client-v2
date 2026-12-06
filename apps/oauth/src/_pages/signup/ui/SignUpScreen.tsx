@@ -17,7 +17,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 
 import type { ActionResult } from '@/shared/api/index.server';
-import { CODE_LENGTH, SCHOOL_EMAIL_DOMAIN, toSchoolEmail, useCodeTimer } from '@/shared/lib';
+import { CODE_LENGTH, parseSchoolEmail, SCHOOL_EMAIL_DOMAIN, useCodeTimer } from '@/shared/lib';
 import { AuthWindow } from '@/shared/ui/auth-window';
 
 import { createAccount, sendSignUpCode, verifySignUpCode } from '../api/signUpActions';
@@ -101,7 +101,7 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
     onExpire: () => setError('code', { message: MESSAGE.codeExpired }),
   });
 
-  const currentEmail = () => toSchoolEmail(getValues('emailId').trim());
+  const currentEmail = () => parseSchoolEmail(getValues('emailId'));
 
   const unverify = (message: string) => {
     setValue('verified', false);
@@ -184,10 +184,18 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
     }
 
     if (result.status === 409) {
+      // 인증을 마쳐 잠긴 이메일·코드 칸을 풀어 다른 이메일로 다시 시작할 수 있게 한다.
+      setValue('verified', false);
+      codeTimer.reset();
+      setValue('code', '');
+      clearErrors('code');
       setError('emailId', { message: MESSAGE.emailTaken });
     } else if (result.status === 404) {
       // 인증한 뒤 5분이 지나 서버가 코드를 지웠다. 코드를 다시 받아야 한다.
       unverify(MESSAGE.codeExpired);
+    } else if (result.status === 400) {
+      // 다른 칸은 화면이 먼저 검증하므로 서버의 400은 코드 불일치다. 다시 눌러도 같으니 코드를 다시 확인하게 한다.
+      unverify(MESSAGE.codeMismatch);
     } else if (result.status === 429 && result.message) {
       toast.error(result.message);
     } else {

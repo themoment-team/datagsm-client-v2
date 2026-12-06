@@ -23,3 +23,8 @@ export const SchoolEmailIdSchema = z
   );
 
 export const toSchoolEmail = (emailId: string) => `${emailId}${SCHOOL_EMAIL_DOMAIN}`;
+
+// 폼의 원본 값(getValues)에서 이메일을 만든다. 원본은 스키마 변환 전이라 붙여 넣은 도메인이 남아 있을 수 있으므로
+// 스키마를 다시 태워 아이디만 남긴다. 검증(trigger)을 통과한 값에만 쓴다. 통과하지 않은 값이면 던진다.
+export const parseSchoolEmail = (rawEmailId: string) =>
+  toSchoolEmail(SchoolEmailIdSchema.parse(rawEmailId));
