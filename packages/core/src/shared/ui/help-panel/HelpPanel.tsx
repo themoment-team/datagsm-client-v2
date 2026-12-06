@@ -3,11 +3,11 @@
 import { useEffect, useRef } from 'react';
 
 import { cn } from '@datagsm/core/shared/lib';
-import { fieldBoxVariants } from '@datagsm/core/shared/ui/form-field';
 import { HelpTitle } from '@datagsm/core/shared/ui/help-title';
-import { ChevronLeftIcon, FileTextIcon, SearchIcon } from '@datagsm/core/shared/ui/icon';
+import { ChevronLeftIcon, FileTextIcon } from '@datagsm/core/shared/ui/icon';
 import { IconButton } from '@datagsm/core/shared/ui/icon-button';
 import { Panel } from '@datagsm/core/shared/ui/panel-layout';
+import { SearchField } from '@datagsm/core/shared/ui/search-field';
 import { TextAnchor } from '@datagsm/core/shared/ui/text-button';
 
 interface HelpPanelProps {
@@ -104,24 +104,7 @@ export const HelpPanel = ({
               <ChevronLeftIcon />
             </IconButton>
           </div>
-          {/* Figma "doc search": 높이 48, 좌우 16, 1px line 선, 모서리 4, 왼쪽 search 아이콘(wf/text-muted)과 간격 8.
-              TextField에는 입력칸 안 왼쪽 자리가 없어 선·포커스 표시만 fieldBoxVariants로 같이 쓴다. */}
-          <label
-            className={cn(
-              fieldBoxVariants(),
-              'flex h-12 cursor-text items-center gap-2 px-4 text-foreground-muted',
-            )}
-          >
-            <SearchIcon />
-            <input
-              type="search"
-              aria-label="문서 검색"
-              placeholder="문서 검색"
-              value={searchValue}
-              onChange={(event) => onSearchChange(event.target.value)}
-              className="h-full min-w-0 flex-1 text-body-16-regular text-foreground outline-none placeholder:text-foreground-muted [&::-webkit-search-cancel-button]:appearance-none"
-            />
-          </label>
+          <SearchField label="문서 검색" value={searchValue} onChange={onSearchChange} />
         </>
       }
       // 문서 사이트는 다른 앱(다른 배포)이라 next/link가 아닌 일반 <a>(TextAnchor)로 간다.
