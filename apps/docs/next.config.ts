@@ -1,9 +1,12 @@
+import createMDX from '@next/mdx';
 import type { NextConfig } from 'next';
 
 import { env } from './src/shared/config';
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  // 문서 페이지를 .mdx로 쓴다.
+  pageExtensions: ['ts', 'tsx', 'mdx'],
   poweredByHeader: false,
 
   // 모든 응답에 기본 보안 헤더를 적용한다. CSP는 서비스별 정책으로 따로 정한다.
@@ -38,4 +41,11 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Turbopack은 함수를 넘기지 못해서 remark 플러그인을 이름 문자열로 적는다.
+const withMDX = createMDX({
+  options: {
+    remarkPlugins: ['remark-gfm'],
+  },
+});
+
+export default withMDX(nextConfig);
