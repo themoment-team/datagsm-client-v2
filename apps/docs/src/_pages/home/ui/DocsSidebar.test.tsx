@@ -20,6 +20,11 @@ it('제목·문서 검색과 함께 지금 페이지를 담은 묶음만 펼쳐 
   expect(screen.getByRole('searchbox', { name: '문서 검색' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: '시작하기' })).toHaveAttribute('aria-expanded', 'true');
   expect(screen.getByRole('button', { name: 'OpenAPI' })).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.getByRole('button', { name: '프로젝트' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
+  expect(screen.getByRole('link', { name: 'API 키 발급' })).toHaveAttribute('href', '/api-key');
   expect(within(nav()).getByRole('link', { name: '개요' })).toHaveAttribute('aria-current', 'page');
 });
 
