@@ -1,0 +1,91 @@
+{/* v1 apps/docs/src/app/oauth/examples/nextjs-spring-boot/page.mdx를 옮겼다. 예제 코드는 오른쪽 예시 칸(config/nextjsSpringBootExamples.ts)에 있다. v1은 자체 JWT를 sessionStorage에 두었으나 HttpOnly 쿠키로 바꿨다. */}
+
+Next.js가 PKCE로 인가 코드까지 받고, Spring Boot가 코드를 토큰으로 바꿔 사용자 데이터를 자체 DB에 맞춘 뒤 자체 JWT를 발급하는 예제입니다. JWT는 Next.js API Route가 HttpOnly 쿠키에 담으므로 브라우저 코드는 토큰을 읽지 않습니다.
+
+## 구성
+
+<DocsTable
+  columns={[{ label: '구성 요소', width: 180 }, { label: '하는 일' }]}
+  rows={[
+    [
+      'Next.js 페이지',
+      'code_verifier, code_challenge, state를 만들어 인가 서버로 보내고, 콜백에서 state를 확인합니다',
+    ],
+    [
+      'Next.js API Route',
+      'code와 code_verifier를 Spring Boot에 넘기고, 받은 JWT를 HttpOnly 쿠키에 담습니다',
+    ],
+    [
+      'Spring Boot',
+      '토큰 교환, /userinfo 조회, 사용자 DB 동기화, 자체 JWT 발급과 검증을 맡습니다. DataGSM 토큰은 밖으로 내보내지 않습니다',
+    ],
+    ['DataGSM 인가 서버', '로그인과 동의를 받고 인가 코드와 토큰을 발급합니다'],
+  ]}
+/>
+
+## 흐름
+
+1. 로그인 페이지가 code_verifier와 state를 sessionStorage에 두고, code_challenge와 함께 `GET /v1/oauth/authorize`로 보냅니다.
+2. 로그인과 동의가 끝나면 인가 서버가 `/callback`으로 code와 state를 돌려줍니다.
+3. 콜백 페이지가 state를 확인하고 code와 code_verifier를 `POST /api/auth/callback`(Next.js API Route)에 보냅니다. 두 값은 sessionStorage에서 바로 지웁니다.
+4. API Route가 Spring Boot의 `POST /api/auth/oauth/callback`을 부릅니다.
+5. Spring Boot가 `POST /v1/oauth/token`으로 토큰을 받고 `GET /userinfo`로 사용자 데이터를 조회해 DB에 맞춘 뒤 자체 JWT를 발급합니다. PKCE로 받은 코드라 client_secret은 보내지 않습니다.
+6. API Route가 JWT를 `app_token` HttpOnly 쿠키에 담고 사용자 데이터만 돌려줍니다. 이후 `GET /api/auth/me`가 쿠키의 JWT로 Spring Boot에 사용자를 묻습니다.
+
+## 준비물
+
+- DataGSM 콘솔에 등록한 OAuth 클라이언트의 client_id
+- 클라이언트 리다이렉트 URI에 `http://localhost:3000/callback` 등록
+- 클라이언트 권한 범위에 `datagsm:account_read`, `datagsm:student_read` 등록. 등록하지 않은 scope를 요청하면 콜백에 `error=invalid_scope`가 옵니다.
+- Node.js 18 이상, JDK 17 이상, MySQL
+
+## 환경 변수
+
+<DocsTable
+  columns={[
+    { label: '변수', width: 240, mono: true },
+    { label: '위치', width: 100 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['NEXT_PUBLIC_DATAGSM_CLIENT_ID', 'Next.js', 'client_id. 브라우저에 공개되는 값입니다'],
+    ['NEXT_PUBLIC_REDIRECT_URI', 'Next.js', '콘솔에 등록한 리다이렉트 URI'],
+    ['BACKEND_URL', 'Next.js', 'API Route가 부를 Spring Boot 주소. 서버에서만 읽습니다'],
+    ['OAUTH_CLIENT_ID', 'Spring Boot', 'client_id'],
+    [
+      'OAUTH_REDIRECT_URI',
+      'Spring Boot',
+      'NEXT_PUBLIC_REDIRECT_URI와 같은 값. 토큰 교환에 인가 요청과 같은 redirect_uri를 보냅니다',
+    ],
+    [
+      'JWT_SECRET',
+      'Spring Boot',
+      '자체 JWT 서명 키. 32바이트 이상, 기본값 없이 환경 변수로만 넣습니다',
+    ],
+    ['DB_USERNAME, DB_PASSWORD', 'Spring Boot', '사용자 DB 접속 정보'],
+  ]}
+/>
+
+## 실행 순서
+
+1. MySQL에 `myapp` 데이터베이스를 만듭니다.
+2. Spring Boot 환경 변수를 넣고 `./mvnw spring-boot:run`으로 8080 포트에 띄웁니다.
+3. Next.js 폴더에 `.env.local`을 만들고 `npm install` 뒤 `npm run dev`로 3000 포트에 띄웁니다.
+4. `http://localhost:3000/login`에서 로그인 버튼을 누릅니다.
+
+## 보안 주의 사항
+
+- 자체 JWT는 `app_token` HttpOnly, SameSite=Lax 쿠키에만 둡니다. localStorage나 sessionStorage에 넣지 않습니다. 배포(HTTPS)에서는 Secure도 붙습니다.
+- sessionStorage에는 한 번 쓰고 지우는 state와 code_verifier만 둡니다. 콜백에서 state를 error보다 먼저 확인합니다. 동의를 거부하면 `error=access_denied`, 요청 한도를 넘으면 `error=temporarily_unavailable`이 옵니다.
+- `NEXT_PUBLIC_`로 시작하는 값은 브라우저 번들에 들어갑니다. 시크릿을 넣지 않습니다. 이 예제는 PKCE를 쓰므로 client_secret이 필요 없습니다.
+- DataGSM의 오류 본문은 Spring Boot 로그에만 남기고, 브라우저에는 `invalid_state`, `access_denied`, `rate_limited`, `auth_failed` 같은 정해진 값만 보냅니다. 429는 로그인 실패와 구분해 잠시 뒤 다시 시도하게 안내합니다.
+- `JWT_SECRET`에 기본값을 두지 않습니다. 값이 없으면 서버가 뜨지 않게 해서 예시 키로 서명되는 일을 막습니다.
+- Spring Boot의 `/api/auth/*`는 Next.js 서버만 부르는 내부 API입니다. 외부에 열지 않습니다.
+- DataGSM 토큰은 사용자 데이터를 조회한 뒤 버립니다. 자체 JWT(1시간)가 만료되면 다시 로그인하고, DataGSM SSO 세션(8시간)이 남아 있으면 로그인 화면 없이 바로 콜백으로 돌아옵니다. 로그아웃(`POST /api/auth/logout`)도 이 앱의 쿠키만 지웁니다.
+
+## 더 해 볼 것
+
+- DataGSM 데이터를 계속 조회해야 하면 Refresh Token을 서버 DB에 두고 갱신합니다. Refresh Token은 갱신할 때마다 바뀌므로(회전) 응답의 새 값으로 바꿔 저장하고, 같은 토큰으로 동시에 갱신하지 않습니다.
+- 자체 JWT를 만료 전에 무효로 하려면 블랙리스트(Redis 등)를 둡니다.
+
+자세한 요청과 오류는 [PKCE 가이드](/oauth/pkce), [토큰 교환](/oauth/http/token-exchange), [사용자 데이터 조회](/oauth/http/userinfo)를 참고하세요.

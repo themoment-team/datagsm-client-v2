@@ -1,0 +1,83 @@
+{/* v1 apps/docs/src/app/oauth/examples/vanilla-nestjs/page.mdx를 옮겼다. 예제 코드는 오른쪽 예시 칸(config/vanillaNestjsExamples.ts)에 있다. */}
+
+프레임워크 없는 JavaScript로 인가 요청과 콜백을 처리하고, NestJS가 client_secret으로 토큰을 교환해 사용자 데이터를 자체 DB에 맞춘 뒤 서버 세션을 만드는 예제입니다. 브라우저에는 HttpOnly 세션 쿠키만 가고, 토큰과 사용자 데이터는 서버에 남습니다.
+
+## 구성
+
+<DocsTable
+  columns={[{ label: '구성 요소', width: 180 }, { label: '하는 일' }]}
+  rows={[
+    [
+      'Vanilla JS',
+      'state를 만들어 인가 서버로 보내고, 콜백에서 state를 확인한 뒤 code를 백엔드에 넘깁니다. 이후 세션 쿠키를 실어 API를 부릅니다',
+    ],
+    ['NestJS', 'client_secret으로 토큰을 교환하고 /userinfo를 조회해 DB에 맞춘 뒤 세션을 만듭니다'],
+    ['세션 저장소', '세션 ID와 사용자 ID를 잇습니다. 개발은 메모리, 배포는 Redis 등을 씁니다'],
+    ['DataGSM 인가 서버', '로그인과 동의를 받고 인가 코드와 토큰을 발급합니다'],
+  ]}
+/>
+
+세션 방식은 서버가 세션을 지우면 바로 로그아웃되고, 브라우저에는 세션 ID만 가므로 사용자 데이터가 드러나지 않습니다. 서버를 여러 대 띄우면 Redis 같은 공유 저장소가 필요합니다.
+
+## 흐름
+
+1. 로그인 버튼을 누르면 `auth.js`가 state를 sessionStorage에 두고 `GET /v1/oauth/authorize`로 보냅니다.
+2. 로그인과 동의가 끝나면 인가 서버가 `callback.html`로 code와 state를 돌려줍니다.
+3. `callback.js`가 state를 확인하고 지운 뒤 code를 `POST /api/auth/callback`으로 NestJS에 보냅니다.
+4. NestJS가 code, client_id, client_secret, redirect_uri로 `POST /v1/oauth/token`을 부르고, 받은 Access Token으로 `GET /userinfo`를 조회합니다.
+5. NestJS가 사용자 데이터를 DB에 맞추고 세션 ID를 새로 발급해 사용자 ID를 저장합니다. 응답에는 `session.id` HttpOnly 쿠키가 붙습니다.
+6. `dashboard.js`가 쿠키를 실어 `GET /api/auth/me`로 사용자 데이터를 받습니다.
+
+## 준비물
+
+- DataGSM 콘솔에 등록한 OAuth 클라이언트의 client_id와 client_secret
+- 클라이언트 리다이렉트 URI에 `http://localhost:3000/callback.html` 등록
+- 클라이언트 권한 범위에 `datagsm:account_read`, `datagsm:student_read` 등록. 등록하지 않은 scope를 요청하면 콜백에 `error=invalid_scope`가 옵니다.
+- Node.js 18 이상, PostgreSQL, 정적 파일 서버(프론트엔드를 3000 포트로 띄울 것)
+
+## 환경 변수
+
+NestJS가 `.env`에서 읽습니다. 프론트엔드에는 client_id와 주소만 둡니다.
+
+<DocsTable
+  columns={[{ label: '변수', width: 220, mono: true }, { label: '설명' }]}
+  rows={[
+    ['DATAGSM_CLIENT_ID', 'client_id'],
+    ['DATAGSM_CLIENT_SECRET', 'client_secret. 서버에만 둡니다'],
+    [
+      'DATAGSM_REDIRECT_URI',
+      'auth.js의 REDIRECT_URI, 콘솔에 등록한 리다이렉트 URI와 같은 값. 토큰 교환에 같은 값을 보냅니다',
+    ],
+    ['DATAGSM_TOKEN_URL', 'https://oauth.authorization.datagsm.kr/v1/oauth/token'],
+    ['DATAGSM_USERINFO_URL', 'https://oauth.resource.datagsm.kr/userinfo'],
+    ['SESSION_SECRET', '세션 쿠키 서명 키. 32자 이상, 기본값 없이 넣습니다'],
+    ['SESSION_MAX_AGE', '세션 쿠키 유효 기간(밀리초). 기본 7일'],
+    ['FRONTEND_URL', 'CORS에서 허용할 유일한 출처'],
+    ['DATABASE_*', '사용자 DB 접속 정보'],
+  ]}
+/>
+
+## 실행 순서
+
+1. PostgreSQL에 `myapp` 데이터베이스를 만듭니다.
+2. NestJS 폴더에 `.env`를 만들고 `npm install` 뒤 `npm run start:dev`로 4000 포트에 띄웁니다.
+3. `index.html`, `callback.html`, `dashboard.html`과 스크립트를 정적 파일 서버로 3000 포트에 띄웁니다(예: `npx serve -l 3000`).
+4. `http://localhost:3000/index.html`에서 로그인 버튼을 누릅니다.
+
+## 보안 주의 사항
+
+- client_secret은 NestJS 환경 변수로만 관리합니다. 프론트엔드 스크립트에 넣지 않고, `.env`는 Git에 올리지 않습니다.
+- 세션 쿠키는 HttpOnly, SameSite=Lax로 두고 배포(HTTPS)에서는 Secure를 붙입니다. `SESSION_SECRET`에 기본값을 두지 않습니다.
+- 로그인에 성공하면 세션 ID를 새로 발급합니다(`req.session.regenerate`). 로그인 전 세션 ID를 그대로 쓰면 공격자가 심어 둔 세션 ID로 로그인 상태를 가로챌 수 있습니다.
+- 서버에서 받은 사용자 데이터는 `textContent`로 화면에 넣습니다. `innerHTML`에 넣으면 이름 같은 값으로 스크립트가 실행될 수 있습니다(XSS).
+- 콜백에서는 state를 error보다 먼저 확인하고 바로 지웁니다. 동의를 거부하면 code 없이 `error=access_denied`, 요청 한도를 넘으면 `error=temporarily_unavailable`이 옵니다.
+- DataGSM의 오류 본문과 예외 문구는 서버 로그에만 남기고, 응답에는 정해진 문구만 보냅니다. 429는 로그인 실패와 구분해 잠시 뒤 다시 시도하게 안내합니다.
+- CORS 허용 출처는 `FRONTEND_URL` 하나로 정하고 `*`를 쓰지 않습니다. 프론트엔드와 백엔드는 같은 사이트에 두어야 SameSite=Lax 쿠키가 실립니다.
+- 더 강한 CSRF 보호가 필요하면 상태를 바꾸는 POST 요청의 Origin 헤더가 `FRONTEND_URL`인지 확인하는 미들웨어를 더합니다. v1에서 쓰던 csurf 패키지는 지원이 끝나 쓰지 않습니다.
+- 로그아웃은 이 앱의 세션만 끝냅니다. DataGSM SSO 세션(8시간)이 남아 있으면 다음 로그인 때 로그인 화면 없이 바로 콜백으로 돌아옵니다.
+
+## 더 해 볼 것
+
+DataGSM 데이터를 계속 조회해야 하면 Refresh Token을 세션에 두고 갱신합니다. Refresh Token은 갱신할 때마다 바뀌므로(회전) 응답의 새 값으로 바꿔 저장하고, 같은 토큰으로 동시에 갱신하지 않습니다. `invalid_grant`면 다시 로그인하게 하고, 429면 토큰을 지우지 않고 잠시 뒤 다시 시도합니다.
+
+자세한 요청과 오류는 [토큰 교환](/oauth/http/token-exchange), [토큰 갱신](/oauth/http/token-refresh), [사용자 데이터 조회](/oauth/http/userinfo)를 참고하세요.

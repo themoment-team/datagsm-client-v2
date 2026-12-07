@@ -1,0 +1,84 @@
+{/* v1 apps/docs/src/app/oauth/examples/react-spring-boot/page.mdx를 옮겼다. 예제 코드는 오른쪽 예시 칸(config/reactSpringBootExamples.ts)에 있다. 요청·응답 필드는 서버 datagsm-oauth-authorization, datagsm-oauth-userinfo 코드와 맞췄다. */}
+
+React 앱 대신 Spring Boot 서버(BFF, Backend For Frontend)가 OAuth 흐름 전체를 맡는 예제입니다. 서버가 PKCE로 토큰을 받아 HttpOnly 쿠키에 담으므로 브라우저 코드는 토큰을 읽을 수 없습니다.
+
+## 구성
+
+<DocsTable
+  columns={[{ label: '구성 요소', width: 160 }, { label: '하는 일' }]}
+  rows={[
+    [
+      'React',
+      '로그인 버튼으로 BFF의 /api/auth/initiate로 이동하고, 쿠키를 실어 /api/auth/me로 사용자 데이터를 받습니다',
+    ],
+    [
+      'Spring Boot (BFF)',
+      'PKCE와 state를 만들고, 콜백에서 코드를 토큰으로 바꿔 쿠키에 담습니다. 토큰 갱신과 /userinfo 호출도 맡습니다',
+    ],
+    ['DataGSM 인가 서버', '로그인과 동의를 받고 인가 코드와 토큰을 발급합니다'],
+  ]}
+/>
+
+인가 서버의 CORS 허용 출처는 DataGSM 서비스로 제한되므로 브라우저에서 토큰 엔드포인트를 직접 부를 수 없습니다. PKCE를 쓰더라도 토큰 교환은 BFF가 합니다.
+
+## 흐름
+
+1. 사용자가 로그인 버튼을 누르면 브라우저가 `GET /api/auth/initiate`로 이동합니다.
+2. BFF가 code_verifier, code_challenge, state를 만들고 code_verifier와 state를 서버 세션에 둔 뒤 `GET /v1/oauth/authorize`로 보냅니다.
+3. 로그인과 동의가 끝나면 인가 서버가 `GET /api/auth/callback`으로 code와 state를 돌려줍니다.
+4. BFF가 state를 확인한 뒤 code와 code_verifier로 `POST /v1/oauth/token`을 부릅니다. PKCE로 받은 코드라 client_secret을 보내지 않습니다.
+5. BFF가 받은 토큰을 HttpOnly 쿠키에 담고 React 주소로 보냅니다.
+6. React는 `GET /api/auth/me`로 사용자 데이터를 받고, 401이면 `POST /api/auth/refresh`로 갱신한 뒤 한 번 더 부릅니다.
+
+## 준비물
+
+- DataGSM 콘솔에 등록한 OAuth 클라이언트의 client_id
+- 클라이언트 리다이렉트 URI에 `http://localhost:8080/api/auth/callback` 등록
+- 클라이언트 권한 범위에 `datagsm:account_read`, `datagsm:student_read` 등록. 등록하지 않은 scope를 요청하면 콜백에 `error=invalid_scope`가 옵니다.
+- JDK 17 이상(Spring Boot 3), Node.js 18 이상
+
+## 환경 변수
+
+BFF가 프로젝트 루트의 `.env`에서 읽습니다. 이 예제는 client_secret을 쓰지 않습니다.
+
+<DocsTable
+  columns={[{ label: '변수', width: 200, mono: true }, { label: '설명' }]}
+  rows={[
+    ['OAUTH_CLIENT_ID', '콘솔에서 발급받은 client_id'],
+    [
+      'OAUTH_CALLBACK_URI',
+      '콘솔에 등록한 리다이렉트 URI와 정확히 같은 값. 토큰 교환에도 같은 값을 보냅니다',
+    ],
+    ['OAUTH_FRONTEND_URL', '로그인 뒤 돌아갈 React 주소이자 CORS에서 허용할 유일한 출처'],
+    ['OAUTH_COOKIE_SECURE', '쿠키 Secure 속성. 로컬 HTTP 개발에서만 false로 둡니다'],
+  ]}
+/>
+
+## 실행 순서
+
+1. 프로젝트 루트에 `.env`를 만들고 위 값을 넣습니다.
+2. `backend` 폴더에서 `./gradlew bootRun`으로 BFF를 8080 포트에 띄웁니다.
+3. `frontend` 폴더에서 `npm install` 뒤 `npm start`로 React를 3000 포트에 띄웁니다.
+4. `http://localhost:3000`에서 로그인 버튼을 누릅니다.
+
+## 토큰 갱신
+
+- Access Token은 1시간, Refresh Token은 30일 동안 유효합니다. `useAuth`는 50분마다, 그리고 `/api/auth/me`가 401일 때 갱신합니다.
+- Refresh Token은 갱신할 때마다 새 값으로 바뀝니다(회전). BFF는 응답의 새 refresh_token으로 쿠키를 바꿉니다.
+- 이미 바뀐 이전 토큰으로 갱신하면 인가 서버가 저장된 토큰까지 지우고 `invalid_grant`를 반환합니다. 여러 탭이 동시에 갱신하지 않도록 `useAuth`는 Web Locks로 한 번에 하나만 갱신합니다.
+- 인가 서버는 사용자와 클라이언트 한 쌍마다 Refresh Token을 하나만 저장합니다. 같은 사용자가 다른 브라우저에서 다시 로그인하면 먼저 받은 Refresh Token은 쓸 수 없고, 그 토큰으로 갱신을 시도하면 새로 저장된 토큰까지 지워져 양쪽 모두 다시 로그인해야 합니다.
+- 429와 네트워크 오류는 로그인 만료가 아니므로 쿠키를 지우지 않고 잠시 뒤 다시 시도합니다. 그 밖의 4xx(`invalid_grant` 등)일 때만 쿠키를 지우고 다시 로그인하게 합니다.
+
+## 보안 주의 사항
+
+- 토큰은 HttpOnly, SameSite=Lax 쿠키에만 둡니다. localStorage나 sessionStorage에 넣지 않습니다. 배포에서는 `OAUTH_COOKIE_SECURE=true`로 두고 HTTPS로만 보냅니다.
+- refresh_token 쿠키는 경로를 `/api/auth`로 좁혀 갱신과 로그아웃 요청에만 실리게 합니다.
+- 콜백에서는 state를 error보다 먼저 확인하고, 확인한 state와 code_verifier는 바로 세션에서 지웁니다. 동의를 거부하면 code 없이 `error=access_denied`가, 요청 한도를 넘으면 `error=temporarily_unavailable`이 옵니다.
+- 인가 서버나 `/userinfo`의 오류 본문과 예외 문구를 브라우저에 그대로 넘기지 않습니다. 원인은 서버 로그에만 남기고, 브라우저에는 `invalid_state`, `access_denied`, `rate_limited`, `auth_failed` 같은 정해진 값만 보냅니다. 토큰 값은 로그에도 남기지 않습니다.
+- CORS 허용 출처는 `OAUTH_FRONTEND_URL` 하나로 정하고 `*`를 쓰지 않습니다.
+- 이 예제는 CSRF 토큰 없이 SameSite=Lax에 기댑니다. 같은 사이트의 다른 서브도메인을 믿을 수 없다면 POST 요청의 Origin 헤더를 확인하거나 CSRF 토큰을 더하세요.
+- 로그아웃은 이 앱의 쿠키만 지웁니다. DataGSM SSO 세션(8시간)이 남아 있으면 다음 로그인 때 로그인 화면 없이 바로 콜백으로 돌아옵니다.
+
+## 관련 문서
+
+[PKCE 가이드](/oauth/pkce), [토큰 교환](/oauth/http/token-exchange), [토큰 갱신](/oauth/http/token-refresh), [사용자 데이터 조회](/oauth/http/userinfo)에서 각 단계의 요청과 오류를 자세히 볼 수 있습니다.
