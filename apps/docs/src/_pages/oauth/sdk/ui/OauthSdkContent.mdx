@@ -1,4 +1,4 @@
-{/* Figma "Doc/OAuth SDK"(1089:129941) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. */}
+{/* Figma "Doc/OAuth SDK"(1089:129941) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. Figma에 없는 Go 줄과 '기능별 지원'·'앱이 직접 할 일'·'Go SDK' 절은 v1 문서(apps/docs/src/app/oauth/sdk/page.mdx)에서 더했다. */}
 
 DataGSM OAuth 인증을 더 쉽고 안전하게 붙이는 공식 클라이언트 SDK입니다.
 
@@ -27,6 +27,7 @@ DataGSM OAuth 인증을 더 쉽고 안전하게 붙이는 공식 클라이언트
       'Gradle, Maven',
       '타입 안전성, 빌더 패턴, 확장 함수 지원',
     ],
+    ['Go', '백엔드', 'Go 1.25+', 'go get', '파트너 SDK. PKCE, 콜백 검증, OIDC·JWT 검증'],
   ]}
 />
 
@@ -37,3 +38,34 @@ DataGSM OAuth 인증을 더 쉽고 안전하게 붙이는 공식 클라이언트
 ## 버저닝
 
 SDK 버전은 SDK 버저닝 컨벤션 문서를 따릅니다.
+
+## 기능별 지원
+
+<DocsTable
+  columns={[{ label: '기능', width: 160 }, { label: '설명' }, { label: '지원 SDK', width: 160 }]}
+  rows={[
+    ['로그인 요청 생성', 'state, PKCE, nonce를 담은 인가 URL 생성', 'React, Java / Kotlin, Go'],
+    ['콜백 검증', '콜백의 state와 공급자 오류 확인', 'React, Go'],
+    ['로그인 버튼', '"Data GSM 로그인" 버튼 컴포넌트', 'React'],
+    ['인증 코드 교환', 'Authorization Code를 Access·Refresh Token으로 교환', 'Java / Kotlin, Go'],
+    ['토큰 갱신', 'Refresh Token으로 Access Token 재발급', 'Java / Kotlin, Go'],
+    ['Client Credentials', '사용자 없이 클라이언트 자격 증명으로 토큰 발급', 'Java / Kotlin, Go'],
+    [
+      '사용자 데이터 조회',
+      '권한 범위에 따라 계정, 학생·선생님, 동아리, 프로젝트 조회',
+      'Java / Kotlin, Go',
+    ],
+    ['OpenID Connect', 'Discovery, JWKS 조회, id_token 수신', 'Java / Kotlin, Go'],
+    ['JWT 검증', 'ID 토큰·Access Token의 RS256 서명과 클레임 검증', 'Go'],
+  ]}
+/>
+
+## 앱이 직접 할 일
+
+React SDK에는 토큰 교환 함수가 없습니다. 인가 서버의 CORS 허용 출처가 DataGSM 자사 서비스로 제한되어 있어, 토큰 교환은 앱의 백엔드가 합니다.
+
+SDK는 토큰을 저장하거나 자동으로 갱신하지 않습니다. 토큰 저장, 만료 확인, 갱신 시점은 앱이 관리합니다. Java / Kotlin SDK는 id_token 서명을 검증하지 않으므로 앱에서 검증하고, Go SDK는 VerifyIDToken으로 검증합니다.
+
+## Go SDK
+
+Go SDK는 더모먼트팀이 아닌 파트너가 만든 SDK입니다. 관련 문의는 파트너에게 하세요.
