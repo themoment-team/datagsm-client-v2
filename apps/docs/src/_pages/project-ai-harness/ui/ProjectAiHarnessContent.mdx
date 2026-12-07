@@ -1,0 +1,43 @@
+{/* Figma "Doc/AI 하네스"(1089:130694) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 문장 속 .harness/sync.yml, base_branch 같은 낱말은 배지가 아닌 평문이다. */}
+
+AI 하네스는 Claude·Codex·Gemini 설정(스킬, 에이전트, 훅)을 프로젝트 저장소에 PR로 나눠 줍니다. DataGSM에 등록하고 승인된 프로젝트의 GitHub 저장소만 연결합니다.
+
+## 설치
+
+AI 하네스 화면에서 저장소를 고르고 GitHub에서 설치를 누르세요. GitHub App은 저장소 관리자만 설치할 수 있습니다. 설치하면 기본 항목(claude, codex, gemini)으로 첫 동기화 PR이 열립니다.
+
+## 동기화 항목
+
+항목은 도구와 유형으로 나뉩니다. Skills와 Agents는 다시 Frontend, Backend, 공통으로 나뉩니다. 자동 수신이면 고른 도구의 새 항목을 자동으로 받고, 고정 선택이면 고른 항목만 받습니다.
+
+<DocsTable
+  columns={[{ label: '도구', width: 96 }, { label: '유형' }]}
+  rows={[
+    ['Claude', 'Skills · Agents · Hooks · Settings'],
+    ['Codex', 'Skills · Agents · Hooks · Config'],
+    ['Gemini', 'Settings'],
+    ['Next.js', 'FSD'],
+  ]}
+/>
+
+## 설정 PR
+
+설정을 바꾸면 .harness/sync.yml을 고치는 PR이 열립니다. PR을 병합해야 설정이 바뀝니다.
+
+<CodeBadges items={['.harness/sync.yml']} />
+
+## 지금 동기화
+
+설정 PR을 병합한 뒤 지금 동기화를 누르면 이 저장소만 바로 동기화합니다. 동기화가 꺼져 있거나 열린 동기화 PR이 있으면 요청할 수 없습니다.
+
+## 오류
+
+<DocsTable
+  columns={[{ label: '상황', width: 160 }, { label: '할 일' }]}
+  rows={[
+    ['sync.yml 형식 오류', '.harness/sync.yml을 직접 고친 뒤 다시 시도하세요'],
+    ['기준 브랜치 없음', 'base_branch 값을 확인하세요'],
+    ['빈 저장소', '첫 커밋을 만든 뒤 다시 시도하세요'],
+    ['열린 동기화 PR', '그 PR을 먼저 검토하세요'],
+  ]}
+/>
