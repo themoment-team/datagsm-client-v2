@@ -37,3 +37,65 @@ DataGSM이 외부 서버로 보내는 이벤트 페이로드의 공통 구조입
 ## 받을 때 유의사항
 
 본문과 함께 X-DataGSM-Signature 헤더가 옵니다. 위조 요청을 거르려면 꼭 서명을 검증하세요.
+
+{/* 아래는 Figma에 없고 v1 문서 "event/payloads/page.mdx"에서 더한 내용이다. 서버 datagsm-common의 EventPublisherImpl·EventSender·EventChangedData로 확인했다. */}
+
+## 필드 값 형식
+
+`id`는 `evt_` 뒤에 하이픈을 뺀 UUID(32자 hex)를 붙인 값입니다. `timestamp`는 UTC ISO-8601 문자열이며 소수 초 자릿수가 정해져 있지 않습니다(예: `2026-08-02T09:30:00Z`, `2026-06-23T05:21:48.123456Z`). 재시도해도 `id`와 `timestamp`는 바뀌지 않습니다.
+
+## 도메인별 명세
+
+봉투와 `data` 구조는 세 도메인이 같고, `object` 안의 필드만 다릅니다.
+
+<DocsTable
+  columns={[{ label: '이벤트', width: 128, mono: true }, { label: '보내는 때' }]}
+  rows={[
+    ['student.updated', '학생 생성과 정보 변경 (수정·졸업·자퇴·역할 변경 포함)'],
+    ['club.updated', '동아리 생성·수정·삭제'],
+    ['project.updated', '프로젝트 생성·수정·삭제·종료·재개'],
+  ]}
+/>
+
+도메인별 `object` 필드와 예시는 [학생](/event/payloads/student), [동아리](/event/payloads/club), [프로젝트](/event/payloads/project) 문서를 보세요.
+
+## data 구조
+
+`data`는 변경 전(`old`)과 변경 후(`new`) 두 목록이고, 항목은 `index`와 `object`로 이뤄집니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 96, mono: true },
+    { label: '타입', width: 72 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['index', 'integer', 'old와 new를 짝짓는 순번. 같은 index는 같은 변경 건입니다'],
+    ['object', 'object', '그 시점의 전체 정보. 생성의 old, 삭제의 new는 빈 객체입니다'],
+  ]}
+/>
+
+- 한 작업으로 여러 대상이 함께 바뀌면(예: 3학년 일괄 졸업) `old`와 `new`에 항목이 여러 개 들어갑니다.
+- 하나만 바뀌어도 늘 길이 1인 목록으로 옵니다.
+- `old`와 `new`는 늘 길이가 같고, `index`는 0부터 매깁니다.
+- `object`는 바뀐 필드만이 아니라 전체 정보를 담습니다.
+- `index`는 짝을 맞추는 순번일 뿐입니다. 대상은 `object` 안의 ID(`student_id`, `club_id`, `project_id`)로 찾으세요.
+
+<DocsTable
+  columns={[{ label: '종류', width: 64 }, { label: 'old[i].object' }, { label: 'new[i].object' }]}
+  rows={[
+    ['수정', '변경 전 전체 정보', '변경 후 전체 정보'],
+    ['생성', '빈 객체', '생성된 전체 정보'],
+    ['삭제', '삭제 전 전체 정보', '빈 객체'],
+  ]}
+/>
+
+학생(`student.updated`)은 생성과 수정만 보냅니다. 졸업·자퇴해도 학생 데이터가 남으므로 삭제가 아니라 `role` 변화로 표현합니다. 동아리 엑셀 일괄 반영처럼 한 페이로드에 생성·수정·삭제가 섞여 올 수 있으니 항목마다 판별하세요.
+
+## 응답과 재시도
+
+- 서명 검증 방법은 [서명 검증 가이드](/event/signature)를 보세요.
+- DataGSM은 응답 본문을 쓰지 않습니다. 가능한 한 빨리 `2xx`로 응답하고 실제 처리는 큐나 별도 작업으로 넘기세요.
+- `4xx`·`5xx` 응답, 연결 실패, 타임아웃(연결 3초, 응답 5초)이면 1초, 10초 뒤 다시 보내 모두 3번 시도합니다. 3번 모두 실패하면 그 이벤트는 다시 오지 않습니다.
+- 재시도 때문에 같은 이벤트가 두 번 이상 올 수 있습니다. `id`를 저장해 두고 이미 받은 `id`는 무시하세요.
+- enum에는 새 값이 더해질 수 있습니다. 모르는 값을 받아도 오류 없이 처리하세요.
