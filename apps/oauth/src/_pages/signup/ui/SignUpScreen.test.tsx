@@ -350,3 +350,33 @@ it('가입이 400이면 코드가 맞지 않다고 알리고 코드를 다시 �
   expect(await screen.findByText('인증 코드가 맞지 않습니다')).toBeInTheDocument();
   expect(textbox('인증 코드')).toBeEnabled();
 });
+
+it('서버가 이메일을 거절(400)하면 이메일 칸에 알린다', async () => {
+  sendMock.mockResolvedValueOnce({ ok: false, status: 400, message: '' });
+  renderScreen();
+
+  type(textbox('이메일 아이디'), '홍길동');
+  fireEvent.click(screen.getByRole('button', { name: '코드 전송' }));
+
+  expect(await screen.findByText('이메일 아이디를 확인하세요')).toBeInTheDocument();
+  expect(toast.error).not.toHaveBeenCalled();
+});
+
+it('코드 확인이 네트워크 오류로 실패하면 코드 칸에 알리고, 가입하기를 누르면 다시 확인한다', async () => {
+  renderScreen();
+  await sendCode();
+
+  verifyMock.mockResolvedValueOnce({ ok: false, status: 0, message: '' });
+  type(textbox('인증 코드'), '25095814');
+  expect(
+    await screen.findByText('인증 코드를 확인하지 못했습니다. 코드를 다시 입력하세요'),
+  ).toBeInTheDocument();
+
+  verifyMock.mockResolvedValueOnce({ ok: true });
+  fillPasswordsAndAgree();
+  fireEvent.click(screen.getByRole('button', { name: '가입하기' }));
+
+  expect(await screen.findByText('인증되었습니다')).toBeInTheDocument();
+  expect(verifyMock).toHaveBeenCalledTimes(2);
+  expect(createMock).not.toHaveBeenCalled();
+});

@@ -39,7 +39,8 @@ const MESSAGE = {
   codeMismatch: '인증 코드가 맞지 않습니다',
   codeExpired: '인증 시간이 지났습니다. 재전송을 누르세요',
   sendFailed: '인증 코드를 보내지 못했습니다. 잠시 뒤 다시 시도하세요',
-  verifyFailed: '인증 코드를 확인하지 못했습니다. 잠시 뒤 다시 시도하세요',
+  checkEmail: '이메일 아이디를 확인하세요',
+  verifyFailed: '인증 코드를 확인하지 못했습니다. 코드를 다시 입력하세요',
   signUpFailed: '가입하지 못했습니다. 잠시 뒤 다시 시도하세요',
 } as const;
 
@@ -131,6 +132,9 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
 
     if (result.status === 409) {
       setError('emailId', { message: MESSAGE.emailTaken });
+    } else if (result.status === 400) {
+      // gsm.hs.kr이 아니거나 형식이 틀린 이메일이다. 다시 눌러도 같으니 칸에 알린다(비밀번호 초기화와 같다).
+      setError('emailId', { message: MESSAGE.checkEmail });
     } else if (result.status === 429 && result.message) {
       setError('emailId', { message: result.message });
     } else {
@@ -161,7 +165,9 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
     } else if (result.status === 429 && result.message) {
       setError('code', { message: result.message });
     } else {
-      toast.error(MESSAGE.verifyFailed);
+      // 네트워크·서버 오류다. 코드 칸에 8자리가 남아 있으면 다시 확인되지 않으므로 칸에 알린다.
+      // '가입하기'를 누르면 한 번 더 확인한다(onInvalidSubmit).
+      setError('code', { message: MESSAGE.verifyFailed });
     }
   };
 
@@ -172,6 +178,14 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
       if (code.length === CODE_LENGTH && !codeTimer.expired && !sending) void verifyCode(code);
     },
   });
+
+  // 코드 확인이 실패해 8자리가 남은 채 '가입하기'를 누르면 확인을 다시 보낸다. 성공하면 인증 오류가 지워진다.
+  const onInvalidSubmit = () => {
+    const code = getValues('code');
+    if (getValues('verified') || code.length !== CODE_LENGTH) return;
+    if (!codeTimer.sent || codeTimer.expired || sending) return;
+    void verifyCode(code);
+  };
 
   const onSubmit = async (values: z.output<typeof STUDENT_SIGN_UP_SCHEMA>) => {
     setSubmitting(true);
@@ -227,7 +241,7 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
       <form
         noValidate
         className="flex flex-col gap-4"
-        onSubmit={(event) => void handleSubmit(onSubmit)(event)}
+        onSubmit={(event) => void handleSubmit(onSubmit, onInvalidSubmit)(event)}
       >
         <div className="flex flex-col gap-2">
           <TextField
