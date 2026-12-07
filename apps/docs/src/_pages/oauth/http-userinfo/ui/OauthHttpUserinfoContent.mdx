@@ -1,0 +1,151 @@
+{/* v1 apps/docs/src/app/oauth/http/userinfo/page.mdx를 옮겼다. 권한 범위별 응답은 서버 datagsm-oauth-userinfo의 SecurityConfig·QueryUserInfoServiceImpl로 확인했다. */}
+
+Access Token으로 로그인한 사용자의 데이터를 조회합니다. 계정 기본 데이터를 돌려주고, 토큰의 권한 범위에 따라 학생·선생님 상세 데이터, 동아리, 프로젝트를 채웁니다.
+
+## 엔드포인트
+
+<CodeBadges items={['GET /userinfo', 'https://oauth.resource.datagsm.kr']} />
+
+인가 서버(oauth.authorization.datagsm.kr)가 아니라 사용자 정보 서버(oauth.resource.datagsm.kr)에 보냅니다. 경로에 `/v1`이 없고, 응답은 공통 응답 구조로 감싸지 않은 JSON 객체입니다.
+
+## 인증
+
+`Authorization` 헤더에 Bearer 토큰을 넣으세요. 요청 파라미터는 없습니다.
+
+<CodeBadges items={['Authorization: Bearer <Access Token>']} />
+
+## 필요한 권한 범위
+
+호출하려면 `account_read` 또는 Deprecated인 `self_read`가 있어야 합니다. `student_read`만 있으면 `403`입니다.
+
+<DocsTable
+  columns={[
+    { label: '응답 필드', width: 216, mono: true },
+    { label: '값이 채워지는 조건' },
+    { label: '조건이 없을 때', width: 96 },
+  ]}
+  rows={[
+    ['계정 기본 필드', '호출할 수 있는 모든 토큰', '-'],
+    ['student, teacher', 'student_read 또는 self_read', 'null'],
+    ['student.majorClub, student.autonomousClub', 'club_read 또는 self_read', 'null'],
+    ['clubs', 'club_read', '빈 배열'],
+    ['projects', 'project_read', '빈 배열'],
+  ]}
+/>
+
+범위별 설명과 `self_read`에서 옮기는 방법은 [권한 범위](/oauth/scopes)를 보세요.
+
+## 응답 필드
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 120, mono: true },
+    { label: '타입', width: 64 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['sub', 'String', 'OIDC 사용자 식별자. email과 같은 값이고 id_token의 sub와 같습니다'],
+    ['id', 'Long', '계정 ID'],
+    ['email', 'String', '계정 이메일'],
+    ['role', 'String', '계정 역할 (ROOT, ADMIN, USER)'],
+    ['status', 'String', '계정 상태 (PENDING, ACTIVE)'],
+    ['objectType', 'String?', '연결된 대상 종류 (STUDENT, TEACHER). 없으면 null'],
+    [
+      'isStudent',
+      'Boolean',
+      'Deprecated. objectType이 STUDENT인지 여부입니다. 새 연동은 objectType을 쓰세요',
+    ],
+    ['student', 'Object?', '학생 상세 데이터. 학생 계정이고 권한 범위가 있을 때만 채워집니다'],
+    ['teacher', 'Object?', '선생님 상세 데이터. 선생님 계정이고 권한 범위가 있을 때만 채워집니다'],
+    ['clubs', 'Array', '소속 동아리 목록'],
+    ['projects', 'Array', '참여 프로젝트 목록'],
+  ]}
+/>
+
+### student
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 120, mono: true },
+    { label: '타입', width: 64 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['id', 'Long', '학생 ID'],
+    ['name', 'String', '이름'],
+    ['sex', 'String', '성별 (MAN, WOMAN)'],
+    ['email', 'String', '이메일'],
+    ['grade', 'Int?', '학년 (1~3)'],
+    ['classNum', 'Int?', '반 (1~4)'],
+    ['number', 'Int?', '번호'],
+    ['studentNumber', 'Int?', '학번 (4자리)'],
+    ['major', 'String?', '학과 (SW_DEVELOPMENT SW개발과, SMART_IOT 스마트IoT과, AI 인공지능과)'],
+    ['specialty', 'String?', '전공. 정하지 않았으면 null'],
+    [
+      'role',
+      'String',
+      '학생 역할 (GENERAL_STUDENT 일반학생, STUDENT_COUNCIL 학생회, DORMITORY_MANAGER 기숙사자치위원회, GRADUATE 졸업생, WITHDRAWN 자퇴생)',
+    ],
+    ['dormitoryFloor', 'Int?', '기숙사 층'],
+    ['dormitoryRoom', 'Int?', '기숙사 호실'],
+    ['majorClub', 'Object?', '전공 동아리'],
+    ['autonomousClub', 'Object?', '창체 동아리'],
+    ['githubId', 'String?', 'GitHub 아이디'],
+    ['githubUrl', 'String?', 'GitHub 프로필 주소'],
+  ]}
+/>
+
+관리자가 정보 수정을 요청한 학생은 다시 입력할 때까지 학번, 기숙사, 동아리 값이 `null`일 수 있습니다.
+
+### teacher
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 120, mono: true },
+    { label: '타입', width: 64 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['id', 'Long', '선생님 ID'],
+    ['name', 'String', '이름'],
+    ['email', 'String', '이메일'],
+    [
+      'department',
+      'String',
+      '소속 부서 (MEISTER 마이스터부, DORMITORY 사감선생님, GRADE 학년부, ACADEMIC_AFFAIRS 교무부, PROFESSIONAL_EDUCATION 전문교육부, EMPLOYMENT_CAREER 취업진로부, ADMINISTRATION 행정실)',
+    ],
+    ['description', 'String?', '설명. 정하지 않았으면 null'],
+  ]}
+/>
+
+### clubs, projects
+
+동아리(`clubs`, `majorClub`, `autonomousClub`)는 `id`, `name`, `type`(MAJOR_CLUB 전공동아리, AUTONOMOUS_CLUB 창체동아리)을 가집니다. 프로젝트(`projects`)는 `id`, `name`, `status`(ACTIVE 운영중, ENDED 종료), `club`(소속 동아리, 없으면 null)을 가집니다.
+
+## 오류
+
+오류는 `status`, `code`, `message` 필드를 가진 공통 응답 형식입니다. `message`는 원인마다 다르므로 분기에는 HTTP 상태 코드를 쓰세요.
+
+<DocsTable
+  columns={[{ label: '상태 코드', width: 72, mono: true }, { label: '원인' }]}
+  rows={[
+    ['401', '토큰 없음, 잘못된 Authorization 헤더, 형식이나 서명이 잘못된 토큰, 만료된 토큰'],
+    ['403', '토큰에 account_read와 self_read가 모두 없음'],
+    [
+      '404',
+      '토큰의 사용자 계정을 찾을 수 없음. Client Credentials 토큰은 사용자가 없어 쓸 수 없습니다',
+    ],
+    [
+      '429',
+      '클라이언트 요청 한도(분당 300회) 초과. Retry-After 헤더의 초만큼 기다린 뒤 다시 시도하세요',
+    ],
+  ]}
+/>
+
+응답에는 `X-RateLimit-Limit`, `X-RateLimit-Remaining` 헤더가 붙습니다. Access Token은 1시간 뒤 만료되며, `401`을 받으면 [토큰 갱신](/oauth/http/token-refresh)으로 새 토큰을 받아 다시 시도하세요.
+
+## 다음 단계
+
+- [토큰 갱신](/oauth/http/token-refresh): Access Token이 만료되었을 때 갱신합니다.
+- [OAuth 개요](/oauth): OAuth 전체 흐름을 봅니다.
+- [Examples](/oauth/examples): 실제 구현 예제를 봅니다.

@@ -1,0 +1,97 @@
+{/* v1 apps/docs/src/app/oauth/http/token-refresh/page.mdx를 옮겼다. 회전·재사용·범위 동작은 서버 datagsm-oauth-authorization의 Oauth2TokenServiceImpl.handleRefreshToken으로 확인했다. */}
+
+Refresh Token으로 새 Access Token과 새 Refresh Token을 받습니다. Access Token이 만료되어도(1시간) 사용자가 다시 로그인하지 않아도 됩니다. 이 요청은 앱의 백엔드에서 보냅니다.
+
+## 엔드포인트
+
+<CodeBadges items={['POST /v1/oauth/token', 'grant_type=refresh_token']} />
+
+토큰 교환과 같은 주소이고 `grant_type`으로 구분합니다. 요청 본문은 `application/x-www-form-urlencoded` 또는 `application/json`입니다.
+
+## 요청 파라미터
+
+<DocsTable
+  columns={[
+    { label: '파라미터', width: 120, mono: true },
+    { label: '필수 여부', width: 72 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['grant_type', '필수', 'refresh_token 고정'],
+    ['refresh_token', '필수', '가장 최근에 발급받은 Refresh Token'],
+    ['client_id', '필수', '클라이언트 ID. Basic 헤더로 보낼 수 있습니다'],
+    ['client_secret', '선택', '보내면 서버가 함께 확인합니다. Basic 헤더로 보낼 수 있습니다'],
+    [
+      'scope',
+      '선택',
+      '저장된 범위 안에서 이번 Access Token의 범위를 좁힐 때 씁니다 (공백으로 구분)',
+    ],
+  ]}
+/>
+
+`scope`로 좁혀도 저장된 범위는 그대로라서 다음 갱신에서 원래 범위를 다시 받을 수 있습니다. 저장된 범위를 넘으면 `invalid_scope`입니다. 범위를 넓히려면 사용자가 다시 로그인해야 합니다. 클라이언트에서 빠진 권한 범위는 갱신할 때 함께 빠집니다.
+
+## 응답
+
+토큰 교환과 같은 형식입니다. `refresh_token`에는 새 값이 오고(30일 유효), `id_token`은 항상 `null`입니다. 응답에는 `Cache-Control: no-store`, `Pragma: no-cache` 헤더가 붙습니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 120, mono: true },
+    { label: '타입', width: 64 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['access_token', 'String', '새로 발급된 Access Token (1시간 유효)'],
+    ['token_type', 'String', 'Bearer 고정'],
+    ['expires_in', 'Long', 'Access Token 만료까지 남은 초 (3600)'],
+    ['refresh_token', 'String', '새로 발급된 Refresh Token (30일 유효)'],
+    ['scope', 'String', '발급된 권한 범위 (공백으로 구분)'],
+    ['id_token', 'null', '갱신에서는 발급하지 않습니다'],
+  ]}
+/>
+
+## 토큰 회전
+
+- 갱신할 때마다 새 Refresh Token이 발급되고 이전 값은 무효가 됩니다. 항상 새로 받은 값을 저장하세요.
+- 이전 Refresh Token을 다시 보내면 저장된 Refresh Token까지 지워져 `invalid_grant`로 거부됩니다. 이때는 사용자가 다시 로그인해야 합니다.
+- 계정과 클라이언트 조합마다 유효한 Refresh Token은 하나입니다. 같은 사용자가 다른 기기에서 다시 로그인하면 이전 Refresh Token은 쓸 수 없습니다.
+- 같은 세션의 갱신 요청은 하나씩 보내세요. 같은 Refresh Token으로 동시에 보내면 뒤의 요청이 재사용으로 판단됩니다.
+
+## 오류
+
+<DocsTable
+  columns={[
+    { label: '상태 코드', width: 72, mono: true },
+    { label: '오류', width: 120, mono: true },
+    { label: '원인' },
+  ]}
+  rows={[
+    [
+      '400',
+      'invalid_request',
+      'refresh_token, client_id 누락, 클라이언트 인증 방식 중복, form 파라미터 중복',
+    ],
+    [
+      '400',
+      'invalid_grant',
+      'Refresh Token이 유효하지 않거나 만료됨, 이미 쓴 토큰, 다른 클라이언트의 토큰, 비밀번호 변경이나 회원 탈퇴로 폐기된 토큰, 관리자의 정보 수정 요청이 남은 학생, 클라이언트의 권한 범위가 모두 빠짐',
+    ],
+    ['400', 'invalid_scope', '요청한 scope가 저장된 범위를 넘음'],
+    ['401', 'invalid_client', '없는 클라이언트, client_secret 불일치, 해석할 수 없는 Basic 헤더'],
+    ['404', '-', '토큰의 사용자 계정을 찾을 수 없음'],
+    ['429', '-', '클라이언트 요청 한도(분당 300회) 초과'],
+  ]}
+/>
+
+`invalid_grant`를 받으면 앱 세션을 정리하고 로그인 화면으로 안내하세요. `429`나 네트워크 오류는 Refresh Token을 그대로 두고 잠시 뒤 다시 시도할 수 있습니다.
+
+## 보안 주의 사항
+
+- Refresh Token은 30일 동안 유효하므로 httpOnly 쿠키나 서버 세션에 저장하세요. localStorage는 XSS에 취약합니다.
+- 브라우저에서는 `/v1/oauth/token`을 바로 호출할 수 없으므로 토큰 관리는 백엔드가 맡습니다. Access Token이 만료되기 전에 백엔드에서 갱신하세요.
+
+## 다음 단계
+
+- [사용자 데이터 조회](/oauth/http/userinfo): 새 Access Token으로 사용자 데이터를 가져옵니다.
+- [토큰 교환](/oauth/http/token-exchange): 처음 토큰을 받는 방법을 봅니다.
