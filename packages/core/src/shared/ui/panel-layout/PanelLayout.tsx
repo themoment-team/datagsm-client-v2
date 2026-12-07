@@ -6,29 +6,35 @@ import { cva, type VariantProps } from 'class-variance-authority';
 // minmax(0, …)는 긴 글자가 칸을 넓히지 못하게 한다.
 // 최소 폭 1264는 지원하는 가장 좁은 화면 1536(15.6인치 FHD, 125% 배율)에서 사이드바 272를 뺀 본문 폭이다.
 // 그보다 좁으면 AppShell 본문이 가로로 스크롤된다.
-const panelLayoutVariants = cva('grid h-dvh min-w-[1264px] grid-rows-1', {
-  variants: {
-    layout: {
-      // 관련 문서 · 목록 · 상세
-      triple: 'grid-cols-[minmax(0,544fr)_minmax(0,544fr)_minmax(0,560fr)]',
-      // triple에서 관련 문서 칸을 접은 상태 (Figma 970:25486, 72 / 788.5 / 787.5).
-      // 접힌 칸은 72로 고정되고 나머지 두 칸이 남은 폭을 반씩 나눈다. 첫 칸에는 Panel 대신 접힌 Help panel이 들어간다.
-      'triple-collapsed': 'grid-cols-[72px_minmax(0,1fr)_minmax(0,1fr)]',
-      // 넓은 본문 · 오른쪽 상세 (관리자 화면 등)
-      'main-side': 'grid-cols-[minmax(0,1088fr)_minmax(0,560fr)]',
-      // 상태, 내 정보 등
-      half: 'grid-cols-2',
-      // 불러오기 실패 등
-      single: 'grid-cols-1',
-      // 문서 목록 · 본문 · 관련 문서
-      'docs-toc': 'grid-cols-[minmax(0,320fr)_minmax(0,1088fr)_minmax(0,240fr)]',
-      // 문서 목록 · 본문 · 예시 코드
-      'docs-example': 'grid-cols-[minmax(0,320fr)_minmax(0,768fr)_minmax(0,560fr)]',
-      // 문서 목록 · 한 칸 (없는 문서 404, Figma 1761:46945)
-      'docs-single': 'grid-cols-[minmax(0,320fr)_minmax(0,1328fr)]',
+// 구성을 바꾸면 칸 폭이 300ms 동안 이어서 바뀐다(관련 문서 접기·펼치기). 움직임 줄이기 설정이면 바로 바뀐다.
+const panelLayoutVariants = cva(
+  'grid h-dvh min-w-[1264px] grid-rows-1 transition-[grid-template-columns] duration-300 ease-in-out motion-reduce:transition-none',
+  {
+    variants: {
+      layout: {
+        // 관련 문서 · 목록 · 상세
+        // 접힌 구성과 칸 폭이 이어서 바뀌도록 fr 대신 백분율(544 : 544 : 560)로 적는다.
+        // 브라우저는 fr과 px 사이를 이어 주지 못하고, 길이·백분율끼리만 이어 준다. 칸 사이 간격이 없어 fr과 결과가 같다.
+        triple: 'grid-cols-[calc(100%*544/1648)_calc(100%*544/1648)_calc(100%*560/1648)]',
+        // triple에서 관련 문서 칸을 접은 상태 (Figma 970:25486, 72 / 788.5 / 787.5).
+        // 접힌 칸은 72로 고정되고 나머지 두 칸이 남은 폭을 반씩 나눈다. 첫 칸에는 Panel 대신 접힌 Help panel이 들어간다.
+        'triple-collapsed': 'grid-cols-[72px_calc(50%_-_36px)_calc(50%_-_36px)]',
+        // 넓은 본문 · 오른쪽 상세 (관리자 화면 등)
+        'main-side': 'grid-cols-[minmax(0,1088fr)_minmax(0,560fr)]',
+        // 상태, 내 정보 등
+        half: 'grid-cols-2',
+        // 불러오기 실패 등
+        single: 'grid-cols-1',
+        // 문서 목록 · 본문 · 관련 문서
+        'docs-toc': 'grid-cols-[minmax(0,320fr)_minmax(0,1088fr)_minmax(0,240fr)]',
+        // 문서 목록 · 본문 · 예시 코드
+        'docs-example': 'grid-cols-[minmax(0,320fr)_minmax(0,768fr)_minmax(0,560fr)]',
+        // 문서 목록 · 한 칸 (없는 문서 404, Figma 1761:46945)
+        'docs-single': 'grid-cols-[minmax(0,320fr)_minmax(0,1328fr)]',
+      },
     },
   },
-});
+);
 
 interface PanelLayoutProps {
   // 기본값 없이 화면마다 고른다. Figma 화면마다 구성이 다르기 때문이다.

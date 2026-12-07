@@ -4,8 +4,8 @@ import { expect, it } from 'vitest';
 import { Panel, PanelLayout } from './PanelLayout';
 
 it.each([
-  ['triple', 'grid-cols-[minmax(0,544fr)_minmax(0,544fr)_minmax(0,560fr)]'],
-  ['triple-collapsed', 'grid-cols-[72px_minmax(0,1fr)_minmax(0,1fr)]'],
+  ['triple', 'grid-cols-[calc(100%*544/1648)_calc(100%*544/1648)_calc(100%*560/1648)]'],
+  ['triple-collapsed', 'grid-cols-[72px_calc(50%_-_36px)_calc(50%_-_36px)]'],
   ['main-side', 'grid-cols-[minmax(0,1088fr)_minmax(0,560fr)]'],
   ['half', 'grid-cols-2'],
   ['single', 'grid-cols-1'],
@@ -16,6 +16,16 @@ it.each([
   const { container } = render(<PanelLayout layout={layout}>칸</PanelLayout>);
 
   expect(container.firstChild).toHaveClass(columns);
+});
+
+it('구성을 바꾸면 칸 폭이 이어서 바뀌고, 움직임 줄이기 설정이면 바로 바뀐다', () => {
+  const { container } = render(<PanelLayout layout="triple">칸</PanelLayout>);
+
+  expect(container.firstChild).toHaveClass(
+    'transition-[grid-template-columns]',
+    'duration-300',
+    'motion-reduce:transition-none',
+  );
 });
 
 it('화면 높이로 고정되고, 지원하는 가장 좁은 화면(1536)의 본문 폭보다 줄지 않는다', () => {
