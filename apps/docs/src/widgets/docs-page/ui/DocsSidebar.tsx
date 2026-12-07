@@ -112,7 +112,6 @@ interface DocsSidebarProps {
 
 // Figma DataGSMv2 "Pane/문서 목록"(node 1101:113041)을 옮겼다. 문서 화면 왼쪽 칸이다.
 // PanelLayout 'docs-toc'·'docs-example'의 첫 칸(320)에 넣는다.
-// 아직 쓰는 페이지가 개요(home) 하나라 이 페이지 세그먼트에 둔다. 두 번째 문서 페이지가 생기면 config·lib·model과 함께 widgets로 옮긴다.
 // - 바탕: HelpPanel과 같은 유리 면(wf/glass-fill, 오른쪽 1px wf/glass-line, WF/Glass 블러).
 // - 머리: 제목 '문서'(PanelTitle)와 문서 검색. 안쪽 여백 24와 사이 간격 32는 Panel이 정한다. 목록만 스크롤된다.
 // - 펼침: 지금 페이지를 담은 묶음이 펼쳐져 있다. 페이지를 옮기면 새 페이지의 묶음을 더 펼치고, 직접 접은 묶음은 그대로 둔다.

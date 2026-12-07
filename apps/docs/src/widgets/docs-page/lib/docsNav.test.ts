@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DocsNavItem } from '../model/docsNav';
-import { filterDocsNav, getActiveDocsNavGroupKeys } from './docsNav';
+import { filterDocsNav, getActiveDocsNavGroupKeys, getDocsNavTrail } from './docsNav';
 
 const NAV: DocsNavItem[] = [
   { label: '시작하기', children: [{ label: '개요', href: '/' }] },
@@ -55,5 +55,19 @@ describe('filterDocsNav', () => {
 
   it('검색어가 비었거나 공백뿐이면 목록을 그대로 돌려준다', () => {
     expect(filterDocsNav(NAV, '  ')).toBe(NAV);
+  });
+});
+
+describe('getDocsNavTrail', () => {
+  it('바깥 묶음부터 페이지 이름까지 돌려준다', () => {
+    expect(getDocsNavTrail(NAV, '/api/http/club')).toEqual([
+      'OpenAPI',
+      'HTTP',
+      '동아리 데이터 OpenAPI',
+    ]);
+  });
+
+  it('목록에 없는 페이지면 빈 배열이다', () => {
+    expect(getDocsNavTrail(NAV, '/nope')).toEqual([]);
   });
 });

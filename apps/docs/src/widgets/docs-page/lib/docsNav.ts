@@ -35,3 +35,17 @@ export const filterDocsNav = (items: DocsNavItem[], keyword: string): DocsNavIte
     return children.length > 0 ? [{ ...item, children }] : [];
   });
 };
+
+// 지금 페이지까지 이어지는 줄 이름들이다(바깥 묶음부터 페이지 이름까지). 목록에 없는 페이지면 빈 배열이다.
+// 문서 화면 위의 이동 경로(문서 > 시작하기 > 개요)를 그릴 때 쓴다.
+export const getDocsNavTrail = (items: DocsNavItem[], pathname: string): string[] => {
+  for (const item of items) {
+    if (!isDocsNavGroup(item)) {
+      if (item.href === pathname) return [item.label];
+      continue;
+    }
+    const trail = getDocsNavTrail(item.children, pathname);
+    if (trail.length > 0) return [item.label, ...trail];
+  }
+  return [];
+};

@@ -3,5 +3,5 @@ import { expect, test } from '@playwright/test';
 test('home renders heading', async ({ page }) => {
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { level: 1, name: 'DataGSM Docs' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: '개요' })).toBeVisible();
 });
