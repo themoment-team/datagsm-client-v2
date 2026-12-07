@@ -1,0 +1,35 @@
+{/* Figma "Doc/HTTP API 개요"(1089:126816) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. */}
+
+DataGSM HTTP OpenAPI는 학생, 동아리, 프로젝트, NEIS 데이터를 HTTP 요청으로 조회하는 RESTful API입니다.
+
+## 기본 URL
+
+<CodeBadges items={['https://openapi.datagsm.kr']} />
+
+## 인증 방식
+
+모든 요청의 HTTP 헤더에 API 키를 넣으세요.
+
+<CodeBadges items={['X-API-KEY']} />
+
+## 사용 가능한 엔드포인트
+
+<DocsTable
+  columns={[
+    { label: '엔드포인트', width: 200, mono: true },
+    { label: '설명' },
+    { label: '권한 범위', width: 128, mono: true },
+  ]}
+  rows={[
+    ['GET /v1/students', '학생 데이터 조회', 'student:read'],
+    ['GET /v1/clubs', '동아리 데이터 조회', 'club:read'],
+    ['GET /v1/projects', '프로젝트 데이터 조회', 'project:read'],
+    ['GET /v1/neis/meals', 'NEIS 급식 데이터 조회', 'neis:read'],
+    ['GET /v1/neis/schedules', 'NEIS 학사일정 데이터 조회', 'neis:read'],
+    ['GET /v1/neis/timetables', 'NEIS 시간표 데이터 조회', 'neis:read'],
+  ]}
+/>
+
+## Rate Limiting
+
+모든 API 키에는 요청량 제한이 있습니다. 넘으면 429 Too Many Requests를 받습니다. 자주 바뀌지 않는 데이터는 ETag로 캐싱하세요.
