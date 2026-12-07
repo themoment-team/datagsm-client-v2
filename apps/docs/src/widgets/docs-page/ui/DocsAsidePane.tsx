@@ -36,11 +36,14 @@ export const DocsAsidePane = ({ aside }: DocsAsidePaneProps) => {
         <ul className="flex flex-col items-start gap-4 pb-1">
           {aside.links.map((link) => (
             <li key={link.href}>
-              {/* 다른 앱·외부 주소는 다른 배포라 next/link가 아닌 일반 <a>로 간다. */}
-              {link.href.startsWith('/') ? (
+              {/* 다른 앱·외부 주소는 다른 배포라 next/link가 아닌 일반 <a>로 간다.
+                  내려받을 파일은 화면 이동이 아니므로 앱 안 경로여도 download를 단 일반 <a>로 둔다. */}
+              {link.href.startsWith('/') && !link.download ? (
                 <TextLink href={link.href}>{link.label}</TextLink>
               ) : (
-                <TextAnchor href={link.href}>{link.label}</TextAnchor>
+                <TextAnchor href={link.href} download={link.download}>
+                  {link.label}
+                </TextAnchor>
               )}
             </li>
           ))}

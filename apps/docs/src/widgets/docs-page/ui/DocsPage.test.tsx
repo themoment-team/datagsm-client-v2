@@ -67,3 +67,27 @@ it('이동 경로를 문서 목록에서 찾아 지금 페이지까지 그린다
   ).toEqual(['문서', 'OAuth', 'PKCE 가이드']);
   expect(within(breadcrumb).getByText('PKCE 가이드')).toHaveAttribute('aria-current', 'page');
 });
+
+it('내려받기 링크는 앱 안 경로여도 download를 단 일반 링크로 그린다', () => {
+  render(
+    <DocsPage
+      title="개요"
+      aside={{
+        type: 'links',
+        title: '관련 문서',
+        links: [
+          { label: '로고 내려받기', href: '/images/logo.zip', download: true },
+          { label: 'PKCE 가이드', href: '/oauth/pkce' },
+        ],
+      }}
+    >
+      <p>본문</p>
+    </DocsPage>,
+  );
+
+  const aside = screen.getByRole('region', { name: '관련 문서' });
+  const download = within(aside).getByRole('link', { name: '로고 내려받기' });
+  expect(download).toHaveAttribute('href', '/images/logo.zip');
+  expect(download).toHaveAttribute('download');
+  expect(within(aside).getByRole('link', { name: 'PKCE 가이드' })).not.toHaveAttribute('download');
+});

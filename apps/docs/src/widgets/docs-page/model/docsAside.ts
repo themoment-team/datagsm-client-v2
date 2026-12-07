@@ -11,6 +11,8 @@ export interface DocsAsideLink {
   label: string;
   // 문서 앱 안 경로(/로 시작)면 앱 안에서 이동하고, 그 밖의 주소는 일반 링크로 연다.
   href: string;
+  // 파일 내려받기 링크(로고 묶음 등)면 true. 앱 안 이동이 아니라 download 속성을 단 일반 링크로 연다.
+  download?: boolean;
 }
 
 export type DocsAside =
