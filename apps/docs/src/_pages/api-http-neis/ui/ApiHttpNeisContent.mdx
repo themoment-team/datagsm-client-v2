@@ -1,0 +1,35 @@
+{/* Figma "Doc/NEIS 데이터 OpenAPI"(1089:127794) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. */}
+
+나이스(NEIS)의 급식, 학사일정, 시간표 데이터를 HTTP 요청으로 가져와 서비스에 넣을 수 있습니다.
+
+## 제공하는 API
+
+<DocsTable
+  columns={[
+    { label: 'API', width: 96 },
+    { label: '엔드포인트', width: 200, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['급식', 'GET /v1/neis/meals', '급식 메뉴, 알레르기 정보, 영양 정보'],
+    ['학사일정', 'GET /v1/neis/schedules', '학사일정과 행사'],
+    ['시간표', 'GET /v1/neis/timetables', '학년·반별 교시와 과목'],
+  ]}
+/>
+
+## 인증
+
+모든 요청의 헤더에 API 키를 넣으세요.
+
+<CodeBadges items={['X-API-KEY', 'neis:read']} />
+
+## 공통 사항
+
+모든 날짜 파라미터는 ISO 8601 형식(YYYY-MM-DD)을 따릅니다.
+
+## 공통 오류 응답
+
+<DocsTable
+  columns={[{ label: '코드', width: 64, mono: true }, { label: '뜻' }]}
+  rows={[['401', 'API 키가 유효하지 않거나 만료되었습니다']]}
+/>
