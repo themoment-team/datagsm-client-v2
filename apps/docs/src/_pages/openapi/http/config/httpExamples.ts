@@ -1,12 +1,14 @@
 import type { DocsExample } from '@/widgets/docs-page';
 
-// Figma "Pane/예시"(1089:126877)의 코드 블록이다. 줄바꿈과 들여쓰기를 Figma 그대로 둔다.
+// Figma "Pane/예시"(1089:126877)의 코드 블록이다. 줄바꿈과 들여쓰기는 Figma를 따른다.
+// status 값과 오류 메시지는 서버(CommonApiResponse, ApiKeyAuthenticationFilter, RateLimitFilter)에 맞췄고,
+// 429 블록은 v1(api/http)의 Rate Limiting 내용을 옮겨 더했다.
 export const HTTP_EXAMPLES: DocsExample[] = [
   {
     title: '공통 응답 구조',
     code: [
       '{',
-      '  "status": "OK",',
+      '  "status": "200 OK",',
       '  "code": 200,',
       '  "message": "OK",',
       '  "data": { }',
@@ -17,9 +19,24 @@ export const HTTP_EXAMPLES: DocsExample[] = [
     title: '오류 응답 · 401',
     code: [
       '{',
-      '  "status": "UNAUTHORIZED",',
+      '  "status": "401 UNAUTHORIZED",',
       '  "code": 401,',
-      '  "message": "API 키가 유효하지 않거나 만료되었습니다"',
+      '  "message": "만료된 API Key입니다."',
+      '}',
+    ].join('\n'),
+  },
+  {
+    title: '오류 응답 · 429',
+    code: [
+      'HTTP/1.1 429 Too Many Requests',
+      'X-RateLimit-Limit: 100',
+      'X-RateLimit-Remaining: 0',
+      'Retry-After: 42',
+      '',
+      '{',
+      '  "status": "429 TOO_MANY_REQUESTS",',
+      '  "code": 429,',
+      '  "message": "API 요청 제한을 초과했습니다. 42초 후에 다시 시도해주세요."',
       '}',
     ].join('\n'),
   },

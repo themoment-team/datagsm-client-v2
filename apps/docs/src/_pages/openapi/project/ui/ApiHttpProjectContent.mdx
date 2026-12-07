@@ -1,4 +1,4 @@
-{/* Figma "Doc/프로젝트 데이터 OpenAPI"(1089:127541) 본문. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. */}
+{/* Figma "Doc/프로젝트 데이터 OpenAPI"(1089:127541) 본문. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 요청 파라미터 표에 빠진 줄과 '응답 필드'부터의 소제목은 v1(api/http/project)을 서버 datagsm-openapi 코드(QueryProjectReqDto, ProjectResDto, ProjectReqDto, EndProjectReqDto)에 맞춰 더했다. 긴 파라미터 이름이 들어가도록 첫 칸을 넓혔다. */}
 
 동아리에서 진행하는 프로젝트 데이터를 HTTP 요청으로 가져와 서비스에 넣을 수 있습니다.
 
@@ -16,7 +16,7 @@
 
 <DocsTable
   columns={[
-    { label: '파라미터', width: 112, mono: true },
+    { label: '파라미터', width: 136, mono: true },
     { label: '타입', width: 72 },
     { label: '필수 여부', width: 72 },
     { label: '설명' },
@@ -24,13 +24,170 @@
   ]}
   rows={[
     ['projectId', 'Long', '선택', '프로젝트 ID', '1'],
-    ['projectName', 'String', '선택', '프로젝트 이름', 'DataGSM 프로젝트'],
+    [
+      'projectName',
+      'String',
+      '선택',
+      '프로젝트 이름. 앞부분 일치로 찾고, 결과가 없으면 부분 일치로 다시 찾음',
+      'DataGSM 프로젝트',
+    ],
     ['clubId', 'Long', '선택', '동아리 ID', '1'],
     ['status', 'String', '선택', 'ACTIVE · ENDED (기본값 ACTIVE)', 'ACTIVE'],
+    [
+      'category',
+      'String',
+      '선택',
+      '이 카테고리를 가진 프로젝트만 조회 (아래 카테고리 표 참고). 보내지 않으면 전체',
+      'TEAM',
+    ],
     ['page', 'Integer', '선택', '페이지 번호 (기본값 0)', '0'],
+    ['size', 'Integer', '선택', '페이지 크기 (1~1000, 기본값 100)', '50'],
+    [
+      'sortBy',
+      'String',
+      '선택',
+      '정렬 기준 (ID · NAME). 보내지 않으면 순서가 정해지지 않음',
+      'NAME',
+    ],
+    ['sortDirection', 'String', '선택', '정렬 방향 (ASC · DESC, 기본값 ASC)', 'ASC'],
   ]}
 />
 
 ## 응답 형식
 
 성공 응답은 공통 응답 구조로 오고, 프로젝트마다 동아리 요약과 참가자 데이터가 함께 옵니다.
+
+## 응답 필드
+
+`data`에는 `totalPages`(전체 페이지 수), `totalElements`(전체 프로젝트 수), `projects`(프로젝트 배열)가 담깁니다. 타입 뒤의 `?`는 값이 null일 수 있다는 뜻입니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 136, mono: true },
+    { label: '타입', width: 72 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['id', 'Long', '프로젝트 ID'],
+    ['name', 'String', '프로젝트 이름'],
+    ['description', 'String', '프로젝트 설명'],
+    ['startYear', 'Integer', '시작 연도'],
+    ['endYear', 'Integer?', '종료 연도. 없으면 null'],
+    ['status', 'String', '운영 상태. ACTIVE(운영 중) · ENDED(종료)'],
+    ['categories', 'String[]', '카테고리 배열. 분류되지 않았으면 빈 배열'],
+    ['iconUrl', 'String?', '아이콘 이미지 주소'],
+    ['iconKey', 'String?', '아이콘 오브젝트 키. 수정할 때 생략하면 이 값이 유지됩니다'],
+    ['deploymentUrl', 'String?', '배포 주소'],
+    ['club', 'Object?', '소유 동아리 (id, name, type). 무소속이면 null'],
+    ['participants', 'Object[]', '참가자 배열 (id, name, email, studentNumber, major, sex)'],
+    ['repositories', 'String[]', '리포지토리 주소 배열'],
+    ['techStacks', 'String[]', '기술 스택 배열'],
+  ]}
+/>
+
+참가자 객체는 동아리 문서의 부원 객체와 같습니다. `studentNumber`와 `major`는 졸업생·자퇴생이면 null입니다.
+
+## 카테고리
+
+한 프로젝트가 카테고리를 여러 개 가질 수 있습니다. `category` 파라미터에는 하나만 보낼 수 있고, 카테고리가 없는 프로젝트는 이때 결과에 나오지 않습니다.
+
+<DocsTable
+  columns={[{ label: '값', width: 136, mono: true }, { label: '뜻' }]}
+  rows={[
+    ['TOY_PROJECT', '토이 프로젝트'],
+    ['TEAM', '팀 프로젝트'],
+    ['CLUB', '동아리 프로젝트'],
+    ['IDEA_FESTIVAL', '아이디어페스티벌'],
+    ['NOT_DEPLOYED', '미배포'],
+  ]}
+/>
+
+## 오류 응답
+
+<DocsTable
+  columns={[{ label: '코드', width: 64, mono: true }, { label: '뜻' }]}
+  rows={[
+    ['400', '파라미터 값이 범위를 벗어났거나 형식이 틀렸습니다'],
+    ['401', 'API 키가 없거나 유효하지 않거나 만료되었습니다'],
+    ['403', '키에 project:read 권한 범위가 없습니다'],
+    ['429', '요청량 제한을 넘었습니다'],
+  ]}
+/>
+
+## 프로젝트 생성
+
+<CodeBadges items={['POST /v1/projects', 'project:write']} />
+
+`project:write` 또는 `project:*` 권한 범위가 필요하고, 이 권한 범위는 관리자 계정만 발급받을 수 있습니다. 성공하면 `data`에 만든 프로젝트 객체를 돌려줍니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 136, mono: true },
+    { label: '타입', width: 72 },
+    { label: '필수 여부', width: 72 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['name', 'String', '필수', '프로젝트 이름. 100자 이하, 다른 프로젝트와 겹칠 수 없음'],
+    ['description', 'String', '필수', '프로젝트 설명. 500자 이하'],
+    ['startYear', 'Integer', '필수', '시작 연도 (양수)'],
+    ['clubId', 'Long', '선택', '소유 동아리 ID. 무소속이면 0 또는 null'],
+    ['participantIds', 'Long[]', '필수', '참가자 학생 ID 배열. 없으면 빈 배열'],
+    ['status', 'String', '선택', 'ACTIVE · ENDED (기본값 ACTIVE)'],
+    ['categories', 'String[]', '선택', '카테고리 배열'],
+    ['endYear', 'Integer', '조건부', '종료 연도. status가 ENDED면 필수, startYear 이상'],
+    ['repositories', 'String[]', '선택', '리포지토리 주소 배열 (20개 이하, 각 300자 이하)'],
+    ['techStacks', 'String[]', '선택', '기술 스택 배열 (20개 이하, 각 50자 이하)'],
+    ['iconKey', 'String', '선택', '아이콘 오브젝트 키. 웹 콘솔에서 받은 키만 됨, 300자 이하'],
+    ['deploymentUrl', 'String', '선택', '배포 주소. http:// 또는 https://로 시작, 300자 이하'],
+  ]}
+/>
+
+`endYear`는 `status`가 `ACTIVE`여도 보낸 값이 저장되므로 운영 중인 프로젝트를 만들 때는 보내지 마세요.
+
+오류: 400(검증 실패, 종료 연도 누락·시작 연도보다 작음, 잘못된 아이콘 키), 404(동아리 또는 참가자 학생 없음), 409(이미 있는 프로젝트 이름).
+
+## 프로젝트 수정
+
+<CodeBadges items={['PUT /v1/projects/{projectId}', 'project:write']} />
+
+본문의 필드와 검증은 프로젝트 생성과 같지만, 생략했을 때 동작이 필드마다 다릅니다. 성공하면 `data`에 바뀐 프로젝트 객체를 돌려줍니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 200, mono: true },
+    { label: '생략하면' },
+    { label: '값을 지우려면' },
+  ]}
+  rows={[
+    ['repositories, techStacks', '빈 배열로 바뀝니다', '생략하거나 빈 배열'],
+    ['clubId', '무소속이 됩니다', '생략하거나 0'],
+    ['categories', '기존 값이 남습니다', '빈 배열'],
+    ['iconKey, deploymentUrl', '기존 값이 남습니다', '빈 문자열'],
+    ['status, endYear', '보내도 반영되지 않습니다', '종료·재개 API를 씁니다'],
+  ]}
+/>
+
+`name`, `description`, `startYear`, `participantIds`는 항상 보내야 합니다.
+
+오류: 400(검증 실패, 잘못된 아이콘 키), 404(프로젝트, 동아리 또는 참가자 학생 없음), 409(다른 프로젝트가 쓰는 이름).
+
+## 프로젝트 삭제
+
+<CodeBadges items={['DELETE /v1/projects/{projectId}', 'project:write']} />
+
+프로젝트와 그 프로젝트의 신청 이력을 지웁니다. 되돌릴 수 없습니다. 성공하면 본문 없이 204를 돌려줍니다. 프로젝트가 없으면 404입니다.
+
+## 프로젝트 종료
+
+<CodeBadges items={['POST /v1/projects/{projectId}/end', 'project:write']} />
+
+`status`를 `ENDED`로 바꾸고 본문의 `endYear`(필수, `startYear` 이상)를 저장합니다. 이미 종료된 프로젝트는 종료 연도만 바뀝니다. 성공하면 본문 없이 204를 돌려줍니다.
+
+오류: 400(검증 실패, `endYear`가 `startYear`보다 작음), 404(프로젝트 없음).
+
+## 프로젝트 재개
+
+<CodeBadges items={['POST /v1/projects/{projectId}/reactivate', 'project:write']} />
+
+`status`를 `ACTIVE`로 바꾸고 `endYear`를 비웁니다. 요청 본문은 없습니다. 성공하면 본문 없이 204를 돌려줍니다. 프로젝트가 없으면 404입니다.

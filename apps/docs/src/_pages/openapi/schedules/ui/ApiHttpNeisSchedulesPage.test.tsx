@@ -27,11 +27,17 @@ it('예시 칸에 요청과 응답 코드 블록을 차례로 그린다', () => 
 
   const aside = screen.getByRole('region', { name: '예시' });
   const blocks = within(aside).getAllByRole('figure');
-  expect(blocks).toHaveLength(2);
+  expect(blocks).toHaveLength(3);
   expect(blocks[0]).toHaveAccessibleName('요청 · cURL');
   expect(blocks[1]).toHaveAccessibleName('응답 · 200');
+  expect(blocks[2]).toHaveAccessibleName('기간 조회 · cURL');
   expect(blocks[0]?.querySelector('code')?.textContent).toContain(
     'curl -X GET "https://openapi.datagsm.kr/v1/neis/schedules?date=2025-12-15"',
   );
+  expect(blocks[1]?.querySelector('code')?.textContent).toContain('"status": "200 OK"');
+  expect(blocks[1]?.querySelector('code')?.textContent).toContain('"scheduleDate": "2025-12-15"');
   expect(blocks[1]?.querySelector('code')?.textContent).toContain('"eventName": "2학기 기말고사"');
+  expect(blocks[2]?.querySelector('code')?.textContent).toContain(
+    'fromDate=2025-12-01&toDate=2025-12-31',
+  );
 });

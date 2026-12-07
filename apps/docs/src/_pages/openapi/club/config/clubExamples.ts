@@ -1,6 +1,7 @@
 import type { DocsExample } from '@/widgets/docs-page';
 
-// Figma "Pane/예시"(1089:127363)의 코드 블록이다. 줄바꿈과 들여쓰기, 값은 Figma 그대로 둔다.
+// Figma "Pane/예시"(1089:127363)의 코드 블록이다. 줄바꿈과 들여쓰기, 값은 Figma를 따른다.
+// 응답은 서버 ClubResDto의 모든 필드로 채웠고, 생성 요청 블록은 v1(api/http/club)을 옮겨 더했다.
 export const CLUB_EXAMPLES: DocsExample[] = [
   {
     title: '요청 · cURL',
@@ -13,7 +14,7 @@ export const CLUB_EXAMPLES: DocsExample[] = [
     title: '응답 · 200',
     code: [
       '{',
-      '  "status": "OK",',
+      '  "status": "200 OK",',
       '  "code": 200,',
       '  "message": "OK",',
       '  "data": {',
@@ -24,11 +25,47 @@ export const CLUB_EXAMPLES: DocsExample[] = [
       '        "id": 1,',
       '        "name": "더모먼트",',
       '        "type": "MAJOR_CLUB",',
-      '        "leader": { "name": "강태현" }',
+      '        "status": "ACTIVE",',
+      '        "foundedYear": 2022,',
+      '        "abolishedYear": null,',
+      '        "leader": {',
+      '          "id": 1,',
+      '          "name": "강태현",',
+      '          "email": "s24001@gsm.hs.kr",',
+      '          "studentNumber": 2101,',
+      '          "major": "SW_DEVELOPMENT",',
+      '          "sex": "MAN"',
+      '        },',
+      '        "participants": [',
+      '          {',
+      '            "id": 2,',
+      '            "name": "김유찬",',
+      '            "email": "s24007@gsm.hs.kr",',
+      '            "studentNumber": 2107,',
+      '            "major": "SW_DEVELOPMENT",',
+      '            "sex": "MAN"',
+      '          }',
+      '        ]',
       '      }',
       '    ]',
       '  }',
       '}',
+    ].join('\n'),
+  },
+  {
+    title: '동아리 생성 · cURL',
+    code: [
+      'curl -X POST "https://openapi.datagsm.kr/v1/clubs" \\',
+      '  -H "X-API-KEY: <API 키>" \\',
+      '  -H "Content-Type: application/json" \\',
+      "  -d '{",
+      '    "name": "더모먼트",',
+      '    "type": "MAJOR_CLUB",',
+      '    "leaderId": 1,',
+      '    "participantIds": [2, 3, 4],',
+      '    "foundedYear": 2022,',
+      '    "status": "ACTIVE"',
+      "  }'",
     ].join('\n'),
   },
 ];

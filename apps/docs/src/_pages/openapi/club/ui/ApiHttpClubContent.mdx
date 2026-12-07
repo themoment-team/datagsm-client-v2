@@ -1,4 +1,4 @@
-{/* Figma "Doc/동아리 데이터 OpenAPI"(1089:127295) 본문. 표의 설명 칸과 마지막 문단의 leader, null은 배지가 아닌 평문이다. */}
+{/* Figma "Doc/동아리 데이터 OpenAPI"(1089:127295) 본문. 표의 설명 칸과 마지막 문단의 leader, null은 배지가 아닌 평문이다. 요청 파라미터 표에 빠진 줄과 '응답 필드'부터의 소제목은 v1(api/http/club)을 서버 datagsm-openapi 코드(QueryClubReqDto, ClubResDto, ParticipantInfoDto, ClubReqDto)에 맞춰 더했다. sortBy 설명은 서버 ClubSortBy 값 전체로 바꿨다. 긴 파라미터 이름이 들어가도록 첫 칸을 넓혔다. */}
 
 재학생이 속한 동아리 데이터를 HTTP 요청으로 가져와 서비스에 넣을 수 있습니다.
 
@@ -16,7 +16,7 @@
 
 <DocsTable
   columns={[
-    { label: '파라미터', width: 112, mono: true },
+    { label: '파라미터', width: 136, mono: true },
     { label: '타입', width: 72 },
     { label: '필수 여부', width: 72 },
     { label: '설명' },
@@ -24,13 +24,132 @@
   ]}
   rows={[
     ['clubId', 'Long', '선택', '동아리 ID', '1'],
-    ['clubName', 'String', '선택', '동아리 이름', 'SW개발동아리'],
+    [
+      'clubName',
+      'String',
+      '선택',
+      '동아리 이름. 앞부분 일치로 찾고, 결과가 없으면 부분 일치로 다시 찾음',
+      'SW개발동아리',
+    ],
     ['clubType', 'String', '선택', 'MAJOR_CLUB · AUTONOMOUS_CLUB', 'MAJOR_CLUB'],
-    ['sortBy', 'String', '선택', '정렬 기준 (ID, NAME 등)', 'NAME'],
+    ['clubStatus', 'String', '선택', '운영 상태 (ACTIVE · ABOLISHED)', 'ACTIVE'],
+    ['foundedYear', 'Integer', '선택', '창설 학년도', '2022'],
     ['page', 'Integer', '선택', '페이지 번호 (기본값 0)', '0'],
+    ['size', 'Integer', '선택', '페이지 크기 (1~1000, 기본값 100)', '50'],
+    [
+      'includeLeaderInParticipants',
+      'Boolean',
+      '선택',
+      '부장을 participants에도 넣을지 (기본값 false)',
+      'false',
+    ],
+    ['sortBy', 'String', '선택', '정렬 기준 (ID · NAME · TYPE · FOUNDED_YEAR · STATUS)', 'NAME'],
+    ['sortDirection', 'String', '선택', '정렬 방향 (ASC · DESC, 기본값 ASC)', 'ASC'],
   ]}
 />
 
 ## 부장이 없는 동아리
 
 부장이 자퇴하거나 졸업 처리되면 leader 필드는 null로 옵니다.
+
+## 응답 필드
+
+`data`에는 `totalPages`(전체 페이지 수), `totalElements`(전체 동아리 수), `clubs`(동아리 배열)가 담깁니다. 타입 뒤의 `?`는 값이 null일 수 있다는 뜻입니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 136, mono: true },
+    { label: '타입', width: 72 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['id', 'Long', '동아리 ID'],
+    ['name', 'String', '동아리 이름'],
+    ['type', 'String', '동아리 종류. MAJOR_CLUB(전공동아리) · AUTONOMOUS_CLUB(창체동아리)'],
+    ['status', 'String', '운영 상태. ACTIVE(운영 중) · ABOLISHED(폐지)'],
+    ['foundedYear', 'Integer', '창설 학년도'],
+    ['abolishedYear', 'Integer?', '폐지 학년도. 운영 중이면 null'],
+    ['leader', 'Object?', '부장 (부원 객체). 없으면 null'],
+    ['participants', 'Object[]', '부원 객체 배열. 기본으로 부장은 빠집니다'],
+  ]}
+/>
+
+요청 파라미터는 `clubType`, `clubStatus`이지만 응답 필드 이름은 `type`, `status`입니다. 운영 상태로 거를 때 `status`를 보내면 무시되어 모든 동아리가 오므로 `clubStatus`를 보내세요.
+
+부원 목록에는 DataGSM 계정이 연결된 학생만 들어 있습니다. 부장은 계정 연결과 상관없이 옵니다.
+
+## 부원 객체
+
+`leader`와 `participants`의 각 항목은 아래 필드를 가집니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 136, mono: true },
+    { label: '타입', width: 72 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['id', 'Long', '학생 ID'],
+    ['name', 'String', '이름'],
+    ['email', 'String', '이메일'],
+    ['studentNumber', 'Integer?', '학번 (예: 1201). 졸업생·자퇴생은 null'],
+    ['major', 'String?', '학과 (SW_DEVELOPMENT · SMART_IOT · AI). 졸업생·자퇴생은 null'],
+    ['sex', 'String', '성별 (MAN · WOMAN)'],
+  ]}
+/>
+
+## 오류 응답
+
+<DocsTable
+  columns={[{ label: '코드', width: 64, mono: true }, { label: '뜻' }]}
+  rows={[
+    ['400', '파라미터 값이 범위를 벗어났거나 형식이 틀렸습니다'],
+    ['401', 'API 키가 없거나 유효하지 않거나 만료되었습니다'],
+    ['403', '키에 club:read 권한 범위가 없습니다'],
+    ['429', '요청량 제한을 넘었습니다. Retry-After 헤더만큼 기다리세요'],
+  ]}
+/>
+
+## 동아리 생성
+
+<CodeBadges items={['POST /v1/clubs', 'club:write']} />
+
+`club:write` 또는 `club:*` 권한 범위가 필요하고, 이 권한 범위는 관리자 계정만 발급받을 수 있습니다. 성공하면 `data`에 만든 동아리 객체를 돌려줍니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 136, mono: true },
+    { label: '타입', width: 72 },
+    { label: '필수 여부', width: 72 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['name', 'String', '필수', '동아리 이름. 30자 이하, 다른 동아리와 겹칠 수 없음'],
+    ['type', 'String', '필수', 'MAJOR_CLUB · AUTONOMOUS_CLUB'],
+    ['leaderId', 'Long', '선택', '부장 학생 ID. ABOLISHED이면 보낼 수 없음'],
+    ['participantIds', 'Long[]', '필수', '부원 학생 ID 배열 (100개 이하). ABOLISHED이면 빈 배열'],
+    ['foundedYear', 'Integer', '필수', '창설 학년도 (양수)'],
+    ['status', 'String', '필수', 'ACTIVE · ABOLISHED'],
+    ['abolishedYear', 'Integer', '선택', '폐지 학년도 (양수). ACTIVE이면 무시하고 null로 저장'],
+  ]}
+/>
+
+- `ACTIVE` 동아리는 `leaderId`나 `participantIds` 중 하나 이상이 있어야 합니다.
+- `participantIds`에 없는 학생 ID는 오류 없이 빠집니다. 응답의 `participants`로 결과를 확인하세요.
+- 지정한 학생의 같은 종류 동아리는 이 동아리로 바뀝니다. 그 학생이 같은 종류의 다른 동아리 부장이었다면 그 동아리의 부장은 비워집니다.
+
+오류: 400(검증 실패, 운영 상태 규칙 위반), 404(`leaderId`의 학생 없음), 409(이미 있는 동아리 이름).
+
+## 동아리 수정
+
+<CodeBadges items={['PUT /v1/clubs/{clubId}', 'club:write']} />
+
+동아리 정보와 구성원을 통째로 바꿉니다. 본문과 규칙은 동아리 생성과 같습니다. 기존 구성원은 모두 풀리고 `leaderId`, `participantIds`로 다시 지정되므로 남길 구성원도 모두 보내야 합니다. `status`를 `ABOLISHED`로 바꿀 때는 `leaderId`를 비우고 `participantIds`를 빈 배열로 보내세요.
+
+오류: 400(검증 실패, 운영 상태 규칙 위반), 404(동아리 또는 `leaderId`의 학생 없음), 409(다른 동아리가 쓰는 이름).
+
+## 동아리 삭제
+
+<CodeBadges items={['DELETE /v1/clubs/{clubId}', 'club:write']} />
+
+동아리를 지우고 소속 학생의 동아리 정보를 비웁니다. 되돌릴 수 없으니 기록을 남기려면 `status`를 `ABOLISHED`로 수정하세요. 성공하면 본문 없이 204를 돌려줍니다. 동아리가 없으면 404입니다.
