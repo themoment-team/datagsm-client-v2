@@ -32,14 +32,11 @@ it('깊은 페이지에 있으면 바깥 묶음부터 모두 펼친다', () => {
   pathname.value = '/api/http/neis/meals';
   render(<DocsSidebar />);
 
-  expect(screen.getByRole('button', { name: 'NEIS 데이터 OpenAPI' })).toHaveAttribute(
+  expect(screen.getByRole('button', { name: 'NEIS 데이터 접기' })).toHaveAttribute(
     'aria-expanded',
     'true',
   );
-  expect(screen.getByRole('link', { name: '급식 데이터 API' })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
+  expect(screen.getByRole('link', { name: '급식' })).toHaveAttribute('aria-current', 'page');
 });
 
 it('묶음을 누르면 접고 펼친다', () => {
@@ -64,7 +61,7 @@ it('검색하면 맞는 줄만 펼쳐 보여 주고 없으면 안내 문구를 �
     within(nav())
       .getAllByRole('link')
       .map((link) => link.textContent),
-  ).toEqual(['급식 데이터 API']);
+  ).toEqual(['HTTP', 'NEIS 데이터', '급식']);
 
   fireEvent.change(search, { target: { value: '없는 문서' } });
   expect(within(nav()).queryAllByRole('link')).toHaveLength(0);
@@ -79,4 +76,27 @@ it('페이지를 옮기면 새 페이지의 묶음을 펼친다', () => {
 
   expect(screen.getByRole('button', { name: '이벤트' })).toHaveAttribute('aria-expanded', 'true');
   expect(screen.getByRole('button', { name: '시작하기' })).toHaveAttribute('aria-expanded', 'true');
+});
+
+it('자기 페이지가 있는 묶음은 이름이 링크이고 그 페이지에서는 선택되어 펼쳐진다', () => {
+  pathname.value = '/api/http';
+  render(<DocsSidebar />);
+
+  const http = within(nav()).getByRole('link', { name: 'HTTP' });
+  expect(http).toHaveAttribute('aria-current', 'page');
+  expect(screen.getByRole('button', { name: 'HTTP 접기' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  expect(screen.getByRole('link', { name: '학생 데이터' })).toHaveAttribute(
+    'href',
+    '/api/http/student',
+  );
+
+  fireEvent.click(screen.getByRole('button', { name: 'HTTP 접기' }));
+  expect(screen.queryByRole('link', { name: '학생 데이터' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'HTTP 펼치기' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
 });

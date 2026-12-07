@@ -1,7 +1,10 @@
 import type { DocsNavItem } from '../model/docsNav';
 
-// 맨 위 묶음 이름과 순서는 Figma "Pane/문서 목록"(node 1101:113041)을, 그 아래 페이지와 경로는 v1 문서를 따른다.
-// v1에서 자기 페이지와 하위 페이지를 함께 가진 항목(OpenAPI 등)은 묶음으로 바꾸고 그 페이지를 '개요'로 넣었다.
+// 이름과 구조는 Figma "05 · Prototype · Dark"의 문서 화면 목록을, 경로는 v1 문서를 따른다.
+// 맨 위 묶음(OpenAPI·OAuth·이벤트)은 Figma에 자기 화면이 없어 v1 페이지를 '개요' 줄로 넣었다.
+// 그 아래 묶음(HTTP·SDK·NEIS 데이터 등)은 Figma처럼 묶음 이름이 곧 그 페이지다(href).
+// Figma에 없는 v1 페이지(권한 범위, OIDC 가이드, Client Credentials, OAuth Go SDK, 이벤트 Go SDK, 마이그레이션 등)도
+// 이슈 범위(v1 문서를 모두 보이게)라 남겼고, 이름은 v1을 따랐다.
 // '시작하기 > API 키 발급'과 '프로젝트' 묶음은 v1에 없고 Figma 화면(문서 / API 키 발급, 프로젝트 등록, AI 하네스)에만 있다.
 // 경로는 Figma에 없어 v1 경로 모양(단수 영어 이름)에 맞춰 정했다.
 export const DOCS_NAV: DocsNavItem[] = [
@@ -19,31 +22,31 @@ export const DOCS_NAV: DocsNavItem[] = [
       { label: '개요', href: '/api' },
       {
         label: 'HTTP',
+        href: '/api/http',
         children: [
-          { label: '개요', href: '/api/http' },
-          { label: '학생 데이터 OpenAPI', href: '/api/http/student' },
-          { label: '동아리 데이터 OpenAPI', href: '/api/http/club' },
-          { label: '프로젝트 데이터 OpenAPI', href: '/api/http/project' },
+          { label: '학생 데이터', href: '/api/http/student' },
+          { label: '동아리 데이터', href: '/api/http/club' },
+          { label: '프로젝트 데이터', href: '/api/http/project' },
           {
-            label: 'NEIS 데이터 OpenAPI',
+            label: 'NEIS 데이터',
+            href: '/api/http/neis',
             children: [
-              { label: '개요', href: '/api/http/neis' },
-              { label: '급식 데이터 API', href: '/api/http/neis/meals' },
-              { label: '학사일정 데이터 API', href: '/api/http/neis/schedules' },
-              { label: '시간표 데이터 API', href: '/api/http/neis/timetables' },
+              { label: '급식', href: '/api/http/neis/meals' },
+              { label: '학사일정', href: '/api/http/neis/schedules' },
+              { label: '시간표', href: '/api/http/neis/timetables' },
             ],
           },
         ],
       },
       {
         label: 'SDK',
+        href: '/api/sdk',
         children: [
-          { label: '개요', href: '/api/sdk' },
-          { label: 'Java / Kotlin SDK', href: '/api/sdk/java' },
-          { label: 'Python SDK', href: '/api/sdk/python' },
-          { label: 'JavaScript / TypeScript SDK', href: '/api/sdk/javascript' },
-          { label: '.NET SDK', href: '/api/sdk/dotnet' },
-          { label: 'Go SDK', href: '/api/sdk/go' },
+          { label: 'Java / Kotlin', href: '/api/sdk/java' },
+          { label: 'Python', href: '/api/sdk/python' },
+          { label: 'JavaScript / TypeScript', href: '/api/sdk/javascript' },
+          { label: '.NET', href: '/api/sdk/dotnet' },
+          { label: 'Go', href: '/api/sdk/go' },
           { label: 'SDK 버저닝 컨벤션', href: '/api/sdk/versioning' },
         ],
       },
@@ -60,8 +63,8 @@ export const DOCS_NAV: DocsNavItem[] = [
       { label: 'Design 가이드', href: '/oauth/design' },
       {
         label: 'HTTP',
+        href: '/oauth/http',
         children: [
-          { label: '개요', href: '/oauth/http' },
           { label: '인증 흐름 시작', href: '/oauth/http/authorize' },
           { label: '토큰 교환', href: '/oauth/http/token-exchange' },
           { label: '토큰 갱신', href: '/oauth/http/token-refresh' },
@@ -71,8 +74,8 @@ export const DOCS_NAV: DocsNavItem[] = [
       },
       {
         label: 'Examples',
+        href: '/oauth/examples',
         children: [
-          { label: '개요', href: '/oauth/examples' },
           { label: 'React + Spring Boot (BFF)', href: '/oauth/examples/react-spring-boot' },
           { label: 'Next.js + Spring Boot', href: '/oauth/examples/nextjs-spring-boot' },
           {
@@ -84,11 +87,11 @@ export const DOCS_NAV: DocsNavItem[] = [
       },
       {
         label: 'SDK',
+        href: '/oauth/sdk',
         children: [
-          { label: '개요', href: '/oauth/sdk' },
           { label: 'React', href: '/oauth/sdk/react' },
-          { label: 'Java / Kotlin SDK', href: '/oauth/sdk/java' },
-          { label: 'Go SDK', href: '/oauth/sdk/go' },
+          { label: 'Java / Kotlin', href: '/oauth/sdk/java' },
+          { label: 'Go', href: '/oauth/sdk/go' },
           { label: 'SDK 버저닝 컨벤션', href: '/oauth/sdk/versioning' },
         ],
       },
@@ -100,11 +103,11 @@ export const DOCS_NAV: DocsNavItem[] = [
       { label: '개요', href: '/event' },
       {
         label: '이벤트 페이로드 명세',
+        href: '/event/payloads',
         children: [
-          { label: '개요', href: '/event/payloads' },
-          { label: 'student.updated', href: '/event/payloads/student' },
-          { label: 'club.updated', href: '/event/payloads/club' },
-          { label: 'project.updated', href: '/event/payloads/project' },
+          { label: '학생', href: '/event/payloads/student' },
+          { label: '동아리', href: '/event/payloads/club' },
+          { label: '프로젝트', href: '/event/payloads/project' },
         ],
       },
       { label: '서명 검증 가이드', href: '/event/signature' },
