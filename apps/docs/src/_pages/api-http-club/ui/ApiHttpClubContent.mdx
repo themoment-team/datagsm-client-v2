@@ -1,0 +1,36 @@
+{/* Figma "Doc/동아리 데이터 OpenAPI"(1089:127295) 본문. 표의 설명 칸과 마지막 문단의 leader, null은 배지가 아닌 평문이다. */}
+
+재학생이 속한 동아리 데이터를 HTTP 요청으로 가져와 서비스에 넣을 수 있습니다.
+
+## 인증
+
+모든 요청의 헤더에 API 키를 넣으세요.
+
+<CodeBadges items={['X-API-KEY']} />
+
+## 엔드포인트
+
+<CodeBadges items={['GET /v1/clubs', 'club:read']} />
+
+## 요청 파라미터
+
+<DocsTable
+  columns={[
+    { label: '파라미터', width: 112, mono: true },
+    { label: '타입', width: 72 },
+    { label: '필수 여부', width: 72 },
+    { label: '설명' },
+    { label: '예시', width: 120, mono: true },
+  ]}
+  rows={[
+    ['clubId', 'Long', '선택', '동아리 ID', '1'],
+    ['clubName', 'String', '선택', '동아리 이름', 'SW개발동아리'],
+    ['clubType', 'String', '선택', 'MAJOR_CLUB · AUTONOMOUS_CLUB', 'MAJOR_CLUB'],
+    ['sortBy', 'String', '선택', '정렬 기준 (ID, NAME 등)', 'NAME'],
+    ['page', 'Integer', '선택', '페이지 번호 (기본값 0)', '0'],
+  ]}
+/>
+
+## 부장이 없는 동아리
+
+부장이 자퇴하거나 졸업 처리되면 leader 필드는 null로 옵니다.
