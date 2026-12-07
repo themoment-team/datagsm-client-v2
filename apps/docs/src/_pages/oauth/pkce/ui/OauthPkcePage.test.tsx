@@ -25,6 +25,7 @@ it('예시 칸에 인가 요청과 토큰 교환 코드 블록을 차례로 그�
   expect(blocks[0]?.querySelector('code')).toHaveTextContent(
     'GET /v1/oauth/authorize?client_id=your-client-id',
   );
+  expect(blocks[1]?.querySelector('code')?.textContent).toContain('"client_id": "your-client-id"');
   expect(blocks[1]?.querySelector('code')?.textContent).toContain(
     '"code_verifier": "<보관한 code_verifier>"',
   );

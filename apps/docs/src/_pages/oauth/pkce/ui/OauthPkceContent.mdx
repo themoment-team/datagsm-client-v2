@@ -1,4 +1,5 @@
 {/* Figma "Doc/PKCE 가이드"(926:20131) 본문. 문장 속 client_secret 같은 낱말은 배지가 아닌 평문이다. */}
+{/* '인가 요청' 뒤의 절은 Figma에 없고 v1 문서(apps/docs/src/app/oauth/pkce/page.mdx)를 서버 검증 코드(StartOauthAuthorizeFlowServiceImpl, Oauth2TokenServiceImpl, PkceVerifier)와 맞춰 더했다. */}
 
 PKCE(RFC 7636)는 OAuth 2.0 인가 코드 흐름의 보안을 강화하는 확장 표준입니다. client_secret 대신 요청마다 새로 만드는 일회성 검증자를 씁니다.
 
@@ -21,3 +22,55 @@ client_secret은 브라우저나 모바일 앱처럼 코드가 드러나는 환�
 ## 인가 요청
 
 <CodeBadges items={['GET /v1/oauth/authorize', 'code_challenge_method=S256']} />
+
+인가가 끝나면 `redirect_uri`로 인가 코드가 돌아옵니다. 사용자가 동의를 거부하면 `code` 대신 `error=access_denied`가 옵니다.
+
+## code_verifier 만들기
+
+RFC 7636에 따라 43~128자로 만들고, `A-Z`, `a-z`, `0-9`, `-`, `.`, `_`, `~`만 씁니다. 암호학적으로 안전한 난수 생성기(CSPRNG)로 32바이트를 만들어 Base64URL로 인코딩하면 43자가 됩니다. 인가 서버는 길이와 문자를 따로 검사하지 않고 해시가 맞는지만 보므로, 규칙은 클라이언트가 지켜야 합니다.
+
+`code_challenge`는 `code_verifier`를 SHA-256으로 해시한 값을 패딩(`=`) 없는 Base64URL로 인코딩한 것입니다. 일반 Base64(`+`, `/`, `=`)를 쓰면 검증에 실패합니다.
+
+## code_challenge_method
+
+<DocsTable
+  columns={[{ label: '값', width: 64, mono: true }, { label: '처리' }]}
+  rows={[
+    ['S256', '권장합니다. Discovery에 알리는 유일한 방식입니다'],
+    ['plain', '기존 연동을 위해 받기만 합니다. Discovery에 알리지 않고, 제거 일정은 미정입니다'],
+  ]}
+/>
+
+`code_challenge`를 보내면서 `code_challenge_method`를 빼거나 위 두 값이 아닌 값(소문자 `s256` 포함)을 보내면 `redirect_uri`로 `error=invalid_request`가 돌아옵니다.
+
+## 토큰 교환 검증
+
+인가 서버는 받은 `code_verifier`를 같은 방식으로 해시해 저장한 `code_challenge`와 비교합니다. 토큰 교환에는 `code_verifier`와 함께 `client_id`, 인가 요청과 같은 `redirect_uri`를 보냅니다.
+
+<DocsTable
+  columns={[{ label: '오류', width: 120, mono: true }, { label: '원인' }]}
+  rows={[
+    ['invalid_request', 'PKCE로 받은 코드인데 code_verifier가 없습니다'],
+    ['invalid_grant', 'code_verifier의 해시가 code_challenge와 다릅니다'],
+    ['invalid_grant', '인가 코드가 만료됐거나(5분) 이미 사용됐습니다'],
+  ]}
+/>
+
+오류는 `400` 상태와 `error`, `error_description` 필드로 옵니다. 같은 인가 코드는 한 번만 교환할 수 있으므로 `code_verifier`도 교환 뒤에 바로 지우고, 인가 요청마다 새로 만듭니다.
+
+## PKCE와 client_secret
+
+PKCE는 코드를 요청한 쪽과 교환하는 쪽이 같은지 요청마다 확인하고, client_secret은 백엔드가 클라이언트 자신을 인증합니다. 둘은 서로를 대신하지 않으며 함께 쓸 수 있습니다.
+
+- PKCE로 받은 코드는 client_secret 없이 교환할 수 있습니다.
+- client_secret을 함께 보내면 인가 서버가 code_verifier와 시크릿을 모두 검증합니다.
+- PKCE 없이 받은 코드는 client_secret이 꼭 필요합니다.
+
+## code_verifier 보관
+
+리다이렉트 뒤에도 값이 남아 있어야 하므로 메모리에는 둘 수 없습니다. httpOnly 쿠키나 서버 세션에 두는 것을 권장하고, sessionStorage나 localStorage는 XSS에 노출될 수 있습니다. 가장 안전한 방법은 백엔드가 PKCE 흐름과 토큰을 모두 맡는 BFF(Backend For Frontend) 패턴입니다. 구현은 [React + Spring Boot 예제](/oauth/examples/react-spring-boot)를 참고하세요.
+
+## 참고 자료
+
+- [RFC 7636 - Proof Key for Code Exchange](https://datatracker.ietf.org/doc/html/rfc7636)
+- [토큰 교환](/oauth/http/token-exchange)

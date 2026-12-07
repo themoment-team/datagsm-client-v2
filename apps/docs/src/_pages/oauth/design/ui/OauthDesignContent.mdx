@@ -1,4 +1,5 @@
 {/* Figma "Doc/로그인 버튼 디자인 가이드"(1089:129349) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. */}
+{/* 'Hover 상태' 뒤의 절(레이아웃 표, 배경별 색)은 Figma에 없고 v1 문서(apps/docs/src/app/oauth/design/page.mdx)의 표와 CSS 값을 옮겼다. 인터랙티브 데모는 옮기지 않았다. */}
 
 DataGSM 로그인 버튼은 상황에 맞게 변형해 쓰되 아이콘과 문구는 바꾸지 않습니다.
 
@@ -19,3 +20,51 @@ Pixel Logo(Press Start 2P 기반 픽셀 마크)와 Logotype(DG) 두 가지를 �
 ## Hover 상태
 
 배경색을 한 단계 밝게 또는 어둡게 바꿉니다. Transition은 150–200ms를 권장합니다.
+
+## Default Button 레이아웃
+
+<DocsTable
+  columns={[{ label: '요소', width: 136 }, { label: '규칙' }]}
+  rows={[
+    ['아이콘 위치', '왼쪽 정렬'],
+    ['문구', '14px, 왼쪽 정렬'],
+    ['아이콘과 문구 간격', '16px'],
+    ['버튼 높이', '40px'],
+    ['안쪽 여백', '좌우 12px'],
+    ['모서리', '8px'],
+  ]}
+/>
+
+아이콘 높이와 문구 크기는 기본 1:1입니다(문구가 14px이면 아이콘 높이도 14px). 다른 값은 내용에 맞게 바꿔도 되지만 이 비율은 지킵니다.
+
+## Icon Button 레이아웃
+
+<DocsTable
+  columns={[{ label: '요소', width: 136 }, { label: '규칙' }]}
+  rows={[
+    ['아이콘 위치', '가운데 정렬'],
+    ['아이콘 높이', '10px'],
+    ['버튼 크기', '40px × 40px, 원형'],
+    ['안쪽 여백', '가운데 정렬에 맞춰 자동'],
+  ]}
+/>
+
+버튼의 가로세로 비율은 1:1로 지킵니다. Icon Button은 공간이 좁은 화면에서만 쓰고, 되도록 Default Button을 씁니다.
+
+## 배경별 색
+
+<DocsTable
+  columns={[
+    { label: '놓이는 배경', width: 136 },
+    { label: '버튼 배경', mono: true },
+    { label: '문구', mono: true },
+    { label: '테두리', mono: true },
+  ]}
+  rows={[
+    ['검정 배경', '#FFFFFF', '#000000', '없음'],
+    ['흰 배경', '#000000', '#FFFFFF', '없음'],
+    ['흰 배경 (회색)', '#EFEFEF', '#000000', '1px #E5E5E5'],
+  ]}
+/>
+
+문구는 Pretendard 14px, 굵기 500입니다. 세 가지 색은 Pixel Logo와 Logotype 버튼 모두에 같게 씁니다.
