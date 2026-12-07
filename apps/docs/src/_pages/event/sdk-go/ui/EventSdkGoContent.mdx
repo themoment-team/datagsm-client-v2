@@ -1,0 +1,83 @@
+{/* v1 문서 "event/sdk/go/page.mdx"를 옮겼다. Figma에 이 화면이 없다. */}
+{/* 코드는 예시 칸(config)으로 옮겼다. 파트너 안내 색 박스와 연락처(GoSDKContacts)는 문단으로 바꿨다. */}
+{/* 재시도·타임아웃은 서버 datagsm-common의 EventSender로 확인했다. SDK API는 v1 문서와 GitHub 릴리스(v0.3.0이 최신)를 따랐다. */}
+
+**파트너 SDK**입니다. 더모먼트 팀이 만들거나 보장하는 SDK가 아니므로 문의는 파트너에게 해 주세요. Discord `taenbugyejeng`, 이메일 [snowykte0426@naver.com](mailto:snowykte0426@naver.com)
+
+## 개요
+
+[DataGSM SDK for Go](https://github.com/tmp-it-play/datagsm-sdk-go)의 `event` 패키지는 이벤트 서명 검증과 학생·동아리·프로젝트 변경 데이터 처리를 제공합니다. 이 문서는 `v0.3.0` 기준입니다.
+
+Go 1.25 이상이 필요하고 외부 런타임 의존성은 없습니다. 같은 모듈에서 [OpenAPI](/api/sdk/go)와 [OAuth·OIDC](/oauth/sdk/go)도 쓸 수 있습니다.
+
+## 설치와 구독 등록
+
+`go get`으로 모듈을 설치합니다.
+
+DataGSM 콘솔의 이벤트 화면에서 수신 URL과 이벤트를 등록하고, 한 번만 표시되는 secret을 서버 환경 변수나 시크릿 저장소에 보관합니다. 검증 상태(`verification_status`)가 `VERIFIED`여야 이벤트를 받습니다. 등록과 수신 URL 검증은 콘솔에서 합니다.
+
+## HTTP 수신
+
+예시의 핸들러는 본문 원문으로 서명을 검증하고 이벤트를 처리한 뒤 `204`로 응답합니다. `process`는 애플리케이션에서 만들며, 처리를 끝냈거나 영속 큐에 저장했을 때만 `nil`을 돌려줘야 합니다.
+
+예시의 본문 제한은 4 MiB이며 서비스에 맞게 바꿀 수 있습니다. `Handler`를 서버의 수신 경로에 등록하세요. JSON 미들웨어가 본문을 먼저 파싱하거나 다시 인코딩하면 서명이 달라질 수 있습니다.
+
+secret은 hex로 디코딩하지 않고 **문자열 그대로** 넘깁니다. 서명 헤더 값도 `sha256=` 접두사를 붙인 채로 넘깁니다. `event.Parse`는 서명을 검증한 뒤 JSON, 이벤트 종류, 변경 데이터 구조를 확인합니다. 서명 검증만 필요하면 `event.VerifySignature(body, signature, secret)`를 쓰세요.
+
+## 변경 데이터 읽기
+
+`received.Type`에 맞는 타입으로 `event.Changes`를 부릅니다.
+
+<DocsTable
+  columns={[
+    { label: '이벤트 상수', width: 176, mono: true },
+    { label: '페이로드 타입', width: 120, mono: true },
+    { label: '반환 값', mono: true },
+  ]}
+  rows={[
+    ['event.StudentUpdated', 'event.Student', '[]event.Change[event.Student]'],
+    ['event.ClubUpdated', 'event.Club', '[]event.Change[event.Club]'],
+    ['event.ProjectUpdated', 'event.Project', '[]event.Change[event.Project]'],
+  ]}
+/>
+
+예시 칸의 '변경 데이터 읽기' 코드는 `process`처럼 `error`를 돌려주는 함수 안에서 씁니다. 실제 서비스에서는 출력 대신 데이터를 저장하거나 큐에 넣으세요.
+
+`Changes`는 배열 위치가 아니라 `index`가 같은 변경 전후 데이터를 짝짓습니다. 중복되거나 빠진 index, 서로 다른 대상 ID, 이벤트 종류와 타입의 불일치는 오류로 돌려줍니다.
+
+<DocsTable
+  columns={[{ label: '변경 종류', width: 80 }, { label: 'Old' }, { label: 'New' }]}
+  rows={[
+    ['생성', 'nil', '생성된 객체'],
+    ['수정', '변경 전 객체', '변경 후 객체'],
+    ['삭제', '삭제 전 객체', 'nil'],
+  ]}
+/>
+
+학생은 생성·수정만 보내며 졸업·자퇴는 `Role` 변경입니다. `New == nil`인 삭제는 동아리·프로젝트에서만 생깁니다. 대상을 찾을 때는 `change.Index`가 아니라 객체의 `ID`를 쓰세요.
+
+모델은 `event.Student`, `event.Club`, `event.Project`입니다. JSON의 `student_id`, `club_id`, `project_id`는 모두 Go의 `ID` 필드에 대응합니다. null이 될 수 있는 필드는 포인터이고, 모르는 enum 값도 문자열로 보존됩니다. 전체 필드는 [이벤트 페이로드 명세](/event/payloads)를 보세요.
+
+## 중복 수신과 처리 실패
+
+서명 검증만으로는 재전송을 막을 수 없습니다. `received.ID`를 저장해 같은 이벤트를 두 번 적용하지 않게 하세요. ID 기록과 데이터 반영을 한 트랜잭션으로 처리하거나, ID로 중복을 거르는 영속 큐를 쓰세요.
+
+DataGSM은 연결을 3초, 응답을 5초까지 기다리고, 실패하면 1초, 10초 뒤 다시 보내 모두 3번 시도합니다. 처리가 오래 걸리면 영속 큐에 저장한 뒤 응답하고 따로 처리하세요. 메모리에만 넣거나 고루틴을 시작한 직후 성공 응답을 보내면 프로세스가 끝날 때 이벤트를 잃을 수 있습니다.
+
+3번 모두 실패한 이벤트는 다시 오지 않습니다. 중요한 데이터는 [OpenAPI](/api/sdk/go)로 맞춰 보는 절차도 두세요. 전송 정책은 [이벤트 개요](/event)를 보세요.
+
+## 오류 처리
+
+- `errors.Is(err, event.ErrInvalidSignature)`: secret이나 서명이 맞지 않습니다.
+- `event.Parse`의 나머지 오류: JSON, 이벤트 종류, ID·시각, 변경 데이터 구조 확인에 실패했습니다.
+- `event.Changes` 오류: 이벤트 종류와 타입이 맞지 않거나 변경 전후 데이터가 맞지 않습니다.
+
+서명 검증이나 처리에 실패한 요청에는 성공 응답을 보내지 마세요. 본문 원문에는 개인정보가 있으므로 로그에 그대로 남기지 마세요.
+
+## 더 보기
+
+- [서명 검증 가이드](/event/signature)
+- [이벤트 페이로드 명세](/event/payloads)
+- [전체 타입 레퍼런스](https://pkg.go.dev/github.com/tmp-it-play/datagsm-sdk-go@v0.3.0/event)
+- [GitHub Releases](https://github.com/tmp-it-play/datagsm-sdk-go/releases)
+- [GitHub Issues](https://github.com/tmp-it-play/datagsm-sdk-go/issues)

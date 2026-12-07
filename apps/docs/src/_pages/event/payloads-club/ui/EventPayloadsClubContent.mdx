@@ -1,0 +1,72 @@
+{/* v1 문서 "event/payloads/club/page.mdx"를 옮겼다. Figma에 이 화면이 없다. */}
+{/* 필드·enum은 서버 datagsm-common의 ClubEventObject·EventStudentRef·ClubType·ClubStatus, 보내는 때는 club.updated를 발행하는 서비스(datagsm-web·openapi)로 확인했다. */}
+{/* v1의 JSON 예시 A·B는 예시 칸(config)으로 옮겼다. */}
+
+`club.updated`는 동아리가 생성·수정·삭제되면 보냅니다. 세 가지 모두 이 이벤트 하나로 오고, `old`·`new`의 `object` 중 어느 쪽이 빈 객체인지로 구분합니다.
+
+봉투(`id`, `event`, `timestamp`, `data`)와 `old`·`new` 목록 구조는 [이벤트 페이로드 명세](/event/payloads)를 보세요. 이 문서는 `object`에 담기는 동아리 필드만 다룹니다.
+
+## object 필드
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 120, mono: true },
+    { label: '타입', width: 64 },
+    { label: 'null', width: 40 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['club_id', 'integer', 'X', 'DataGSM 내부 동아리 ID'],
+    ['name', 'string', 'X', '동아리 이름'],
+    ['type', 'string', 'X', '종류 (아래 enum)'],
+    ['founded_year', 'integer', 'X', '창설 연도'],
+    ['status', 'string', 'X', '상태 (아래 enum)'],
+    ['abolished_year', 'integer', 'O', '폐지 연도. 운영 중이면 null'],
+    ['leader', 'object', 'O', '동아리장. 없으면 null'],
+    ['participants', 'array', 'X', '부원 목록. 동아리장은 빠집니다'],
+  ]}
+/>
+
+`leader`와 `participants`의 학생은 `student_number`(학번)와 `name`(이름)만 담습니다. 학번이 없는 학생은 `student_number`가 `null`입니다.
+
+## enum 값
+
+### type
+
+<DocsTable
+  columns={[{ label: '값', width: 160, mono: true }, { label: '뜻' }]}
+  rows={[
+    ['MAJOR_CLUB', '전공동아리'],
+    ['AUTONOMOUS_CLUB', '창체동아리'],
+  ]}
+/>
+
+### status
+
+<DocsTable
+  columns={[{ label: '값', width: 160, mono: true }, { label: '뜻' }]}
+  rows={[
+    ['ACTIVE', '운영 중'],
+    ['ABOLISHED', '폐지'],
+  ]}
+/>
+
+## 생성·수정·삭제 판별
+
+<DocsTable
+  columns={[{ label: '종류', width: 64 }, { label: 'old[i].object' }, { label: 'new[i].object' }]}
+  rows={[
+    ['수정', '변경 전 동아리 정보', '변경 후 동아리 정보'],
+    ['생성', '빈 객체', '생성된 동아리 정보'],
+    ['삭제', '삭제 전 동아리 정보', '빈 객체'],
+  ]}
+/>
+
+동아리 폐지는 삭제가 아니라 `status`가 `ABOLISHED`로 바뀌는 수정입니다. 폐지된 동아리는 `leader`가 `null`, `participants`가 빈 배열입니다.
+
+## 보내는 때
+
+- 동아리 생성, 수정, 삭제: 목록 길이 1
+- 엑셀로 동아리 일괄 반영: 생성·수정·삭제된 동아리를 한 이벤트에 함께 담습니다. 값이 그대로인 동아리는 빠지고, `index`는 0부터 다시 매깁니다. 그래서 같은 페이로드 안에서도 항목마다 종류를 따로 판별해야 합니다.
+
+학생이 졸업·자퇴하거나 다른 동아리를 수정하다가 어떤 동아리의 동아리장이 비워질 때는 그 동아리의 `club.updated`가 오지 않습니다. 정확한 값이 필요하면 [동아리 데이터 OpenAPI](/api/http/club)로 확인하세요.
