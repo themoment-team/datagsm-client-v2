@@ -1,0 +1,23 @@
+{/* Figma "Doc/PKCE 가이드"(926:20131) 본문. 문장 속 client_secret 같은 낱말은 배지가 아닌 평문이다. */}
+
+PKCE(RFC 7636)는 OAuth 2.0 인가 코드 흐름의 보안을 강화하는 확장 표준입니다. client_secret 대신 요청마다 새로 만드는 일회성 검증자를 씁니다.
+
+## 도입 배경
+
+client_secret은 브라우저나 모바일 앱처럼 코드가 드러나는 환경에서 숨길 수 없습니다. PKCE를 쓰면 인가 코드를 가로채도 토큰을 받을 수 없습니다.
+
+## PKCE 흐름
+
+<DocsTable
+  columns={[{ label: '단계', width: 40 }, { label: '하는 일' }]}
+  rows={[
+    ['1', 'code_verifier를 만들어 보관합니다'],
+    ['2', 'SHA-256으로 code_challenge를 만듭니다'],
+    ['3', 'code_challenge와 S256으로 인가를 요청합니다'],
+    ['4', '받은 code와 code_verifier로 토큰을 교환합니다'],
+  ]}
+/>
+
+## 인가 요청
+
+<CodeBadges items={['GET /v1/oauth/authorize', 'code_challenge_method=S256']} />
