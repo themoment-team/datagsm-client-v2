@@ -1,0 +1,37 @@
+{/* Figma "Doc/시간표 데이터 API"(1089:128491) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 응답 형식 문단의 data.timetables는 배지가 아닌 평문이다. */}
+
+학년·반별 교시와 과목 시간표를 조회합니다.
+
+## 엔드포인트
+
+<CodeBadges items={['GET /v1/neis/timetables', 'neis:read']} />
+
+## 요청 파라미터
+
+<DocsTable
+  columns={[
+    { label: '파라미터', width: 112, mono: true },
+    { label: '타입', width: 72 },
+    { label: '필수 여부', width: 72 },
+    { label: '설명' },
+    { label: '예시', width: 120, mono: true },
+  ]}
+  rows={[
+    ['grade', 'Integer', '필수', '학년 (1~3)', '2'],
+    ['classNum', 'Integer', '필수', '반 (1~4)', '3'],
+    ['date', 'Date', '선택', '이 날짜의 시간표 (ISO 8601)', '2025-12-15'],
+    ['fromDate', 'Date', '선택', '조회 시작 날짜 (ISO 8601)', '2025-12-01'],
+    ['toDate', 'Date', '선택', '조회 종료 날짜 (ISO 8601)', '2025-12-31'],
+  ]}
+/>
+
+## 응답 형식
+
+성공 응답은 공통 응답 구조로 오고, data.timetables에 교시별 시간표 객체 배열이 담깁니다.
+
+## 오류 응답
+
+<DocsTable
+  columns={[{ label: '코드', width: 64, mono: true }, { label: '뜻' }]}
+  rows={[['401', 'API 키가 유효하지 않거나 만료되었습니다']]}
+/>
