@@ -21,6 +21,8 @@ import type { DocsNavGroup, DocsNavItem } from '../model/docsNav';
 
 interface DocsNavListProps {
   items: DocsNavItem[];
+  // 0이 맨 위 목록이다. 글자 모양과 들여쓰기가 깊이로 정해진다.
+  depth: number;
   parentKey: string;
   pathname: string;
   isOpen: (key: string) => boolean;
@@ -33,28 +35,41 @@ interface DocsNavGroupItemProps extends Omit<DocsNavListProps, 'items' | 'id'> {
 }
 
 // 줄 높이는 Figma 32다. 이름이 길어 두 줄이 되면 줄이 늘어난다(Figma 글자가 word-break라 접히는 것을 따른다).
-// hover 모양은 Figma에 없어 AppSidebar 메뉴처럼 wf/hover를 깐다.
-const rowClassName = 'flex min-h-8 w-full items-center gap-2 rounded px-3 py-0.5 text-left';
+// hover 모양은 Figma에 없어 AppSidebar 메뉴처럼 wf/hover를 깐다. 지금 페이지 줄은 wf/row-selected 면이다.
+const rowClassName =
+  'flex min-h-8 w-full items-center gap-2 rounded px-3 py-0.5 text-left not-has-aria-[current=page]:not-aria-[current=page]:hover:bg-hover has-aria-[current=page]:bg-row-selected aria-[current=page]:bg-row-selected';
+
+// 글자 모양은 깊이로 정해진다(Figma "문서 / NEIS 데이터 OpenAPI" 1101:113702).
+// 맨 위 묶음(시작하기·OpenAPI…): label-14 text-muted. 그 아래 줄(개요·HTTP…): body-16-regular text.
+// 그보다 깊은 줄(학생 데이터·급식…): label-14 text.
+const textClassName = (depth: number) =>
+  depth === 0
+    ? 'text-label-14 text-foreground-muted'
+    : depth === 1
+      ? 'text-body-16-regular text-foreground'
+      : 'text-label-14 text-foreground';
 
 // 바깥 목록은 줄 사이 4, 묶음 안 목록은 왼쪽 1px line 선·안쪽 12에 줄 사이 2다(Figma "tree", "children").
-const DocsNavList = ({ items, parentKey, id, ...rest }: DocsNavListProps) => (
+const DocsNavList = ({ items, depth, parentKey, id, ...rest }: DocsNavListProps) => (
   <ul
     id={id}
-    className={cn('flex flex-col', parentKey ? 'gap-0.5 border-l border-line pl-3' : 'gap-1')}
+    className={cn('flex flex-col', depth > 0 ? 'gap-0.5 border-l border-line pl-3' : 'gap-1')}
   >
     {items.map((item) =>
       isDocsNavGroup(item) ? (
-        <DocsNavGroupItem key={item.label} group={item} parentKey={parentKey} {...rest} />
+        <DocsNavGroupItem
+          key={item.label}
+          group={item}
+          depth={depth}
+          parentKey={parentKey}
+          {...rest}
+        />
       ) : (
         <li key={item.href}>
-          {/* Figma "doc"(링크): 글자 body-16-regular text, 지금 페이지는 wf/row-selected 면. */}
           <Link
             href={item.href}
             aria-current={item.href === rest.pathname ? 'page' : undefined}
-            className={cn(
-              rowClassName,
-              'text-body-16-regular text-foreground not-aria-[current=page]:hover:bg-hover aria-[current=page]:bg-row-selected',
-            )}
+            className={cn(rowClassName, textClassName(depth))}
           >
             {item.label}
           </Link>
@@ -64,10 +79,13 @@ const DocsNavList = ({ items, parentKey, id, ...rest }: DocsNavListProps) => (
   </ul>
 );
 
-// Figma "doc"(묶음): 글자 label-14 text-muted, 오른쪽 끝 chevron(펼침 down, 접힘 right)은 글자색을 따른다.
-// 묶음 줄과 아래 목록 사이는 바깥 목록과 같은 간격이다.
+// Figma "doc"(묶음): 오른쪽 끝 chevron(펼침 down, 접힘 right)은 글자색을 따른다.
+// 자기 페이지가 있는 묶음(HTTP·NEIS 데이터 등)은 이름이 그 페이지로 가는 링크이고 chevron만 접고 펼친다.
+// 링크 안에 버튼을 넣을 수 없어 한 줄 안에 링크와 버튼을 나란히 둔다.
+// 페이지가 없는 묶음은 줄 전체가 접고 펼치는 버튼이다. 묶음 줄과 아래 목록 사이는 그 목록의 줄 간격과 같다.
 const DocsNavGroupItem = ({
   group,
+  depth,
   parentKey,
   isOpen,
   onToggle,
@@ -76,26 +94,47 @@ const DocsNavGroupItem = ({
   const listId = useId();
   const key = getDocsNavGroupKey(parentKey, group.label);
   const open = isOpen(key);
+  const chevron = open ? <ChevronDownIcon /> : <ChevronRightIcon />;
 
   return (
-    <li className={cn('flex flex-col', parentKey ? 'gap-0.5' : 'gap-1')}>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={open ? listId : undefined}
-        onClick={() => onToggle(key)}
-        className={cn(
-          rowClassName,
-          'cursor-pointer text-label-14 text-foreground-muted hover:bg-hover',
-        )}
-      >
-        <span className="min-w-0 flex-1">{group.label}</span>
-        {open ? <ChevronDownIcon /> : <ChevronRightIcon />}
-      </button>
+    <li className={cn('flex flex-col', depth > 0 ? 'gap-0.5' : 'gap-1')}>
+      {group.href ? (
+        <div className={cn(rowClassName, textClassName(depth), 'pr-2')}>
+          <Link
+            href={group.href}
+            aria-current={group.href === rest.pathname ? 'page' : undefined}
+            className="min-w-0 flex-1"
+          >
+            {group.label}
+          </Link>
+          <button
+            type="button"
+            aria-label={`${group.label} ${open ? '접기' : '펼치기'}`}
+            aria-expanded={open}
+            aria-controls={open ? listId : undefined}
+            onClick={() => onToggle(key)}
+            className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded hover:bg-hover"
+          >
+            {chevron}
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          onClick={() => onToggle(key)}
+          className={cn(rowClassName, textClassName(depth), 'cursor-pointer')}
+        >
+          <span className="min-w-0 flex-1">{group.label}</span>
+          {chevron}
+        </button>
+      )}
       {open && (
         <DocsNavList
           id={listId}
           items={group.children}
+          depth={depth + 1}
           parentKey={key}
           isOpen={isOpen}
           onToggle={onToggle}
@@ -170,6 +209,7 @@ export const DocsSidebar = ({ className }: DocsSidebarProps) => {
         {items.length > 0 ? (
           <DocsNavList
             items={items}
+            depth={0}
             parentKey=""
             pathname={pathname}
             isOpen={isOpen}

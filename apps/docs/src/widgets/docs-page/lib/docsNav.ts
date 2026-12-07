@@ -16,9 +16,9 @@ export const getActiveDocsNavGroupKeys = (
     if (!isDocsNavGroup(item)) return [];
     const key = getDocsNavGroupKey(parentKey, item.label);
     const childKeys = getActiveDocsNavGroupKeys(item.children, pathname, key);
-    const hasActiveLink = item.children.some(
-      (child) => !isDocsNavGroup(child) && child.href === pathname,
-    );
+    const hasActiveLink =
+      item.href === pathname ||
+      item.children.some((child) => !isDocsNavGroup(child) && child.href === pathname);
     return hasActiveLink || childKeys.length > 0 ? [key, ...childKeys] : [];
   });
 
@@ -44,6 +44,7 @@ export const getDocsNavTrail = (items: DocsNavItem[], pathname: string): string[
       if (item.href === pathname) return [item.label];
       continue;
     }
+    if (item.href === pathname) return [item.label];
     const trail = getDocsNavTrail(item.children, pathname);
     if (trail.length > 0) return [item.label, ...trail];
   }

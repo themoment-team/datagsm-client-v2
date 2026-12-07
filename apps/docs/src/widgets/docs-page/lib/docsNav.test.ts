@@ -71,3 +71,20 @@ describe('getDocsNavTrail', () => {
     expect(getDocsNavTrail(NAV, '/nope')).toEqual([]);
   });
 });
+
+describe('묶음 자신의 페이지', () => {
+  const GROUP_PAGE_NAV: DocsNavItem[] = [
+    {
+      label: 'OpenAPI',
+      children: [{ label: 'HTTP', href: '/api/http', children: [{ label: '학생', href: '/s' }] }],
+    },
+  ];
+
+  it('묶음 페이지에서는 그 묶음까지 펼치고 이동 경로는 묶음 이름에서 끝난다', () => {
+    expect(getActiveDocsNavGroupKeys(GROUP_PAGE_NAV, '/api/http')).toEqual([
+      'OpenAPI',
+      'OpenAPI/HTTP',
+    ]);
+    expect(getDocsNavTrail(GROUP_PAGE_NAV, '/api/http')).toEqual(['OpenAPI', 'HTTP']);
+  });
+});
