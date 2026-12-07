@@ -55,11 +55,11 @@ export const ConsentScreen = ({
   consentUrl,
 }: ConsentScreenProps) => {
   const remainingSeconds = useSessionCountdown(token, initialRemainingSeconds);
-  const [approving, setApproving] = useState(false);
+  const [pending, setPending] = useState<'approve' | 'deny'>();
   const [expired, setExpired] = useState(false);
 
   const submit = async (approved: boolean) => {
-    setApproving(true);
+    setPending(approved ? 'approve' : 'deny');
     const result = await submitConsent(consentUrl, token, approved);
 
     // 성공하면 페이지를 떠나므로 버튼을 막아 둔 채로 둔다.
@@ -68,7 +68,7 @@ export const ConsentScreen = ({
       return;
     }
 
-    setApproving(false);
+    setPending(undefined);
     const { title, description } = FAILURE_TOAST[result.reason];
     toast.error(title, { description });
     if (EXPIRING_FAILURES.includes(result.reason)) setExpired(true);
@@ -84,7 +84,7 @@ export const ConsentScreen = ({
       clientName={clientName}
       scopes={scopes}
       sessionRemainingSeconds={remainingSeconds}
-      approving={approving}
+      pending={pending}
       onApprove={() => void submit(true)}
       onDeny={() => void submit(false)}
     />

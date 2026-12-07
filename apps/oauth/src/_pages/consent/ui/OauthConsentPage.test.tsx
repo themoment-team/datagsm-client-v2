@@ -48,14 +48,14 @@ it('token이 없으면 조회하지 않고 잘못된 접근을 그린다', async
   expect(screen.getByRole('heading', { name: '잘못된 접근입니다' })).toBeInTheDocument();
 });
 
-it('토큰이 없거나 만료돼 401이면 잘못된 접근을 그린다', async () => {
+it('토큰이 없거나 만료돼 401이면 로그인 화면과 같이 인증 세션 만료를 그린다', async () => {
   getOauthSessionMock.mockRejectedValueOnce(
     new ApiError({ status: 401, code: 'ERR_BAD_REQUEST', message: '유효하지 않은 토큰입니다.' }),
   );
 
   render(await page({ token: 'expired' }));
 
-  expect(screen.getByRole('heading', { name: '잘못된 접근입니다' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: '인증 세션이 만료되었습니다' })).toBeInTheDocument();
 });
 
 it('그 밖의 실패는 서비스 정보를 불러오지 못했다고 알리고 기술문서·서버 상태로 안내한다', async () => {

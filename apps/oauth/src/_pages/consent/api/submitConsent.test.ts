@@ -30,14 +30,8 @@ it('브라우저가 쿠키를 실어 토큰과 동의 여부를 직접 보내고
   expect(JSON.parse(init!.body as string)).toEqual({ token: 'state-token', approved: true });
 });
 
-it.each([
-  ['감싸지 않은 응답', { redirectUrl: 'https://service.example.com/cb?code=c' }],
-  [
-    '공통 응답 형식',
-    { status: '200 OK', code: 200, data: { redirectUrl: 'https://service.example.com/cb?code=c' } },
-  ],
-])('%s에서 이동할 주소를 꺼낸다', async (_, body) => {
-  respond(200, body);
+it('서버가 준 { redirectUrl }로 이동한다', async () => {
+  respond(200, { redirectUrl: 'https://service.example.com/cb?code=c' });
 
   await expect(submitConsent(URL_, 't', true)).resolves.toEqual({
     ok: true,
@@ -57,8 +51,22 @@ it.each([
   });
 });
 
+it('400이 OAuth 오류(invalid_request)면 인증 요청 만료다', async () => {
+  respond(400, { error: 'invalid_request', error_description: '만료' });
+
+  await expect(submitConsent(URL_, 't', true)).resolves.toEqual({
+    ok: false,
+    reason: 'request-expired',
+  });
+});
+
+it('400이 공통 응답 형식(요청 검증 오류)이면 만료가 아니라 일반 실패다', async () => {
+  respond(400, { status: '400 BAD_REQUEST', code: 400, message: '검증 실패' });
+
+  await expect(submitConsent(URL_, 't', true)).resolves.toEqual({ ok: false, reason: 'failed' });
+});
+
 it.each([
-  [400, 'request-expired'],
   [401, 'session-expired'],
   [500, 'failed'],
 ])('%i이면 %s다', async (status, reason) => {

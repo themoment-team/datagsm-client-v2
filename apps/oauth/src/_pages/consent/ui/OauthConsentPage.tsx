@@ -8,7 +8,7 @@ import { ConsentScreen } from './ConsentScreen';
 
 // 인가 서버 GET /v1/oauth/authorize가 SSO 세션은 있지만 요청 권한에 동의한 기록이 없을 때 보내는 화면
 // (/oauth/consent?token=...)이다. 세션 정보는 로그인 화면과 같은 API로 서버에서 조회해 첫 화면에 바로 그린다.
-// - token이 없거나 서버가 401(없거나 만료된 토큰)이면 "잘못된 접근".
+// - token이 없으면 "잘못된 접근". 서버가 401(없거나 만료된 토큰)이면 로그인 화면과 같이 "인증 세션 만료".
 // - 그 밖의 실패(서버 장애, 네트워크)면 "서비스 정보를 불러오지 못했습니다"와 기술문서·서버 상태 링크.
 export const OauthConsentPage = async ({ searchParams }: PageProps<'/oauth/consent'>) => {
   const { token } = await searchParams;
@@ -23,7 +23,7 @@ export const OauthConsentPage = async ({ searchParams }: PageProps<'/oauth/conse
     session = await getOauthSession(token);
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
-      return <ConsentPage status="invalid" />;
+      return <ConsentPage status="expired" />;
     }
     return (
       <ConsentPage status="unavailable" docsUrl={env.APP_DOCS_URL} statusUrl={env.APP_STATUS_URL} />

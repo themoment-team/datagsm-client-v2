@@ -8,7 +8,7 @@ const scopes = [
   { id: 'email:read', label: '이메일 읽기' },
 ];
 
-const renderReady = (approving?: boolean) => {
+const renderReady = (pending?: 'approve' | 'deny') => {
   const onApprove = vi.fn();
   const onDeny = vi.fn();
   render(
@@ -17,7 +17,7 @@ const renderReady = (approving?: boolean) => {
       clientName="급식 알리미"
       scopes={scopes}
       sessionRemainingSeconds={583}
-      approving={approving}
+      pending={pending}
       onApprove={onApprove}
       onDeny={onDeny}
     />,
@@ -26,6 +26,14 @@ const renderReady = (approving?: boolean) => {
 };
 
 describe('ready', () => {
+  it('거부 처리 중에는 두 버튼을 막고 거부 라벨만 "처리 중…"으로 바꾼다', () => {
+    renderReady('deny');
+
+    expect(screen.getByRole('button', { name: '처리 중…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '승인' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: '거부' })).not.toBeInTheDocument();
+  });
+
   it('요청 문구, 권한 목록, 세션 남은 시간, 거부·승인 버튼을 그린다', () => {
     renderReady();
 
@@ -47,8 +55,8 @@ describe('ready', () => {
     expect(onDeny).toHaveBeenCalledOnce();
   });
 
-  it('승인 처리 중에는 두 버튼을 막고 승인 라벨을 "처리 중…"으로 바꾼다', () => {
-    const { onApprove, onDeny } = renderReady(true);
+  it('승인 처리 중에는 두 버튼을 막고 승인 라벨만 "처리 중…"으로 바꾼다', () => {
+    const { onApprove, onDeny } = renderReady('approve');
 
     const approve = screen.getByRole('button', { name: '처리 중…' });
     const deny = screen.getByRole('button', { name: '거부' });
