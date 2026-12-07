@@ -1,0 +1,23 @@
+{/* Figma "Doc/OAuth HTTP API"(1089:129528) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 문장 속 application/json, access_token 같은 낱말은 배지가 아닌 평문이다. */}
+
+HTTP 요청으로 OAuth 인증 흐름을 직접 구현합니다. 요청 본문은 application/json입니다.
+
+## 사용 가능한 엔드포인트
+
+<DocsTable
+  columns={[{ label: '엔드포인트', width: 216, mono: true }, { label: '하는 일' }]}
+  rows={[
+    ['GET /v1/oauth/authorize', '인증 흐름 시작'],
+    ['POST /v1/oauth/token', '인가 코드를 토큰으로 교환'],
+    ['POST /v1/oauth/token', 'Refresh Token으로 새 토큰'],
+    ['GET /userinfo', '사용자 데이터 조회'],
+  ]}
+/>
+
+## 토큰 응답
+
+access_token, refresh_token, expires_in과 공백으로 구분한 scope를 돌려줍니다.
+
+## 보안
+
+Client Secret은 서버에만 두세요. 브라우저에서 바로 인증하면 PKCE를 쓰세요.
