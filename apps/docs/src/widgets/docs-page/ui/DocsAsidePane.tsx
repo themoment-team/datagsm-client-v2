@@ -32,7 +32,8 @@ export const DocsAsidePane = ({ aside }: DocsAsidePaneProps) => {
           ))}
         </div>
       ) : (
-        <ul className="flex flex-col items-start gap-4">
+        // 링크 hover 칠(TextLink ::before)이 글자 아래로 4px 나가서 칸이 스크롤되지 않도록 아래 여백 4를 둔다.
+        <ul className="flex flex-col items-start gap-4 pb-1">
           {aside.links.map((link) => (
             <li key={link.href}>
               {/* 다른 앱·외부 주소는 다른 배포라 next/link가 아닌 일반 <a>로 간다. */}
