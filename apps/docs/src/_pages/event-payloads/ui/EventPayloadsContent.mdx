@@ -1,0 +1,39 @@
+{/* Figma "Doc/이벤트 페이로드 명세"(1089:130117) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. */}
+{/* 표의 '아래 참고'는 예시 칸이지만 Figma에서 코드가 아닌 label-14 text-muted 글자라서 칸 글자 모양을 덮어쓴다. */}
+{/* 문장 속 빈 객체({})는 MDX에서 식이 되므로 \로 막는다. */}
+
+DataGSM이 외부 서버로 보내는 이벤트 페이로드의 공통 구조입니다. 모든 페이로드는 application/json으로 HTTP POST 본문에 담깁니다.
+
+## 공통 봉투 구조
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 96, mono: true },
+    { label: '타입', width: 72 },
+    { label: '설명' },
+    { label: '예시', width: 200, mono: true },
+  ]}
+  rows={[
+    ['id', 'string', '이벤트 고유 ID, 멱등성 키로 쓰세요', 'evt_3f9a...3c2e'],
+    ['event', 'string', '이벤트 타입', 'student.updated'],
+    ['timestamp', 'string', '발생 시각 (ISO-8601, UTC)', '2026-06-23T05:21:48.123Z'],
+    [
+      'data',
+      'object',
+      '변경 전(old)·후(new) 목록',
+      <span className="font-sans text-label-14 text-foreground-muted">아래 참고</span>,
+    ],
+  ]}
+/>
+
+## EventType
+
+<CodeBadges items={['student.updated', 'club.updated', 'project.updated']} />
+
+## 생성·수정·삭제 판별
+
+같은 index의 old.object와 new.object 중 어느 쪽이 빈 객체(\{\})인지로 구분합니다.
+
+## 받을 때 유의사항
+
+본문과 함께 X-DataGSM-Signature 헤더가 옵니다. 위조 요청을 거르려면 꼭 서명을 검증하세요.
