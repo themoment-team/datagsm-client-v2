@@ -1,5 +1,3 @@
-// TS 6은 @types를 저절로 읽지 않아 .mdx import 타입(@types/mdx)을 여기서 불러온다.
-/// <reference types="mdx" />
 import { DocsPage } from '@/widgets/docs-page';
 
 import { HOME_ASIDE } from '../config/homeAside';

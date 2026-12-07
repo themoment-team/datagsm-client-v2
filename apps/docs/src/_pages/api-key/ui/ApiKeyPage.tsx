@@ -1,5 +1,3 @@
-// TypeScript 6은 @types를 저절로 불러오지 않아 *.mdx 모듈 타입(@types/mdx)을 직접 가리킨다.
-/// <reference types="mdx" />
 import { DocsPage } from '@/widgets/docs-page';
 
 import { API_KEY_ASIDE } from '../config/apiKeyAside';

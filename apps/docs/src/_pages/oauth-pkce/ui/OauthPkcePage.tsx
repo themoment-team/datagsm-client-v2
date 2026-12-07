@@ -1,5 +1,3 @@
-// TypeScript 6은 @types를 자동으로 싣지 않아 *.mdx 모듈 타입을 여기서 불러온다.
-/// <reference types="mdx" />
 import { DocsPage } from '@/widgets/docs-page';
 
 import { PKCE_EXAMPLES } from '../config/pkceExamples';
