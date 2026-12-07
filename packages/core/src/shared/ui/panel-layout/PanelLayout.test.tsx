@@ -11,6 +11,7 @@ it.each([
   ['single', 'grid-cols-1'],
   ['docs-toc', 'grid-cols-[minmax(0,320fr)_minmax(0,1088fr)_minmax(0,240fr)]'],
   ['docs-example', 'grid-cols-[minmax(0,320fr)_minmax(0,768fr)_minmax(0,560fr)]'],
+  ['docs-single', 'grid-cols-[minmax(0,320fr)_minmax(0,1328fr)]'],
 ] as const)('%s 구성은 Figma 칸 폭의 비율로 나뉜다', (layout, columns) => {
   const { container } = render(<PanelLayout layout={layout}>칸</PanelLayout>);
 

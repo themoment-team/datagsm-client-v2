@@ -31,6 +31,25 @@ it('본문 칸은 404 안내와 주 버튼, 이전 페이지 버튼을 그린다
   );
 });
 
+it('본문 칸은 제목과 안내 문구를 바꾸고 이전 페이지 버튼을 뺄 수 있다', () => {
+  render(
+    <NotFoundPane
+      title="문서를 찾을 수 없습니다"
+      description="주소가 바뀌었거나 삭제된 문서입니다."
+      homeLabel="문서 개요로 이동"
+      homeHref="/"
+      showBack={false}
+    />,
+  );
+
+  expect(
+    screen.getByRole('heading', { level: 1, name: '문서를 찾을 수 없습니다' }),
+  ).toBeInTheDocument();
+  expect(screen.getByText('주소가 바뀌었거나 삭제된 문서입니다.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: '문서 개요로 이동' })).toHaveAttribute('href', '/');
+  expect(screen.queryByRole('link', { name: '이전 페이지' })).not.toBeInTheDocument();
+});
+
 it('이전 페이지는 앱 안에서 돌아갈 기록이 없으면 주 버튼과 같은 곳으로 이동한다', () => {
   const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
   // 첫 기록으로 뒤로 돌아온 경우처럼 history.length는 1보다 커도 canGoBack은 false다.

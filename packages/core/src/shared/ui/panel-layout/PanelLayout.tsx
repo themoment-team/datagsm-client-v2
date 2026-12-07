@@ -24,6 +24,8 @@ const panelLayoutVariants = cva('grid h-dvh min-w-[1264px] grid-rows-1', {
       'docs-toc': 'grid-cols-[minmax(0,320fr)_minmax(0,1088fr)_minmax(0,240fr)]',
       // 문서 목록 · 본문 · 예시 코드
       'docs-example': 'grid-cols-[minmax(0,320fr)_minmax(0,768fr)_minmax(0,560fr)]',
+      // 문서 목록 · 한 칸 (없는 문서 404, Figma 1761:46945)
+      'docs-single': 'grid-cols-[minmax(0,320fr)_minmax(0,1328fr)]',
     },
   },
 });
