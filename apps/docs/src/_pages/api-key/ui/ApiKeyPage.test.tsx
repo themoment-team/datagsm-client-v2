@@ -20,7 +20,7 @@ it('API 키 발급 제목과 본문, 시작하기 아래 이동 경로를 그린
   ).toEqual(['문서', '시작하기', 'API 키 발급']);
 });
 
-it('관련 문서 칸에 Figma 순서대로 문서 링크를 그린다', () => {
+it('관련 문서 칸에 API 키를 쓰는 OpenAPI 문서 링크를 그린다', () => {
   render(<ApiKeyPage />);
 
   const aside = screen.getByRole('region', { name: '관련 문서' });
@@ -29,8 +29,8 @@ it('관련 문서 칸에 Figma 순서대로 문서 링크를 그린다', () => {
       .getAllByRole('link')
       .map((link) => [link.textContent, link.getAttribute('href')]),
   ).toEqual([
-    ['권한 범위', '/oauth/scopes'],
-    ['API 키 만료와 연장', '/api'],
+    ['OpenAPI 개요', '/api'],
     ['HTTP API 개요', '/api/http'],
+    ['OpenAPI SDK', '/api/sdk'],
   ]);
 });
