@@ -20,6 +20,8 @@ export type LoginFailure =
 
 export type LoginResult = { ok: true; redirectUrl: string } | { ok: false; reason: LoginFailure };
 
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+
 const FAILURE_BY_STATUS: Partial<Record<number, LoginFailure>> = {
   401: 'invalid-credentials',
   403: 'pending-approval',
@@ -67,7 +69,8 @@ export const submitLogin = async (
     return { ok: false, reason: 'unavailable' };
   }
 
-  if (response.status === 302) {
+  // 인가 서버는 302를 쓰지만, 설정이 바뀌어 다른 리다이렉트 상태로 줘도 이동 주소를 읽는다.
+  if (REDIRECT_STATUSES.has(response.status)) {
     const redirectUrl = toSafeHttpUrl(
       response.headers.get('Location'),
       env.OAUTH_AUTHORIZATION_BASE_URL,

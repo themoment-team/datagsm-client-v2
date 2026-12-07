@@ -121,3 +121,12 @@ it('정보 변경 값을 실은 요청의 입력 검증 400은 그 값의 문제
     ),
   ).resolves.toEqual({ ok: false, reason: 'invalid-data-edit' });
 });
+
+it.each([303, 307])('%i 리다이렉트도 핸드오프 주소로 본다', async (status) => {
+  respond(status, { location: 'https://oauth.example.com/v1/oauth/authorize/session?ticket=t' });
+
+  await expect(login()).resolves.toEqual({
+    ok: true,
+    redirectUrl: 'https://oauth.example.com/v1/oauth/authorize/session?ticket=t',
+  });
+});

@@ -133,3 +133,16 @@ it('저장 중이면 버튼을 막고 문구를 바꾼다', () => {
 
   expect(screen.getByRole('button', { name: '저장하는 중…' })).toBeDisabled();
 });
+
+it('서버가 거절한 항목 문구는 그 칸을 고치면 숨기고, 같은 값으로 되돌리면 다시 보인다', () => {
+  renderPage({
+    defaultValues: { STUDENT_NUMBER: '2103' },
+    fieldErrors: { STUDENT_NUMBER: '이미 등록된 학번입니다' },
+  });
+
+  fireEvent.change(screen.getByRole('textbox', { name: '학번' }), { target: { value: '2104' } });
+  expect(screen.queryByText('이미 등록된 학번입니다')).not.toBeInTheDocument();
+
+  fireEvent.change(screen.getByRole('textbox', { name: '학번' }), { target: { value: '2103' } });
+  expect(screen.getByText('이미 등록된 학번입니다')).toBeInTheDocument();
+});

@@ -60,7 +60,7 @@ export const DataEditPage = ({
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, dirtyFields },
   } = useForm({
     resolver: zodResolver(createDataEditSchema(fields.map(({ name }) => name))),
     defaultValues,
@@ -80,7 +80,9 @@ export const DataEditPage = ({
       >
         <div className="flex flex-col gap-2">
           {fields.map(({ name, options = [] }) => {
-            const error = errors[name]?.message ?? fieldErrors?.[name];
+            // 서버가 거절한 값(예: 이미 있는 학번)의 문구는 그 칸을 고치면 숨긴다. 같은 값으로 되돌리면 다시 보인다.
+            const error =
+              errors[name]?.message ?? (dirtyFields[name] ? undefined : fieldErrors?.[name]);
 
             if (name === 'AUTONOMOUS_CLUB' || name === 'MAJOR_CLUB') {
               const { label, placeholder } = SELECT_FIELDS[name];
