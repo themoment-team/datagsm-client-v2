@@ -1,0 +1,250 @@
+{/* v1 apps/docs/src/app/migration/page.mdx를 옮겼다. Figma 화면은 없다. 표 안 내용은 서버 코드(datagsm-server develop)로 확인했다. 표 칸의 scope·필드 이름은 배지가 아닌 평문이다. */}
+
+DataGSM 서버와 SDK의 명세가 크게 바뀌었습니다. 기존 연동이 갑자기 멈추지 않도록 서버는 이전 동작을 상당수 유지합니다.
+
+## 개요
+
+이 문서는 변경 내용을 세 가지로 나눕니다.
+
+- **계속 동작하는 항목**: 코드를 고치지 않아도 동작합니다. 새로 연동한다면 권장 방식을 쓰세요.
+- **대응이 필요한 항목**: 이전 동작이 유지되지 않습니다. 해당하는 연동은 고쳐야 합니다.
+- **SDK 변경**: 버전을 올릴 때 할 일입니다.
+
+표의 OAuth 권한 범위 이름은 접두어를 뺀 이름입니다. 실제 요청에는 `datagsm:account_read`처럼 `datagsm:`을 붙입니다.
+
+## 계속 동작하는 항목
+
+아래 항목은 호환성을 위해 유지합니다. 제거 일정은 정해지지 않았고, 제거가 정해지면 미리 공지합니다.
+
+### OAuth
+
+<DocsTable
+  columns={[
+    { label: '항목', width: 152 },
+    { label: '지금 동작' },
+    { label: '새 연동 권장 방식', width: 200 },
+  ]}
+  rows={[
+    [
+      'self_read',
+      '계정, student 또는 teacher, student 안의 동아리를 돌려줍니다',
+      'account_read student_read club_read로 전환',
+    ],
+    [
+      'scope 생략',
+      '클라이언트 권한 범위 중 club_read, project_read를 뺀 전부를 줍니다',
+      '필요한 권한 범위를 명시',
+    ],
+    [
+      'openid만 요청',
+      '클라이언트에 있는 account_read, student_read를 줍니다. 둘 다 없으면 self_read를 줍니다',
+      '필요한 권한 범위를 openid와 함께 명시',
+    ],
+    ['isStudent 응답 필드', 'objectType이 STUDENT인지로 계산한 값을 돌려줍니다', 'objectType 사용'],
+    ['PKCE plain', '받지만 Discovery에는 알리지 않습니다', 'S256 사용'],
+    ['JSON 토큰 요청', '그대로 동작합니다', 'JSON 또는 application/x-www-form-urlencoded'],
+    [
+      'JSON의 camelCase 필드',
+      'grantType, clientId 등을 별칭으로 받습니다. form 요청에는 적용되지 않습니다',
+      'snake_case 사용',
+    ],
+    ['JSON의 scope 배열', '배열과 공백 구분 문자열을 모두 받습니다', '공백 구분 문자열 사용'],
+    [
+      '본문의 client_secret',
+      '그대로 동작합니다. Authorization: Basic도 지원합니다',
+      '둘 중 하나만 사용',
+    ],
+    [
+      '기존 Refresh Token',
+      '처음 동의한 권한 범위 중 클라이언트에 아직 남은 범위를 유지합니다',
+      '권한 범위를 바꾸면 다시 로그인 안내',
+    ],
+  ]}
+/>
+
+client_secret 방식 자체는 없어지지 않습니다. 백엔드가 있는 기밀 클라이언트의 정식 인증 방식입니다. self_read를 쓰고 있다면 [권한 범위](/oauth/scopes) 문서의 전환 절차를 따르세요.
+
+## 대응이 필요한 항목
+
+### OAuth
+
+<DocsTable
+  columns={[{ label: '바뀐 동작' }, { label: '기존 연동 영향' }, { label: '할 일', width: 176 }]}
+  rows={[
+    [
+      '/userinfo에 account_read 또는 self_read가 필요',
+      'student_read만 가진 토큰은 403',
+      'account_read를 함께 요청',
+    ],
+    [
+      'club_read가 없으면 student 안의 동아리를 숨김 (self_read 제외)',
+      'majorClub, autonomousClub이 null',
+      'club_read를 명시해 요청',
+    ],
+    [
+      '기본으로 줄 권한 범위가 없으면 scope 생략 요청을 거부',
+      'invalid_scope 오류',
+      '클라이언트에 권한 범위를 등록하고 명시',
+    ],
+    [
+      '클라이언트에 없는 권한 범위 요청을 거부',
+      'invalid_scope 오류',
+      '콘솔에서 권한 범위를 먼저 등록',
+    ],
+    [
+      '요청 범위가 넓어지면 동의를 다시 받음',
+      'SSO 세션이 있어도 동의 화면이 뜸',
+      '사용자 안내 추가',
+    ],
+    [
+      '동의를 거부하면 콜백에 오류를 전달',
+      'code 없이 error=access_denied로 돌아옴',
+      '콜백에서 오류 처리',
+    ],
+    [
+      'Discovery에 end_session_endpoint가 없음',
+      '로그아웃 주소를 Discovery에서 읽을 수 없음',
+      'POST /v1/oauth/logout을 직접 호출',
+    ],
+    ['OAuth 요청 한도 적용', '클라이언트마다 1분에 300회를 넘으면 429', '재시도와 호출량 조절'],
+    ['@gsm.hs.kr 이메일만 로그인 가능', '다른 도메인 계정은 로그인 실패', '학교 계정 사용 안내'],
+    [
+      '비밀번호 변경·회원 탈퇴 때 SSO 세션과 Refresh Token 삭제',
+      '갱신 요청이 invalid_grant로 실패',
+      '다시 로그인 처리',
+    ],
+    [
+      '관리자의 정보 수정 요청이 남은 학생은 정보를 입력해야 함',
+      'SSO 세션이 있어도 로그인 화면이 뜨고, 갱신 요청은 invalid_grant로 실패',
+      '다시 로그인 처리, 사용자 안내',
+    ],
+  ]}
+/>
+
+동의 거부 오류는 [인증 흐름 시작](/oauth/http/authorize), 로그아웃은 [OIDC 가이드](/oauth/oidc)를 보세요.
+
+### OpenAPI
+
+<DocsTable
+  columns={[{ label: '바뀐 동작' }, { label: '기존 연동 영향' }, { label: '할 일', width: 176 }]}
+  rows={[
+    [
+      'scheduleId 형식이 7430310_20251215_3f9a1c2b7e4d8a06처럼 바뀜',
+      '저장해 둔 이전 ID가 조회 결과와 맞지 않음',
+      '학사일정을 다시 수집하고 ID 형식에 기대지 않기',
+    ],
+    [
+      '같은 날 학사일정을 모두 돌려줌',
+      '날짜당 한 건을 가정한 코드가 일부 일정을 놓침',
+      '날짜별 목록으로 처리',
+    ],
+    [
+      '프로젝트 PUT에서 repositories, techStacks를 빼면 비움',
+      '필드를 보내지 않으면 기존 값이 지워짐',
+      '수정할 때 두 필드를 늘 보내기',
+    ],
+    [
+      '시간표에 1~7교시를 모두 돌려줌',
+      '수업이 없는 교시도 subject가 공강으로 들어옴',
+      '교시 수로 공강을 판단하지 않기',
+    ],
+    [
+      '정보 수정 요청 대상 학생의 값을 입력 전까지 비움',
+      '재학생도 학번, 기숙사, 동아리가 null',
+      'null 처리',
+    ],
+  ]}
+/>
+
+프로젝트 PUT의 categories, iconKey, deploymentUrl은 빼면 기존 값을 유지합니다. iconKey와 deploymentUrl에 빈 문자열을 보내면 값이 지워지고, categories에 빈 목록을 보내면 모두 해제됩니다. 학생 값의 null 처리는 [학생 데이터](/api/http/student) 문서를 보세요.
+
+### 이벤트
+
+<DocsTable
+  columns={[{ label: '바뀐 동작' }, { label: '기존 연동 영향' }, { label: '할 일', width: 176 }]}
+  rows={[
+    [
+      'verification_status가 VERIFIED인 구독만 발송',
+      'PENDING, FAILED 상태에서는 이벤트를 받지 못함',
+      '구독 상태 확인',
+    ],
+  ]}
+/>
+
+구독 상태는 [이벤트 개요](/event)에서 확인하세요.
+
+## SDK 변경
+
+<DocsTable
+  columns={[
+    { label: 'SDK', width: 176 },
+    { label: '최신 버전', width: 72, mono: true },
+    { label: '패키지', mono: true },
+    { label: '주요 변경' },
+  ]}
+  rows={[
+    [
+      'OAuth React',
+      '2.0.0',
+      '@themoment-team/datagsm-oauth-react',
+      '기본 authMode가 PKCE로 바뀜, state 필수 처리',
+    ],
+    [
+      'OAuth Java / Kotlin',
+      '2.1.0',
+      'io.github.themoment-team:datagsm-oauth-sdk-java',
+      'Maven Central 이전, OIDC 지원',
+    ],
+    [
+      'OpenAPI Java / Kotlin',
+      '3.0.1',
+      'io.github.themoment-team:datagsm-openapi-sdk-java',
+      'Maven Central 이전, Java 17, 쓰기 API',
+    ],
+    [
+      'OpenAPI JavaScript / TypeScript',
+      '2.0.0',
+      '@themoment-team/datagsm-openapi',
+      '응답 타입 변경, 쓰기 API',
+    ],
+    ['OpenAPI Python', '2.0.0', 'datagsm-openapi-sdk', 'Optional 필드 전환, 쓰기 API'],
+  ]}
+/>
+
+버전별 수정 방법은 각 SDK 문서의 **마이그레이션** 절을 보세요. SDK 목록은 [OpenAPI SDK](/api/sdk)와 [OAuth SDK](/oauth/sdk)에 있습니다.
+
+### Deprecated API
+
+아래 API는 계속 동작하지만 새 코드에서는 대체 API를 쓰세요. 제거 일정은 정해지지 않았습니다. React, JavaScript, Python SDK에는 Deprecated API가 없고, 메이저 버전에서 바뀐 내용만 있습니다.
+
+<DocsTable
+  columns={[
+    { label: 'SDK', width: 96 },
+    { label: 'Deprecated', mono: true },
+    { label: '대체', mono: true },
+  ]}
+  rows={[
+    ['OAuth Java', 'DataGsmClient', 'DataGsmOAuthClient'],
+    ['OAuth Java', 'UserInfo.isStudent(), getIsStudent(), setIsStudent()', 'getObjectType()'],
+    ['OAuth Java', 'Student.isLeaveSchool()', 'getRole() == StudentRole.WITHDRAWN'],
+    [
+      'OAuth Java',
+      'OidcDiscoveryDocument.getEndSessionEndpoint()',
+      'DataGsmOAuthClient.getLogoutEndpoint()',
+    ],
+    ['OpenAPI Java', 'DataGsmClient', 'DataGsmOpenApiClient'],
+    ['OpenAPI Java', 'ClubRequest.status(), getStatus()', 'clubStatus()'],
+  ]}
+/>
+
+서버가 end_session_endpoint를 주지 않으므로 `getEndSessionEndpoint()`는 `null`을 돌려줍니다.
+
+## 비공식 SDK
+
+[.NET SDK](/api/sdk/dotnet)는 커뮤니티가 관리하는 패키지라 위 변경이 반영되지 않았을 수 있습니다.
+
+## 파트너 SDK
+
+[Go SDK](/api/sdk/go) v0.3.0은 OpenAPI 조회·쓰기와 [OAuth·OIDC](/oauth/sdk/go), [이벤트](/event/sdk/go)를 지원합니다. Go 1.25 이상이 필요하고 모듈 경로는 `github.com/tmp-it-play/datagsm-sdk-go`입니다.
+
+v0.3.0부터 JWT 시간 검증에 기본 5초의 허용 오차를 둡니다. 이전처럼 허용 오차 없이 검증하려면 `oauth.Config`의 `ClockSkew`에 음수를 넣으세요. 버전별 변경 내용은 [GitHub Releases](https://github.com/tmp-it-play/datagsm-sdk-go/releases)에서 확인하세요.
