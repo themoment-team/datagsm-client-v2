@@ -1,0 +1,32 @@
+{/* Figma "Doc/학생 데이터 OpenAPI"(1089:127053) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. */}
+
+학생 데이터를 HTTP 요청으로 가져옵니다. 회원가입하고 개인정보 처리방침에 동의한 학생의 데이터만 제공합니다.
+
+## 인증
+
+모든 요청의 헤더에 API 키를 넣으세요. 만료되었거나 잘못된 키는 401을 받습니다.
+
+<CodeBadges items={['X-API-KEY']} />
+
+## 엔드포인트
+
+<CodeBadges items={['GET /v1/students', 'student:read']} />
+
+## 요청 파라미터
+
+<DocsTable
+  columns={[
+    { label: '파라미터', width: 112, mono: true },
+    { label: '타입', width: 72 },
+    { label: '필수 여부', width: 72 },
+    { label: '설명' },
+    { label: '예시', width: 120, mono: true },
+  ]}
+  rows={[
+    ['studentId', 'Long', '선택', '학생 ID', '1'],
+    ['name', 'String', '선택', '이름', '홍길동'],
+    ['grade', 'Integer', '선택', '학년 (1~3)', '1'],
+    ['classNum', 'Integer', '선택', '반 (1~4)', '1'],
+    ['page', 'Integer', '선택', '페이지 번호 (기본값 0)', '0'],
+  ]}
+/>
