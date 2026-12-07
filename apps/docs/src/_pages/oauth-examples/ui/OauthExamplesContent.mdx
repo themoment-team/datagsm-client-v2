@@ -1,0 +1,47 @@
+{/* Figma "Doc/OAuth 구현 예제"(1089:129741) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. */}
+
+여러 프레임워크와 아키텍처 패턴으로 만든 OAuth 구현 예제입니다. 프로젝트에 맞는 예제를 골라 시작하세요.
+
+## 사용 가능한 예제
+
+<DocsTable
+  columns={[
+    { label: '예제', width: 220 },
+    { label: '프론트엔드', width: 136 },
+    { label: '백엔드', width: 160 },
+    { label: '인증 방식', width: 160 },
+    { label: '권장 사용 사례' },
+  ]}
+  rows={[
+    [
+      'React + Spring Boot (BFF)',
+      'React',
+      'Spring Boot (Kotlin)',
+      'PKCE',
+      '보안이 가장 중요한 프로덕션 환경',
+    ],
+    ['Next.js + Spring Boot', 'Next.js', 'Spring Boot (Java)', 'PKCE', '엔터프라이즈 애플리케이션'],
+    [
+      'React + Spring Boot (Kotlin)',
+      'React',
+      'Spring Boot (Kotlin)',
+      'client_secret (레거시)',
+      'SPA 기반 애플리케이션',
+    ],
+    [
+      'Vanilla JS + NestJS',
+      'Vanilla JavaScript',
+      'NestJS (TypeScript)',
+      'client_secret (레거시)',
+      '프레임워크 없는 프로젝트',
+    ],
+  ]}
+/>
+
+## 공통 개념
+
+모든 예제는 인가 요청, 콜백에서 코드 교환, 토큰 보관과 갱신을 같은 순서로 다룹니다.
+
+## 보안 권장사항
+
+Client Secret과 토큰은 서버에 두고, 브라우저에는 HttpOnly 쿠키로만 넘기세요.
