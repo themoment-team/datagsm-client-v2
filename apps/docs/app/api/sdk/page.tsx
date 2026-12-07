@@ -1,1 +1,1 @@
-export { ApiSdkPage as default } from '@/_pages/api-sdk';
+export { ApiSdkPage as default } from '@/_pages/openapi/sdk';

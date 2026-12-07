@@ -1,1 +1,1 @@
-export { EventPayloadsPage as default } from '@/_pages/event-payloads';
+export { EventPayloadsPage as default } from '@/_pages/event/payloads';

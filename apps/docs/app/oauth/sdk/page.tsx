@@ -1,1 +1,1 @@
-export { OauthSdkPage as default } from '@/_pages/oauth-sdk';
+export { OauthSdkPage as default } from '@/_pages/oauth/sdk';

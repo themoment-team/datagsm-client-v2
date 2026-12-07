@@ -1,1 +1,1 @@
-export { EventSignaturePage as default } from '@/_pages/event-signature';
+export { EventSignaturePage as default } from '@/_pages/event/signature';

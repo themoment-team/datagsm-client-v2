@@ -1,1 +1,1 @@
-export { ApiHttpPage as default } from '@/_pages/api-http';
+export { ApiHttpPage as default } from '@/_pages/openapi/http';

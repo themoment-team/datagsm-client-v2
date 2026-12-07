@@ -1,1 +1,1 @@
-export { OauthExamplesPage as default } from '@/_pages/oauth-examples';
+export { OauthExamplesPage as default } from '@/_pages/oauth/examples';

@@ -1,1 +1,1 @@
-export { ApiHttpNeisTimetablesPage as default } from '@/_pages/api-http-neis-timetables';
+export { ApiHttpNeisTimetablesPage as default } from '@/_pages/openapi/timetables';

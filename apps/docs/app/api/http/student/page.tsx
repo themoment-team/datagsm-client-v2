@@ -1,1 +1,1 @@
-export { ApiHttpStudentPage as default } from '@/_pages/api-http-student';
+export { ApiHttpStudentPage as default } from '@/_pages/openapi/student';
