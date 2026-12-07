@@ -1,0 +1,135 @@
+{/* v1 문서 apps/docs/src/app/oauth/page.mdx 본문을 옮겼다. Figma에 화면이 없다. 유효기간·요청 한도·권한 범위 규칙은 서버 코드(datagsm-oauth-authorization)로 확인했다. */}
+{/* 흐름 그림(mermaid)과 state 예제 코드는 옮기지 않았다. 흐름은 번호 목록으로, state 처리는 문장으로 적었다. */}
+
+DataGSM OAuth는 OAuth 2.0 Authorization Code 흐름과 OpenID Connect를 지원하는 인증 시스템입니다. 사용자는 DataGSM 계정으로 다른 서비스에 로그인하고, 서비스는 사용자가 동의한 범위 안에서 사용자 데이터를 읽습니다. 비밀번호를 서비스와 나누지 않아도 됩니다.
+
+## 주요 특징
+
+<DocsTable
+  columns={[{ label: '특징', width: 120 }, { label: '설명' }]}
+  rows={[
+    [
+      'JWT 토큰',
+      'Access Token, Refresh Token, ID Token은 RS256으로 서명한 JWT입니다. 공개 키로 서명을 검증할 수 있습니다',
+    ],
+    ['PKCE', '인가 코드 탈취를 막는 PKCE(RFC 7636)를 지원합니다. 신규 연동은 S256을 씁니다'],
+    ['토큰 유효기간', 'Access Token 1시간, Refresh Token 30일, 인가 코드 5분입니다'],
+    [
+      'SSO',
+      '한 번 로그인하면 8시간 동안 SSO 세션이 유지됩니다. 동의한 범위는 로그인 화면 없이 인가됩니다',
+    ],
+    ['OpenID Connect', 'Discovery 문서와 id_token을 제공해 표준 라이브러리로 연동할 수 있습니다'],
+    [
+      '요청 한도',
+      'OAuth 클라이언트마다 분당 300회, 로그인 실패는 계정마다 10분에 10회입니다. 넘으면 429로 응답합니다',
+    ],
+    [
+      '서드파티 권한 범위',
+      '애플리케이션이 직접 정의한 권한 범위를 DataGSM OAuth로 요청할 수 있습니다',
+    ],
+  ]}
+/>
+
+## 시스템 요구사항
+
+<DocsTable
+  columns={[{ label: '항목', width: 120 }, { label: '요구사항' }]}
+  rows={[
+    ['프로토콜', 'HTTPS가 필요합니다. 개발 환경의 localhost만 예외입니다'],
+    ['리다이렉트 URI', '클라이언트에 미리 등록한 주소와 정확히 같아야 합니다'],
+    [
+      '클라이언트 등록',
+      'DataGSM 콘솔의 OAuth 클라이언트 메뉴에서 Client ID와 Client Secret을 발급받습니다',
+    ],
+  ]}
+/>
+
+## 기본 개념
+
+<DocsTable
+  columns={[{ label: '이름', width: 136 }, { label: '설명' }]}
+  rows={[
+    [
+      '인가 코드',
+      '로그인과 동의가 끝나면 발급되는 일회용 코드입니다. 5분 안에 토큰으로 교환합니다',
+    ],
+    [
+      'Access Token',
+      '사용자 데이터에 접근할 때 Authorization: Bearer 헤더에 넣는 JWT입니다. 1시간 동안 유효합니다',
+    ],
+    [
+      'Refresh Token',
+      'Access Token이 만료되면 새 토큰을 받는 데 씁니다. 30일 동안 유효하고, 갱신할 때마다 새 값으로 바뀝니다',
+    ],
+    ['Client ID', '애플리케이션을 가리키는 공개 식별자입니다. 프런트엔드에 두어도 됩니다'],
+    ['Client Secret', '백엔드가 있는 기밀 클라이언트를 인증하는 비밀 키입니다. 백엔드에만 둡니다'],
+  ]}
+/>
+
+이미 쓴 Refresh Token으로 다시 갱신하면 `invalid_grant`로 거부되고, 그 사용자와 클라이언트의 Refresh Token이 함께 폐기됩니다. 갱신 응답으로 받은 새 Refresh Token을 저장하세요.
+
+## 기본 권한 범위
+
+권한 범위는 `{applicationId}:{scopeName}` 형식이고, DataGSM 기본 권한 범위의 Application ID는 `datagsm`입니다. 프로토콜 지시자인 `openid`만 접두어가 없습니다.
+
+<DocsTable
+  columns={[{ label: '권한 범위', width: 184, mono: true }, { label: '의미' }]}
+  rows={[
+    ['datagsm:account_read', '사용자 데이터 조회(/userinfo) 호출 권한과 계정 기본 정보'],
+    ['datagsm:student_read', '학생, 선생님 상세 데이터'],
+    ['datagsm:club_read', '소속 동아리. 명시해야 부여됩니다'],
+    ['datagsm:project_read', '참여 프로젝트. 명시해야 부여됩니다'],
+    ['openid', 'id_token 발급'],
+  ]}
+/>
+
+인가 요청에는 필요한 `scope`를 명시하세요. 값은 클라이언트에 등록한 권한 범위여야 하며, 등록하지 않은 값이 섞이면 `redirect_uri`로 `error=invalid_scope`가 전달됩니다.
+
+`datagsm:self_read`는 더 이상 권장하지 않습니다(제거 일정은 미정). 전환 방법은 [권한 범위](/oauth/scopes)를, 직접 정의한 권한 범위는 [서드파티 권한 범위](/oauth/thirdparty-scope)를 참고하세요.
+
+## 인증 흐름
+
+1. 사용자가 로그인 버튼을 누릅니다.
+2. 클라이언트가 PKCE `code_verifier`를 만들어 보관합니다.
+3. `code_verifier`를 SHA-256으로 해시해 `code_challenge`를 만듭니다.
+4. `client_id`, `redirect_uri`, `scope`, `state`, `code_challenge`를 담아 `GET /v1/oauth/authorize`로 보냅니다.
+5. SSO 세션과 동의 기록에 따라 로그인 화면, 동의 화면, 바로 코드 발급 중 하나로 진행합니다.
+6. 인가가 끝나면 인가 코드와 `state`를 담아 `redirect_uri`로 돌아옵니다. 사용자가 거부하면 `error=access_denied`가 전달됩니다.
+7. 클라이언트의 백엔드가 `code`와 `code_verifier`로 `POST /v1/oauth/token`을 호출합니다.
+8. 인가 서버가 `code_verifier`의 해시를 저장한 `code_challenge`와 비교합니다.
+9. 검증에 성공하면 Access Token과 Refresh Token을 발급합니다.
+10. Access Token으로 사용자 데이터를 조회하고 로그인을 마칩니다.
+
+사용자 없이 서버끼리 호출할 토큰이 필요하면 [Client Credentials](/oauth/http/client-credentials)를 쓰세요.
+
+## 보안 가이드라인
+
+- **HTTPS**: 모든 OAuth 통신은 HTTPS로 합니다. 개발 환경의 localhost만 예외입니다.
+- **PKCE**: 요청마다 새 `code_verifier`를 만들고 `code_challenge_method`는 `S256`을 씁니다. `plain`은 기존 연동을 위해 받기만 하며 제거 일정은 미정입니다. 자세한 내용은 [PKCE 가이드](/oauth/pkce)를 참고하세요.
+- **state**: CSRF를 막으려고 요청마다 임의의 `state`를 만들어 저장하고, 콜백으로 돌아온 값과 같은지 확인한 뒤 지웁니다. 다르면 로그인을 멈춥니다.
+- **토큰 저장**: Refresh Token은 서버 세션이나 httpOnly 쿠키에 둡니다. localStorage는 XSS에 취약하므로 피합니다.
+- **토큰 교환 위치**: 토큰 교환은 앱의 백엔드에서 합니다.
+
+## 기밀 클라이언트
+
+`client_secret`은 백엔드가 있는 기밀 클라이언트의 정식 인증 방식입니다. 요청 본문의 `client_secret`이나 HTTP Basic 헤더(`client_secret_basic`) 중 하나로 보내며, 둘을 함께 보내면 `invalid_request`입니다. PKCE와 함께 쓸 수 있고, PKCE 없이 발급된 코드를 교환할 때는 꼭 필요합니다.
+
+`client_secret`은 프런트엔드 코드나 공개 저장소에 넣지 마세요. 백엔드 환경 변수나 보안 저장소에 두고 주기적으로 바꾸세요.
+
+## API 엔드포인트
+
+<DocsTable
+  columns={[
+    { label: '이름', width: 136 },
+    { label: '주소', mono: true },
+  ]}
+  rows={[
+    ['인가 서버', 'https://oauth.authorization.datagsm.kr'],
+    ['사용자 데이터 서버', 'https://oauth.resource.datagsm.kr'],
+    ['OIDC Discovery', 'https://oauth.authorization.datagsm.kr/.well-known/openid-configuration'],
+  ]}
+/>
+
+## 지원
+
+OAuth 관련 문의는 [DataGSM Front Issues](https://github.com/themoment-team/datagsm-front/issues)나 [DataGSM Server Issues](https://github.com/themoment-team/datagsm-server/issues)에 남기세요.

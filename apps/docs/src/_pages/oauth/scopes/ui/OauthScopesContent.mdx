@@ -1,0 +1,112 @@
+{/* v1 문서 apps/docs/src/app/oauth/scopes/page.mdx 본문을 옮겼다. Figma에 화면이 없다. */}
+{/* 권한 범위 이름·부여 규칙·응답 범위는 서버 코드로 확인했다(OAuthScope.kt, StartOauthAuthorizeFlowServiceImpl.kt, Oauth2TokenServiceImpl.kt, QueryUserInfoServiceImpl.kt). */}
+
+권한 범위(scope)는 Access Token으로 읽을 수 있는 데이터를 정합니다. 표기는 `{applicationId}:{scopeName}`이고, DataGSM 기본 권한 범위의 Application ID는 `datagsm`입니다. `openid`만 접두어가 없습니다.
+
+인가 요청에서는 필요한 권한 범위를 명시하세요. 클라이언트가 요청할 수 있는 값은 콘솔의 OAuth 클라이언트 설정에서 확인합니다. 직접 정의한 권한 범위는 [서드파티 권한 범위](/oauth/thirdparty-scope)를 참고하세요.
+
+## 권한 범위 목록
+
+<DocsTable
+  columns={[
+    { label: 'scope', width: 184, mono: true },
+    { label: '의미' },
+    { label: '비고', width: 160 },
+  ]}
+  rows={[
+    ['datagsm:account_read', '/userinfo 호출 권한, 계정 기본 정보', ''],
+    ['datagsm:student_read', 'student, teacher를 채웁니다', '혼자서는 /userinfo를 호출할 수 없음'],
+    ['datagsm:club_read', 'clubs를 채우고 student 안의 동아리를 보여 줍니다', '명시해야 부여됨'],
+    ['datagsm:project_read', 'projects를 채웁니다', '명시해야 부여됨'],
+    [
+      'datagsm:self_read',
+      '계정, student·teacher, student 안의 동아리. clubs와 projects는 빈 배열',
+      '권장하지 않음, 제거 일정 미정',
+    ],
+    ['openid', '프로토콜 지시자. id_token을 발급합니다', 'OIDC 가이드 참고'],
+  ]}
+/>
+
+`club_read`와 `project_read`는 `scope`를 생략하면 부여되지 않으므로 필요하면 꼭 적습니다. `openid`는 [OIDC 가이드](/oauth/oidc)를 참고하세요.
+
+## 범위별 /userinfo 응답
+
+`/userinfo`를 호출하려면 `account_read`나 `self_read`가 있어야 합니다. 둘 다 없으면(`student_read`만 있는 경우 포함) `403 Forbidden`입니다. 계정 정보(`sub`, `id`, `email`, `role` 등)는 호출할 수 있으면 늘 들어 있습니다.
+
+<DocsTable
+  columns={[
+    { label: '부여된 범위', width: 232, mono: true },
+    { label: 'student, teacher' },
+    { label: 'student 안 동아리' },
+    { label: 'clubs' },
+    { label: 'projects' },
+  ]}
+  rows={[
+    ['account_read', 'null', '-', '빈 배열', '빈 배열'],
+    ['account_read student_read', '제공', 'null', '빈 배열', '빈 배열'],
+    ['account_read student_read club_read', '제공', '제공', '제공', '빈 배열'],
+    ['account_read project_read', 'null', '-', '빈 배열', '제공'],
+    ['self_read', '제공', '제공', '빈 배열', '빈 배열'],
+  ]}
+/>
+
+전체 필드는 [사용자 데이터 조회](/oauth/http/userinfo)를 참고하세요.
+
+## scope 결정 규칙
+
+인가 요청(`GET /v1/oauth/authorize`)의 `scope`는 다음 규칙으로 정해집니다.
+
+<DocsTable
+  columns={[{ label: '요청', width: 160 }, { label: '부여되는 범위' }]}
+  rows={[
+    ['명시', '요청한 값 그대로. openid는 클라이언트 등록 검사에서 빠집니다'],
+    [
+      '생략 또는 빈 값',
+      '클라이언트에 등록한 범위 전체에서 club_read, project_read를 뺀 값. 남는 값이 없으면 invalid_scope',
+    ],
+    [
+      'openid만 요청',
+      'account_read, student_read 중 클라이언트에 등록한 값. 둘 다 없으면 self_read, 그것도 없으면 invalid_scope',
+    ],
+    ['등록하지 않은 값 포함', 'invalid_scope'],
+  ]}
+/>
+
+인가 요청의 `invalid_scope`는 JSON 응답이 아니라 `redirect_uri`로 `error=invalid_scope`와 `state`를 붙여 돌려보냅니다. 서드파티 권한 범위는 명시하지 않아도 등록되어 있으면 함께 부여됩니다.
+
+토큰 교환과 갱신(`POST /v1/oauth/token`)의 `scope`는 받은 범위를 좁히는 데만 씁니다. 받은 범위를 넘으면 `400 invalid_scope`입니다. 갱신에서 좁힌 범위는 그 Access Token에만 적용되고 Refresh Token은 원래 범위를 유지합니다. [Client Credentials](/oauth/http/client-credentials)는 클라이언트에 등록한 범위와 겹치는 값만 부여하고, 생략하면 등록한 범위 전체를 부여합니다.
+
+인가 뒤에 클라이언트 설정에서 권한 범위를 빼면, 그 범위는 토큰 교환과 갱신에서 빠집니다. 권한 범위가 모두 빠지면 `invalid_grant`로 거부되므로 사용자가 다시 로그인해야 합니다.
+
+## 동의
+
+이 클라이언트에 대해 요청 범위 전체에 동의한 기록이 있으면, SSO 세션이 있는 사용자에게 로그인 화면 없이 코드가 발급됩니다. 새 권한 범위가 하나라도 섞이면 동의 화면이 다시 나옵니다. 동의 화면에는 권한 범위마다 등록된 설명과 애플리케이션 이름이 보이고, `openid`는 보이지 않습니다.
+
+사용자가 거부하면 `code` 없이 `error=access_denied`가 붙어 콜백으로 돌아오므로 이 경우를 꼭 처리합니다. 비밀번호로 로그인해도 요청 범위에 대한 동의가 함께 기록됩니다.
+
+## self_read 전환
+
+<DocsTable
+  columns={[{ label: '항목', width: 120 }, { label: '내용' }]}
+  rows={[
+    ['변경 전', 'datagsm:self_read 하나로 계정, 학생 또는 선생님, 학생 안의 동아리를 조회'],
+    ['변경 후', 'datagsm:account_read datagsm:student_read datagsm:club_read로 나누어 요청'],
+    ['기존 연동', 'self_read는 계속 동작합니다. 제거 일정은 미정입니다'],
+  ]}
+/>
+
+`account_read`와 `student_read`만 요청하면 student 안의 동아리가 `null`이 되므로 `club_read`까지 넣어야 같은 응답을 받습니다. 이때 `clubs` 목록도 함께 채워집니다.
+
+1. 콘솔에서 클라이언트 권한 범위에 새 값을 등록합니다. 등록하지 않으면 `invalid_scope`로 거부됩니다.
+2. 인가 요청의 `scope`를 바꿉니다.
+3. 요청 범위가 넓어지므로 SSO 세션 사용자에게 동의 화면이 한 번 나온다는 점을 안내합니다.
+4. 기존 Refresh Token은 이전 범위를 유지합니다. 새 범위를 받으려면 사용자가 다시 로그인해야 합니다.
+5. 콜백에서 `access_denied`를 처리합니다.
+
+다른 호환 항목은 [변경 사항 및 마이그레이션](/migration)을 참고하세요.
+
+## 다음 단계
+
+- [인증 흐름 시작](/oauth/http/authorize): `scope` 파라미터와 오류
+- [사용자 데이터 조회](/oauth/http/userinfo): 응답 필드 전체
+- [OIDC 가이드](/oauth/oidc): `openid`와 `id_token`
