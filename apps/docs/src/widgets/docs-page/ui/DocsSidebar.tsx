@@ -35,9 +35,9 @@ interface DocsNavGroupItemProps extends Omit<DocsNavListProps, 'items' | 'id'> {
 }
 
 // 줄 높이는 Figma 32다. 이름이 길어 두 줄이 되면 줄이 늘어난다(Figma 글자가 word-break라 접히는 것을 따른다).
-// hover 모양은 Figma에 없어 AppSidebar 메뉴처럼 wf/hover를 깐다. 지금 페이지 줄은 wf/row-selected 면이다.
+// hover 줄은 wf/row-hover 면이다(Figma "케이스 / 공통 · 문서 목록 호버" 1089:135587). 지금 페이지 줄은 wf/row-selected 면이다.
 const rowClassName =
-  'flex min-h-8 w-full items-center gap-2 rounded px-3 py-0.5 text-left not-has-aria-[current=page]:not-aria-[current=page]:hover:bg-hover has-aria-[current=page]:bg-row-selected aria-[current=page]:bg-row-selected';
+  'flex min-h-8 w-full items-center gap-2 rounded px-3 py-0.5 text-left not-has-aria-[current=page]:not-aria-[current=page]:hover:bg-row-hover has-aria-[current=page]:bg-row-selected aria-[current=page]:bg-row-selected';
 
 // 글자 모양은 깊이로 정해진다(Figma "문서 / NEIS 데이터 OpenAPI" 1101:113702).
 // 맨 위 묶음(시작하기·OpenAPI…): label-14 text-muted. 그 아래 줄(개요·HTTP…): body-16-regular text.
