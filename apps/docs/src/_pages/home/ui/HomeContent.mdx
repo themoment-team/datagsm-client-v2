@@ -1,4 +1,5 @@
 {/* Figma "Doc/개요"(926:20121) 본문이다. 글자 모양과 간격은 mdx-components.tsx와 DocsPage가 정한다. */}
+{/* '제공되는 기능'의 OIDC 문단과 '기존 연동을 운영 중이라면', '이슈와 Pull Request'는 Figma에 없고 v1 page.mdx에서 옮겼다. */}
 
 DataGSM은 광주소프트웨어마이스터고등학교의 서비스 개발을 쉽게 만듭니다. 학교 데이터를 기술에 구애받지 않고 원하는 환경에서 쓸 수 있습니다.
 
@@ -10,6 +11,8 @@ DataGSM은 광주소프트웨어마이스터고등학교의 서비스 개발을 
 
 학생·동아리·프로젝트 데이터 OpenAPI, 급식·학사일정·시간표(NEIS) 데이터 OpenAPI, 통합 로그인(OAuth), 데이터 변경 이벤트를 제공합니다.
 
+OAuth는 [OIDC](/oauth/oidc) 로그인(id_token 발급, Discovery, JWKS)도 지원합니다. [이벤트](/event)는 학생, 동아리, 프로젝트 데이터가 바뀌면 등록한 URL로 알려 줍니다.
+
 ## 피드백 및 기여
 
 DataGSM은 오픈소스 프로젝트입니다. 쓰는 방법이나 시스템에 대한 질문은 각 프로젝트 저장소의 Discussions에 남기세요.
@@ -17,3 +20,13 @@ DataGSM은 오픈소스 프로젝트입니다. 쓰는 방법이나 시스템에 
 ## 빠른 시작
 
 OpenAPI를 쓰려면 API 키 발급 문서부터 보세요. 로그인을 붙이려면 OAuth 문서부터 보세요.
+
+## 기존 연동을 운영 중이라면
+
+이미 DataGSM을 연동해 쓰고 있다면 [변경 사항 및 마이그레이션](/migration)에서 계속 동작하는 항목과 대응이 필요한 항목을 확인하세요. OAuth self_read를 쓰고 있다면 [권한 범위](/oauth/scopes) 문서의 전환 절차를 따르세요.
+
+## 이슈와 Pull Request
+
+시스템 문제나 새 기능 제안은 해당 저장소의 Issues에 남기세요. 고칠 점을 직접 제안하려면 Pull Request를 만드세요. 기여하기 전에 각 저장소 루트의 CONTRIBUTING.md와 행동 강령을 읽고, 이슈 트래커에 작업 내용을 남기세요.
+
+모든 프로젝트는 저장소, 이슈 트래커, 릴리스 주기를 따로 둡니다. 코드는 [themoment-team 저장소 목록](https://github.com/orgs/themoment-team/repositories)에서 볼 수 있습니다.
