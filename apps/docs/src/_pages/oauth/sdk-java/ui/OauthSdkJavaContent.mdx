@@ -1,0 +1,343 @@
+{/* v1 문서 apps/docs/src/app/oauth/sdk/java/page.mdx를 옮겼다. SDK 소스는 확인하지 못했고, SDK가 부르는 엔드포인트와 응답 필드는 서버 코드(datagsm-oauth-authorization, datagsm-oauth-userinfo)로 확인했다. 코드는 예시 칸(config/oauthSdkJavaExamples.ts)에 있다. */}
+
+DataGSM OAuth SDK Java는 Java와 Kotlin 앱에서 DataGSM OAuth를 붙이는 공식 SDK입니다. Authorization Code 교환, PKCE, 토큰 갱신, Client Credentials, OpenID Connect, 사용자 데이터 조회를 메서드 하나씩으로 제공합니다.
+
+## 주요 특징
+
+<DocsTable
+  columns={[{ label: '특징', width: 160 }, { label: '설명' }]}
+  rows={[
+    ['타입 안전성', '응답을 클래스로 받아 컴파일할 때 오류를 찾습니다.'],
+    ['Kotlin 호환', 'Java와 Kotlin 프로젝트 모두에서 그대로 씁니다.'],
+    ['빌더 패턴', '클라이언트 설정을 빌더로 정합니다.'],
+    ['자동 리소스 관리', 'AutoCloseable이라 try-with-resources나 use로 정리합니다.'],
+    [
+      'PKCE',
+      'RFC 7636 PKCE를 지원합니다. 공개 클라이언트는 반드시, 기밀 클라이언트도 쓰기를 권장합니다.',
+    ],
+    ['OpenID Connect', 'id_token, nonce, Discovery, JWKS 조회를 지원합니다.'],
+    ['Grant 타입', 'Authorization Code, Refresh Token, Client Credentials를 지원합니다.'],
+    ['예외 처리', 'HTTP 상태 코드마다 예외 타입이 따로 있습니다.'],
+    ['HTTP 클라이언트', 'OkHttp로 통신합니다.'],
+  ]}
+/>
+
+## 시스템 요구사항
+
+<DocsTable
+  columns={[
+    { label: '항목', width: 96 },
+    { label: '최소 버전', width: 120 },
+    { label: '권장 버전' },
+  ]}
+  rows={[
+    ['Java', 'JDK 13', 'JDK 25 이상'],
+    ['Kotlin', '1.3.72', '2.3.0 이상'],
+    ['Gradle', '6.0', '9.1.0 이상'],
+    ['Maven', '3.6.3', '3.9.9 이상'],
+  ]}
+/>
+
+## 설치
+
+Maven Central에 배포하므로 JitPack이나 인증 토큰이 필요 없습니다. 의존성 좌표는 `io.github.themoment-team:datagsm-oauth-sdk-java:2.1.0`입니다.
+
+## 클라이언트 만들기
+
+`client_secret`을 보관하는 백엔드는 `builder(clientId, clientSecret)`을, 시크릿을 보관할 수 없는 모바일·데스크톱 앱은 `builder(clientId)`를 씁니다. 주소를 바꾸려면 `authorizationBaseUrl`(기본 `https://oauth.authorization.datagsm.kr`)과 `userInfoBaseUrl`(기본 `https://oauth.resource.datagsm.kr`)을 지정합니다.
+
+`client_secret`을 `null`이나 빈 문자열로 넘기면 `IllegalArgumentException`이 납니다. 공개 클라이언트에서 `code_verifier` 없이 코드를 교환하거나 `getClientCredentialsToken`을 부르면 `IllegalStateException`이 납니다.
+
+## 로그인 URL 만들기
+
+`createAuthorizationUrl(redirectUri)`가 돌려주는 빌더에 `state`, `scopes`, `nonce`, `enablePkce()`를 더하고 `build()`로 주소를 만듭니다. PKCE를 켰다면 `getCodeVerifier()` 값을 사용자 세션에 저장해 두었다가 교환할 때 넘깁니다. PKCE로 발급된 code는 `code_verifier`로 교환하며 `client_secret`이 없어도 됩니다.
+
+`enablePkce(codeVerifier, method)`로 값을 직접 정할 수도 있습니다. `method`는 `S256`을 쓰세요. `plain`은 호환용으로만 받으며 Discovery에 나오지 않습니다.
+
+권한 범위 표기는 `appId:name`이고 DataGSM 자사 앱의 Application ID는 `datagsm`입니다. 값은 클라이언트에 등록되어 있어야 하며, 등록되지 않은 값을 요청하면 `invalid_scope`가 됩니다. `scope`를 생략하면 서버는 등록된 범위에서 `club_read`, `project_read`를 뺀 값을 부여하고, 남는 값이 없으면 `invalid_scope`입니다. 자세한 내용은 [권한 범위](/oauth/scopes) 문서를 보세요.
+
+사용자가 동의를 거부하면 `redirect_uri?error=access_denied&error_description=...&state=...`로 돌아옵니다. 콜백에서는 `state`를 저장한 값과 비교하고 `code`가 없는 경우를 먼저 처리하세요.
+
+## 토큰 교환과 갱신
+
+`exchangeCodeForToken(code, redirectUri)` 또는 PKCE라면 `exchangeCodeForToken(code, redirectUri, codeVerifier)`로 교환합니다. `redirectUri`는 인가 요청과 같은 값이어야 합니다.
+
+`refreshToken(refreshToken)`으로 갱신합니다. 갱신할 때마다 새 Refresh Token이 발급되므로 응답 값으로 바꿔 저장하세요. 이전 토큰을 다시 쓰면 `invalid_grant`가 되고 저장된 토큰도 지워져 다시 로그인해야 합니다. 갱신 응답에는 `id_token`이 없습니다.
+
+`refreshToken(refreshToken, scope)`로 이번 Access Token의 범위를 좁힐 수 있습니다. 좁혀도 Refresh Token에 저장된 범위는 그대로이고, 원래 범위를 넘으면 `invalid_scope`입니다.
+
+## 사용자 데이터 조회
+
+`getUserInfo(accessToken)`은 `/userinfo`를 부릅니다. `account_read` 또는 `self_read`가 있어야 하고 `student_read`만 있으면 403입니다. 학생·선생님 정보는 `objectType`으로 나눠 읽습니다.
+
+- `student`, `teacher`는 `student_read`가 없으면 `null`입니다.
+- `clubs`, `projects`는 `club_read`, `project_read`가 없으면 빈 목록이며 `null`을 돌려주지 않습니다.
+- 서버가 SDK에 없는 enum 값을 보내면 그 필드는 예외 없이 `null`이 됩니다.
+
+## Client Credentials
+
+`getClientCredentialsToken()` 또는 `getClientCredentialsToken(scope)`로 사용자 없이 서버 간 호출용 토큰을 받습니다. `client_secret`이 있어야 합니다. `scope`를 생략하면 등록된 범위 전체를 부여하고, 등록되지 않은 값은 오류 없이 뺍니다. 응답에 `refresh_token`과 `id_token`은 없습니다. 자세한 규칙은 [Client Credentials](/oauth/http/client-credentials) 문서에 있습니다.
+
+## OpenID Connect
+
+`openid`를 요청하면 코드 교환 응답에 `id_token`이 들어옵니다. SDK는 `id_token` 서명을 검증하지 않습니다. `getJwkSet()`으로 받은 공개키와 JWT 라이브러리로 RS256 서명과 `iss`, `aud`, `exp`, `nonce`를 직접 검증하세요. `/userinfo`의 `sub`(`getSub()`)는 `id_token`의 `sub`와 같은 값입니다. 자세한 절차는 [OIDC 가이드](/oauth/oidc)를 보세요.
+
+<DocsTable
+  columns={[
+    { label: '메서드', width: 216, mono: true },
+    { label: '반환 타입', width: 176, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['getDiscoveryDocument()', 'OidcDiscoveryDocument', '/.well-known/openid-configuration 조회'],
+    ['getJwkSet()', 'JsonWebKeySet', '/v1/oauth/jwks 조회. findByKid(kid)로 키를 찾습니다.'],
+    ['getLogoutEndpoint()', 'String', '로그아웃 주소를 돌려줍니다. 요청은 보내지 않습니다.'],
+  ]}
+/>
+
+`getLogoutEndpoint()`는 `POST /v1/oauth/logout` 주소입니다. Discovery에는 이 주소가 없어 SDK가 인가 서버 주소에 고정 경로를 붙여 만듭니다. 이 엔드포인트는 브라우저의 SSO 세션 쿠키로 동작하므로 앱 서버에서 부르면 세션이 지워지지 않습니다. 이미 발급된 Access Token은 만료될 때까지 유효합니다.
+
+## API 레퍼런스
+
+<DocsTable
+  columns={[
+    { label: '메서드', width: 296, mono: true },
+    { label: '반환 타입', width: 144, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['createAuthorizationUrl(redirectUri)', 'AuthorizationUrlBuilder', '로그인 URL 빌더'],
+    ['exchangeCodeForToken(code, redirectUri)', 'TokenResponse', 'client_secret으로 코드 교환'],
+    ['exchangeCodeForToken(code, redirectUri, codeVerifier)', 'TokenResponse', 'PKCE 코드 교환'],
+    ['refreshToken(refreshToken)', 'TokenResponse', '토큰 갱신'],
+    [
+      'refreshToken(refreshToken, scope)',
+      'TokenResponse',
+      '범위를 좁혀 갱신. scope는 공백으로 나눈 String 또는 List<String>',
+    ],
+    [
+      'getClientCredentialsToken()',
+      'TokenResponse',
+      '등록된 범위 전체로 Client Credentials 토큰 발급',
+    ],
+    [
+      'getClientCredentialsToken(scope)',
+      'TokenResponse',
+      '범위를 정해 Client Credentials 토큰 발급',
+    ],
+    ['getUserInfo(accessToken)', 'UserInfo', '사용자 데이터 조회'],
+  ]}
+/>
+
+### AuthorizationUrlBuilder
+
+<DocsTable
+  columns={[{ label: '메서드', width: 216, mono: true }, { label: '설명' }]}
+  rows={[
+    ['state(String)', 'CSRF 방지용 state. 설정을 권장합니다.'],
+    ['scope(String)', '공백으로 나눈 권한 범위'],
+    ['scopes(List<String>)', '권한 범위 목록'],
+    ['nonce(String)', 'OIDC nonce. openid를 요청할 때 권장합니다.'],
+    ['enablePkce()', 'S256 PKCE를 자동으로 켭니다.'],
+    [
+      'enablePkce(String, String)',
+      'codeVerifier와 method를 직접 정합니다. 잘못된 값이면 IllegalArgumentException',
+    ],
+    ['build()', '로그인 URL을 만듭니다.'],
+    ['getCodeVerifier()', 'PKCE를 켰을 때 만든 code_verifier'],
+  ]}
+/>
+
+### TokenResponse
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 120, mono: true },
+    { label: '타입', width: 120, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['accessToken', 'String', 'Access Token'],
+    ['tokenType', 'String', '보통 Bearer'],
+    ['expiresIn', 'Long', 'Access Token 유효 기간(초)'],
+    ['refreshToken', 'String', 'Refresh Token. Client Credentials에서는 없습니다.'],
+    ['scope', 'String', '부여된 권한 범위(공백 구분)'],
+    ['scopes', 'List<String>', 'scope를 나눈 읽기 전용 목록'],
+    ['idToken', 'String', 'openid를 요청한 코드 교환에서만 값이 있습니다.'],
+  ]}
+/>
+
+### UserInfo
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 96, mono: true },
+    { label: '타입', width: 176, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['sub', 'String', 'OIDC 사용자 식별자. 이메일과 같은 값이며 id_token의 sub와 같습니다.'],
+    ['id', 'Long', '사용자 고유 ID'],
+    ['email', 'String', '이메일'],
+    ['role', 'AccountRole', 'ROOT, ADMIN, USER'],
+    [
+      'status',
+      'AccountStatus',
+      'PENDING, ACTIVE. 선생님 계정은 관리자 승인 전까지 PENDING이고 로그인할 수 없습니다.',
+    ],
+    ['objectType', 'AccountObjectType?', 'STUDENT, TEACHER. 연결된 대상이 없으면 null'],
+    ['isStudent', 'Boolean', 'Deprecated. objectType == STUDENT를 쓰세요.'],
+    ['student', 'Student?', '학생 정보. student_read가 없거나 학생이 아니면 null'],
+    ['teacher', 'Teacher?', '선생님 정보. student_read가 없거나 선생님이 아니면 null'],
+    ['clubs', 'List<ClubSummary>', '소속 동아리. club_read가 없으면 빈 목록'],
+    ['projects', 'List<ProjectSummary>', '참여 프로젝트. project_read가 없으면 빈 목록'],
+  ]}
+/>
+
+### Student
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 136, mono: true },
+    { label: '타입', width: 120, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['id', 'Long', '학생 고유 ID'],
+    ['name', 'String', '이름'],
+    ['sex', 'Sex', 'MAN, WOMAN'],
+    ['email', 'String', '이메일'],
+    ['grade', 'Integer', '학년'],
+    ['classNum', 'Integer', '반'],
+    ['number', 'Integer', '번호'],
+    ['studentNumber', 'Integer', '학번'],
+    ['major', 'Major', 'SW_DEVELOPMENT, SMART_IOT, AI'],
+    ['specialty', 'String', '전공'],
+    [
+      'role',
+      'StudentRole',
+      'STUDENT_COUNCIL, DORMITORY_MANAGER, GENERAL_STUDENT, GRADUATE, WITHDRAWN',
+    ],
+    ['dormitoryFloor', 'Integer', '기숙사 층'],
+    ['dormitoryRoom', 'Integer', '기숙사 호실'],
+    ['majorClub', 'ClubSummary', '전공동아리. club_read와 self_read가 없으면 null'],
+    ['autonomousClub', 'ClubSummary', '창체동아리. club_read와 self_read가 없으면 null'],
+    ['githubId', 'String', 'GitHub 아이디'],
+    ['githubUrl', 'String', 'GitHub 프로필 URL'],
+  ]}
+/>
+
+졸업생과 자퇴생은 학번, 학년·반·번호, 기숙사 정보가 `null`일 수 있습니다. 자퇴 여부는 `role == WITHDRAWN`으로 확인합니다.
+
+### Teacher, ClubSummary, ProjectSummary
+
+<DocsTable
+  columns={[{ label: '모델', width: 120, mono: true }, { label: '필드' }]}
+  rows={[
+    ['Teacher', 'id, name, email, department(TeacherDepartment), description(없으면 null)'],
+    ['ClubSummary', 'id, name, type(MAJOR_CLUB, AUTONOMOUS_CLUB)'],
+    ['ProjectSummary', 'id, name, status(ACTIVE, ENDED), club(없으면 null)'],
+  ]}
+/>
+
+`TeacherDepartment`는 `MEISTER`(마이스터부), `DORMITORY`(사감선생님), `GRADE`(학년부), `ACADEMIC_AFFAIRS`(교무부), `PROFESSIONAL_EDUCATION`(전문교육부), `EMPLOYMENT_CAREER`(취업진로부), `ADMINISTRATION`(행정실)입니다.
+
+### OidcDiscoveryDocument, JsonWebKeySet
+
+`OidcDiscoveryDocument`는 `getIssuer()`, `getAuthorizationEndpoint()`, `getTokenEndpoint()`, `getJwksUri()`, `getUserinfoEndpoint()`와 지원 목록(`getScopesSupported()` 등)을 돌려줍니다. 목록 필드는 `null` 대신 빈 목록입니다. `getEndSessionEndpoint()`는 Deprecated이며 서버가 값을 주지 않아 `null`입니다.
+
+`JsonWebKeySet`은 `getKeys()`와 `findByKid(String)`(없으면 `null`)을, `JsonWebKey`는 `getKty()`, `getKid()`, `getN()`, `getE()`, `getUse()`, `getAlg()`를 제공합니다. 서버가 지금 `use`와 `alg`를 보내지 않아 두 값은 `null`입니다.
+
+## 예외 처리
+
+모든 예외는 `DataGsmException`을 상속합니다.
+
+<DocsTable
+  columns={[
+    { label: '예외', width: 176, mono: true },
+    { label: 'HTTP', width: 96, mono: true },
+    { label: '상황' },
+  ]}
+  rows={[
+    [
+      'BadRequestException',
+      '400',
+      '잘못된 파라미터, invalid_grant, invalid_scope. getErrorCode()로 확인합니다.',
+    ],
+    ['UnauthorizedException', '401', 'Access Token 무효·만료, invalid_client'],
+    ['ForbiddenException', '403', '필요한 권한 범위 부족'],
+    ['NotFoundException', '404', '토큰에 연결된 사용자 계정이 없음'],
+    ['RateLimitException', '429', '요청 한도 초과. 지수 백오프로 다시 시도합니다.'],
+    ['ServerErrorException', '500, 502, 503, 504', '서버 오류'],
+    ['DataGsmException', '기타', '네트워크 오류 등 그 밖의 오류. 모든 예외의 부모'],
+  ]}
+/>
+
+토큰 요청과 `/userinfo` 호출의 한도는 OAuth 클라이언트마다 분당 300회입니다.
+
+<DocsTable
+  columns={[{ label: '메서드', width: 176, mono: true }, { label: '설명' }]}
+  rows={[
+    ['getStatusCode()', 'HTTP 상태 코드. 응답이 없으면 DataGsmException.NO_STATUS_CODE(-1)'],
+    ['hasStatusCode()', 'HTTP 상태 코드가 있는지'],
+    [
+      'getErrorCode()',
+      '토큰 요청은 invalid_grant 같은 error 값, /userinfo는 401 UNAUTHORIZED 같은 status 값',
+    ],
+    ['getErrorDescription()', 'error_description 또는 message 값'],
+    ['getResponseBody()', '원본 응답 본문'],
+  ]}
+/>
+
+## Spring Boot에서 쓰기
+
+`DataGsmOAuthClient`를 Bean으로 등록하고 주입해 씁니다. Client ID와 Client Secret은 코드에 적지 말고 환경 변수에서 읽으세요.
+
+## 보안 수칙
+
+- Access Token은 유효 기간이 짧으므로 메모리에서만 다루세요.
+- Refresh Token은 암호화한 DB 같은 안전한 저장소에 두세요.
+- 공개 클라이언트는 반드시 PKCE를 켜고, 기밀 클라이언트도 켜기를 권장합니다.
+- Client Secret은 백엔드에만 두고 프런트 코드에 넣지 마세요.
+- 모든 통신은 HTTPS로 하고, 로그인 URL을 만들 때 `state`를 설정하세요.
+
+## 문제 해결
+
+**401 Unauthorized**: Access Token이 만료되었으면 `refreshToken()`으로 새 토큰을 받고, Refresh Token도 만료되었으면 다시 로그인합니다.
+
+**403 Forbidden**: `getUserInfo`에는 `account_read` 또는 `self_read`가 필요합니다. 필요한 범위를 클라이언트에 등록하고 인가 요청의 `scope`에 적으세요. 범위를 넓히면 동의 화면이 다시 나오고, 기존 Refresh Token은 이전 범위를 유지하므로 다시 로그인해야 합니다.
+
+**400 Bad Request**: 인가 코드가 유효한지, 이미 쓴 코드가 아닌지(한 번만 쓸 수 있음), Client ID·Secret이 맞는지, `redirectUri`가 인가 요청과 같은지, PKCE라면 `codeVerifier`가 맞는지 확인하세요. `invalid_scope`면 요청한 값이 클라이언트에 등록되어 있는지 봅니다.
+
+**429 Too Many Requests**: 사용자 데이터를 캐시해 요청 수를 줄이고 지수 백오프로 다시 시도하세요.
+
+## 마이그레이션
+
+서버 쪽 변경은 [변경 사항 및 마이그레이션](/migration)을 보세요. 아래 Deprecated 항목은 계속 동작하지만 제거 일정은 정해지지 않았습니다.
+
+- `DataGsmClient`는 Deprecated입니다. 메서드 이름이 같은 `DataGsmOAuthClient`로 바꾸세요. 새 API는 래퍼에 없습니다.
+- `UserInfo.getIsStudent()`, `setIsStudent()`, `isStudent()`는 `getObjectType() == AccountObjectType.STUDENT`로 바꾸세요.
+- `Student.isLeaveSchool()`은 `getRole() == StudentRole.WITHDRAWN`으로 바꾸세요.
+- `OidcDiscoveryDocument.getEndSessionEndpoint()`는 `DataGsmOAuthClient.getLogoutEndpoint()`로 바꾸세요.
+
+### 2.0.1에서 2.1.0으로
+
+필수 변경은 없습니다. `UserInfo.getSub()`가 추가되었고(이 값을 주지 않는 이전 서버에서는 `null`), `getEndSessionEndpoint()`가 Deprecated되었습니다.
+
+### 2.0.0에서 2.0.1로
+
+코드는 그대로이고 의존성 좌표만 바뀌었습니다. groupId를 `com.github.themoment-team`(JitPack)에서 `io.github.themoment-team`(Maven Central)으로 바꾸고, 다른 의존성에서 쓰지 않으면 JitPack 저장소 설정을 지우세요.
+
+### 1.x에서 2.0으로
+
+- `issueOAuthCode(OAuthCodeRequest)`, `OAuthCodeRequest`, `OAuthCodeResponse`가 없어졌습니다. 서버 엔드포인트가 삭제되었으므로 `createAuthorizationUrl()`과 `exchangeCodeForToken()`을 쓰세요.
+- `ClubInfo`(`status`, `foundedYear`, `abolishedYear` 포함)가 `ClubSummary`(`id`, `name`, `type`)로 바뀌었고 `ClubStatus`가 없어졌습니다.
+- `Student.getIsLeaveSchool()`, `setIsLeaveSchool()`이 없어졌습니다. `student.getRole() == StudentRole.WITHDRAWN`을 쓰세요.
+- `AccountRole.API_KEY_USER`가 없어졌습니다.
+- `OAuthApi`에 `List` scope 오버로드, `getDiscoveryDocument`, `getJwkSet`, `getLogoutEndpoint`가 추가되었습니다. 인터페이스를 직접 구현했다면 이 메서드를 구현해야 합니다.
+- `refreshToken(token, "a b")`, `getClientCredentialsToken("a b")`는 그대로 동작합니다. 공개 클라이언트는 `builder(id)`를 씁니다. `builder(id, null)`은 여전히 예외입니다.
+
+## 추가 리소스
+
+- [GitHub 저장소](https://github.com/themoment-team/datagsm-oauth-sdk-java)
+- [GitHub Issues](https://github.com/themoment-team/datagsm-oauth-sdk-java/issues): 문의와 버그 제보
