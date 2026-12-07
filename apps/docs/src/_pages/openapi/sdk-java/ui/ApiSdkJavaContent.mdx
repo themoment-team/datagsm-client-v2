@@ -1,0 +1,310 @@
+{/* v1 apps/docs/src/app/api/sdk/java/page.mdx를 옮겼다. 설치·호출 코드는 오른쪽 예시 칸(config/sdkJavaExamples.ts)에 있다. SDK 메서드 이름은 v1을 따르고, 엔드포인트·쿼리 이름·기본값·응답 필드는 서버 datagsm-openapi 컨트롤러와 datagsm-common DTO로 확인했다. */}
+
+DataGSM OpenAPI를 Java와 Kotlin에서 쓰는 공식 SDK입니다. 타입 있는 클라이언트로 학생, 동아리, 프로젝트, NEIS 데이터를 조회하고, 학생, 동아리, 프로젝트 데이터를 생성하고 수정합니다.
+
+## 주요 특징
+
+- **타입 안전성**: 응답 모델은 서버가 배포하는 `datagsm-shared` 타입이고 SDK 의존성으로 함께 내려받습니다.
+- **Kotlin 호환**: Java와 Kotlin 프로젝트에서 같은 API를 씁니다.
+- **빌더 패턴**: 요청 조건을 체이닝 메서드로 지정합니다.
+- **자동 리소스 관리**: `AutoCloseable`을 구현해 try-with-resources나 Kotlin `use`로 정리합니다.
+- **상태 코드별 예외**: 400, 401, 403, 404, 409, 429, 5xx를 전용 예외로 받습니다.
+- **OkHttp 기반**: HTTP 통신은 OkHttp로 합니다.
+
+## 시스템 요구사항
+
+<DocsTable
+  columns={[{ label: '항목', width: 96 }, { label: '최소 버전' }, { label: '권장 버전' }]}
+  rows={[
+    ['Java', 'JDK 17', 'JDK 25 이상'],
+    ['Kotlin', '2.3.0', '2.3.0 이상'],
+    ['Gradle', '7.3', '9.1.0 이상'],
+    ['Maven', '3.6.3', '3.9.9 이상'],
+  ]}
+/>
+
+## 설치
+
+빌드 도구에 맞는 의존성을 추가하세요. 현재 버전은 `3.0.1`입니다. SDK와 `datagsm-shared`는 Maven Central에 배포되어 따로 저장소나 인증 토큰을 설정하지 않아도 됩니다.
+
+<CodeBadges items={['io.github.themoment-team:datagsm-openapi-sdk-java:3.0.1']} />
+
+## 클라이언트 생성
+
+`DataGsmOpenApiClient.builder(apiKey)`로 만듭니다. API 키는 필수입니다. `baseUrl`을 지정하지 않으면 `https://openapi.datagsm.kr`을 씁니다.
+
+빌더의 `httpClient(HttpClient)`로 HTTP 클라이언트를 바꿀 수 있습니다. 직접 구현한 클라이언트로 쓰기 API를 쓰려면 `post`, `put`, `delete`도 구현해야 합니다.
+
+## API 레퍼런스
+
+쓰기 메서드를 쓰려면 API 키에 `student:write`, `club:write`, `project:write` 같은 쓰기 권한 범위가 있어야 합니다. 이 범위는 관리자 계정만 발급할 수 있습니다.
+
+### 학생 API
+
+`client.students()`로 씁니다.
+
+<DocsTable
+  columns={[
+    { label: '메서드', width: 184, mono: true },
+    { label: '요청', width: 168, mono: true },
+    { label: '반환 타입', width: 136, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['getStudents(request)', 'GET /v1/students', 'StudentListResDto', '조건에 맞는 학생 목록'],
+    [
+      'getStudent(id)',
+      'GET /v1/students',
+      'StudentResDto',
+      '학생 한 명. 졸업생, 자퇴생 포함, 없으면 null',
+    ],
+    ['createStudent(request)', 'POST /v1/students', 'StudentResDto', '학생 생성'],
+    [
+      'updateStudent(id, request)',
+      'PUT /v1/students/{id}',
+      'StudentResDto',
+      '학생 수정 (전체 교체)',
+    ],
+  ]}
+/>
+
+`StudentRequest`의 조건은 체이닝 메서드로 지정합니다. 기본값은 `page` 0, `size` 300, `sortDirection` `ASC`이고 `size`는 최대 1000입니다.
+
+<DocsTable
+  columns={[{ label: '메서드', width: 280, mono: true }, { label: '설명' }]}
+  rows={[
+    ['studentId(Long)', '학생 ID'],
+    ['name(String), email(String)', '이름, 이메일'],
+    ['grade, classNum, number(Integer)', '학년 (1~3), 반 (1~4), 번호 (1~18)'],
+    ['sex(Sex), role(StudentRole)', '성별, 역할'],
+    ['dormitoryRoom(Integer)', '기숙사 호실'],
+    ['specialty(String), major(Major)', '전공, 학과'],
+    ['githubId(String)', 'GitHub 아이디 (부분 일치)'],
+    ['enrollmentFilter(EnrollmentFilter)', '재학 상태 필터'],
+    ['page(Integer), size(Integer)', '페이지 번호, 페이지 크기'],
+    ['sortBy(StudentSortBy), sortDirection(SortDirection)', '정렬 기준, 정렬 방향'],
+  ]}
+/>
+
+재학 상태는 `EnrollmentFilter`로 정합니다. `onlyEnrolled`와 `includeGraduates`를 함께 켜는 것처럼 서로 맞지 않는 조합은 컴파일 단계에서 막힙니다.
+
+<DocsTable
+  columns={[{ label: '만드는 방법', width: 240, mono: true }, { label: '설명' }]}
+  rows={[
+    [
+      'EnrollmentFilter.onlyEnrolled()',
+      '재학생만 조회합니다. 졸업생, 자퇴생 포함 조건을 쓸 수 없습니다',
+    ],
+    [
+      'EnrollmentFilter.detailed()',
+      'includeGraduates, includeWithdrawn으로 졸업생, 자퇴생 포함 여부를 정합니다',
+    ],
+    ['지정하지 않음', '서버 기본값을 씁니다 (졸업생, 자퇴생 제외)'],
+  ]}
+/>
+
+### 동아리 API
+
+`client.clubs()`로 씁니다.
+
+<DocsTable
+  columns={[
+    { label: '메서드', width: 184, mono: true },
+    { label: '요청', width: 168, mono: true },
+    { label: '반환 타입', width: 136, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['getClubs(request)', 'GET /v1/clubs', 'ClubListResDto', '조건에 맞는 동아리 목록'],
+    ['getClub(id)', 'GET /v1/clubs', 'ClubResDto', '동아리 하나. 없으면 null'],
+    ['createClub(request)', 'POST /v1/clubs', 'ClubResDto', '동아리 생성'],
+    ['updateClub(id, request)', 'PUT /v1/clubs/{id}', 'ClubResDto', '동아리 수정 (전체 교체)'],
+    ['deleteClub(id)', 'DELETE /v1/clubs/{id}', '없음', '동아리 삭제'],
+  ]}
+/>
+
+`ClubRequest`의 조건은 `clubId`, `clubName`, `clubType`, `clubStatus`, `foundedYear`, `page`, `size`, `includeLeaderInParticipants`, `sortBy`, `sortDirection`입니다. 기본값은 `page` 0, `size` 100, `includeLeaderInParticipants` `false`, `sortDirection` `ASC`입니다.
+
+### 프로젝트 API
+
+`client.projects()`로 씁니다.
+
+<DocsTable
+  columns={[
+    { label: '메서드', width: 184, mono: true },
+    { label: '요청', width: 168, mono: true },
+    { label: '반환 타입', width: 136, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['getProjects(request)', 'GET /v1/projects', 'ProjectListResDto', '조건에 맞는 프로젝트 목록'],
+    [
+      'getProject(id)',
+      'GET /v1/projects',
+      'ProjectResDto',
+      'ACTIVE, ENDED를 모두 찾고 없으면 null',
+    ],
+    ['createProject(request)', 'POST /v1/projects', 'ProjectResDto', '프로젝트 생성'],
+    [
+      'updateProject(id, request)',
+      'PUT /v1/projects/{id}',
+      'ProjectResDto',
+      '프로젝트 수정. 운영 상태는 바뀌지 않음',
+    ],
+    ['deleteProject(id)', 'DELETE /v1/projects/{id}', '없음', '프로젝트 삭제'],
+    ['endProject(id, request)', 'POST /v1/projects/{id}/end', '없음', '프로젝트 종료'],
+    ['reactivateProject(id)', 'POST /v1/projects/{id}/reactivate', '없음', '종료된 프로젝트 재개'],
+  ]}
+/>
+
+`ProjectRequest`의 조건은 `projectId`, `projectName`, `clubId`, `status`, `category`, `page`, `size`, `sortBy`, `sortDirection`입니다. 기본값은 `page` 0, `size` 100, `sortDirection` `ASC`입니다.
+
+- `status`를 지정하지 않으면 `ACTIVE` 프로젝트만 조회합니다.
+- `category`는 그 카테고리를 포함하는 프로젝트를 찾고, `ProjectCategory`나 이름 문자열을 받습니다.
+- `projectName`은 앞부분이 같은 이름을 먼저 찾고, 그 페이지에 결과가 없으면 이름 중간에 들어간 것까지 찾습니다.
+- `sortBy`는 `ID`, `NAME`입니다. 지정하지 않으면 순서를 보장하지 않습니다.
+
+### NEIS API
+
+`client.neis()`로 씁니다.
+
+<DocsTable
+  columns={[
+    { label: '메서드', width: 184, mono: true },
+    { label: '요청', width: 168, mono: true },
+    { label: '반환 타입', width: 136, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['getMeals(request)', 'GET /v1/neis/meals', 'MealResDto', '급식 조회'],
+    ['getSchedules(request)', 'GET /v1/neis/schedules', 'ScheduleResDto', '학사일정 조회'],
+    ['getTimetables(request)', 'GET /v1/neis/timetables', 'TimetableResDto', '시간표 조회'],
+  ]}
+/>
+
+- 날짜는 `date(LocalDate)` 또는 `fromDate(LocalDate)`, `toDate(LocalDate)`로 지정합니다. `date`와 기간은 함께 쓸 수 없고, 기간은 최대 365일입니다.
+- `TimetableRequest`는 학년과 반이 필수이고 날짜 조건도 하나 이상 있어야 합니다. 조건이 맞지 않으면 요청을 보내기 전에 `IllegalArgumentException`이 발생합니다.
+- `MealRequest`, `ScheduleRequest`는 날짜 조건을 생략할 수 있습니다. 이때 서버에 저장된 전체 데이터를 돌려줍니다.
+- 학사일정의 `scheduleId` 형식이 바뀌어 이전에 저장한 ID로는 찾을 수 없습니다. 자세한 내용은 [변경 사항 및 마이그레이션](/migration)을 보세요.
+
+### 쓰기 요청
+
+요청 객체는 `team.themoment.datagsm.sdk.openapi.model.request` 패키지에 있습니다. 필수 값은 생성자로 받고 선택 값은 체이닝 메서드로 지정합니다. `null`인 필드는 요청 본문에서 빠집니다.
+
+프로젝트를 수정할 때는 필드마다 동작이 다릅니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 200, mono: true },
+    { label: '지정하지 않으면' },
+    { label: '비우는 방법', width: 200 },
+  ]}
+  rows={[
+    ['clubId', '무소속으로 바뀝니다. 유지하려면 기존 값을 다시 보내야 합니다', '지정하지 않거나 0'],
+    [
+      'participantIds, repositories, techStacks',
+      '빈 목록으로 덮어씁니다. 유지하려면 기존 값을 다시 보내야 합니다',
+      '지정하지 않습니다',
+    ],
+    ['categories', '기존 값을 유지합니다', 'clearCategories() 또는 빈 컬렉션'],
+    ['deploymentUrl', '기존 값을 유지합니다', '빈 문자열'],
+    ['status, endYear', '수정 API에 반영되지 않습니다', 'endProject, reactivateProject'],
+  ]}
+/>
+
+`ProjectReqDto`에는 아이콘 필드가 없어 수정해도 기존 아이콘이 유지됩니다.
+
+### 응답 모델
+
+응답 모델은 `team.themoment.datagsm.shared.domain` 패키지의 타입입니다. 필드는 [HTTP API 문서](/api/http)의 응답과 같고, Java에서는 getter로, Kotlin에서는 프로퍼티로 읽습니다.
+
+<DocsTable
+  columns={[
+    { label: 'API', width: 72 },
+    { label: '목록 응답', mono: true },
+    { label: '항목', width: 160, mono: true },
+  ]}
+  rows={[
+    ['학생', 'student.dto.response.StudentListResDto', 'StudentResDto'],
+    ['동아리', 'club.dto.response.ClubListResDto', 'ClubResDto'],
+    ['프로젝트', 'project.dto.response.ProjectListResDto', 'ProjectResDto'],
+    ['급식', 'neis.dto.meal.response.MealResDto', 'MealInfoResDto'],
+    ['학사일정', 'neis.dto.schedule.response.ScheduleResDto', 'ScheduleInfoResDto'],
+    ['시간표', 'neis.dto.timetable.response.TimetableResDto', 'TimetableInfoResDto'],
+  ]}
+/>
+
+- 학생, 동아리, 프로젝트 목록 응답에는 `getTotalPages()`, `getTotalElements()`도 있습니다.
+- 없는 값은 `null`입니다. `Optional`을 쓰지 않으므로 `getStudentNumber()`, `getMajor()` 같은 값은 `null`을 확인하고 쓰세요.
+- 프로젝트의 `getCategories()`는 카테고리 목록이고, 미분류면 빈 목록입니다.
+- NEIS 날짜 필드는 `kotlinx.datetime.LocalDate` 타입입니다.
+- 서버에 새 enum 값이 생기면 nullable 필드는 `null`로 읽고, 목록 안의 값은 뺍니다.
+
+## 예외 처리
+
+SDK는 HTTP 상태 코드마다 전용 예외를 던집니다. 모든 예외는 `DataGsmException`을 상속하고 `getStatusCode()`로 상태 코드를 읽습니다.
+
+<DocsTable
+  columns={[
+    { label: '예외', width: 184, mono: true },
+    { label: '상태', width: 112, mono: true },
+    { label: '발생 상황' },
+    { label: '권장 처리' },
+  ]}
+  rows={[
+    ['BadRequestException', '400', '요청 파라미터나 본문이 잘못됨', '요청 값 검증'],
+    ['UnauthorizedException', '401', 'API 키가 유효하지 않거나 만료됨', 'API 키 갱신 또는 재발급'],
+    ['ForbiddenException', '403', '권한 범위가 부족함', '키의 권한 범위 확인'],
+    ['NotFoundException', '404', '대상을 찾을 수 없음', 'ID 확인'],
+    ['ConflictException', '409', '이름, 이메일 등이 중복됨', '입력값 확인'],
+    ['RateLimitException', '429', '요청량 제한을 넘음', '간격을 늘려 재시도'],
+    ['ServerErrorException', '500, 502, 503, 504', '서버 오류', '잠시 후 재시도'],
+    ['DataGsmException', '그 밖', '그 밖의 API 오류', '상태 코드와 메시지 확인'],
+  ]}
+/>
+
+## Spring Boot에서 쓰기
+
+`DataGsmOpenApiClient`를 Bean으로 등록하고 생성자 주입으로 씁니다. 클라이언트는 하나를 만들어 재사용하세요. API 키는 `application.yml`에 직접 적지 말고 환경 변수에서 읽으세요.
+
+## 보안
+
+API 키를 코드에 직접 적지 마세요. `DATAGSM_API_KEY` 같은 환경 변수나 비밀 저장소에서 읽고, 공개 저장소에 올리지 마세요.
+
+## 문제 해결
+
+- **401 Unauthorized**: API 키가 올바르게 들어갔는지, 만료되지 않았는지 확인하세요. 필요하면 새로 발급하세요.
+- **403 Forbidden**: 키의 권한 범위를 확인하세요. 쓰기 권한 범위는 관리자 계정만 발급할 수 있습니다.
+
+## 마이그레이션
+
+서버 쪽 변경은 [변경 사항 및 마이그레이션](/migration)을 보세요. 아래 Deprecated 항목은 지금도 동작하지만 제거 일정은 정해지지 않았습니다.
+
+- **Deprecated**: `DataGsmClient` 대신 `DataGsmOpenApiClient`를 쓰세요. 메서드 이름은 같습니다.
+- **Deprecated**: `ClubRequest.status()`, `getStatus()` 대신 `clubStatus()`, `getClubStatus()`를 쓰세요.
+
+### 3.0.0 → 3.0.1
+
+코드는 그대로이고 의존성 좌표만 바뀌었습니다. `team.themoment.datagsm.sdk:openapi`(GitHub Packages)를 `io.github.themoment-team:datagsm-openapi-sdk-java`(Maven Central)로 바꾸고, GitHub Packages 저장소 설정과 `gpr.user`, `gpr.token` 같은 인증 정보를 지우세요. `import`는 바꾸지 않습니다.
+
+### 2.x → 3.0
+
+- **Breaking**: 목록 응답이 배열(`XxxResDto[]`)에서 `List<XxxResDto>`로 바뀌었습니다. 배열 접근을 `List` 메서드로 바꾸세요.
+- **동작 변경**: 404는 `NotFoundException`, 409는 `ConflictException`으로 옵니다. 기존 `catch (DataGsmException)`은 그대로 동작합니다.
+- **동작 변경**: 동아리 상태 필터가 서버가 무시하던 `status` 쿼리 대신 `clubStatus` 쿼리로 나갑니다. 필터가 실제로 적용되니 결과를 확인하세요.
+- **동작 변경**: `getStudent`는 졸업생, 자퇴생을 포함하고 `getProject`는 `ENDED`까지 찾습니다. 이전에 `null`이던 ID가 값을 돌려줄 수 있습니다.
+- **동작 변경**: `getTimetables`가 요청 전에 날짜 조건을 검사해 `IllegalArgumentException`을 던집니다.
+- **동작 변경**: `HttpClient`에 `post`, `put`, `delete` 기본 메서드가 생겼습니다. 읽기 전용 구현은 그대로 동작합니다.
+- **추가**: 쓰기 API, `ProjectRequest.category()`, `ProjectCategory`
+
+### 1.x → 2.0
+
+- **Breaking**: 최소 버전이 Java 13에서 Java 17로 올랐습니다.
+- **Breaking**: `sdk.openapi.model`의 `Student`, `Club`, `Project`, `Meal` 등이 `datagsm-shared`의 `StudentResDto`, `ClubResDto`, `ProjectResDto`, `MealInfoResDto` 등으로 바뀌었습니다. `EnrollmentFilter`, `SortDirection`은 그대로입니다.
+- **Breaking**: `getStudentNumber()` 등이 `Optional<T>` 대신 값이나 `null`을 돌려줍니다.
+- **Breaking**: `getMeals`, `getSchedules`, `getTimetables`가 `List` 대신 `MealResDto`, `ScheduleResDto`, `TimetableResDto`를 돌려줍니다. 목록은 `getMeals()` 등으로 꺼내세요.
+
+## 추가 리소스
+
+- [GitHub 저장소](https://github.com/themoment-team/datagsm-openapi-sdk-java)
+- [GitHub Issues](https://github.com/themoment-team/datagsm-openapi-sdk-java/issues): 버그 제보와 기능 요청

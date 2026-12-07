@@ -1,0 +1,149 @@
+{/* v1 apps/docs/src/app/api/sdk/dotnet/page.mdx를 옮겼다. 설치·호출 코드는 오른쪽 예시 칸(config/sdkDotnetExamples.ts)에 있다. 비공식 패키지라 SDK 메서드는 v1을 따르고, 서버 datagsm-openapi와 다른 점(쓰기 API 없음, 동아리 종류 값)은 본문에 적었다. */}
+
+DataGSM OpenAPI를 .NET에서 쓰는 SDK입니다. 타입 있는 비동기 클라이언트로 학생, 동아리, 프로젝트, NEIS 데이터를 조회합니다.
+
+## 비공식 패키지
+
+.NET SDK는 더모먼트팀이 공식 지원하는 패키지가 아니라 커뮤니티가 기여한 비공식 패키지입니다. 기능과 업데이트가 공식 SDK와 다를 수 있습니다.
+
+**최신 서버 명세가 반영되지 않았습니다.** 쓰기 API, 프로젝트 카테고리, 최신 응답 필드는 [HTTP API 문서](/api/http)와 [변경 사항 및 마이그레이션](/migration)을 기준으로 확인하세요.
+
+## 주요 특징
+
+- **타입 안전성**: 요청과 응답이 타입으로 정의되어 있습니다.
+- **async/await**: 모든 메서드가 비동기입니다.
+- **IDisposable**: `using`으로 연결을 정리합니다.
+- **상태 코드별 예외**: 400, 401, 403, 429, 500을 전용 예외로 받습니다.
+- **NuGet 배포**: NuGet으로 설치하고 업데이트합니다.
+
+## 시스템 요구사항
+
+<DocsTable
+  columns={[{ label: '항목', width: 96 }, { label: '최소 버전' }, { label: '권장 버전' }]}
+  rows={[['.NET', '.NET 8.0', '.NET 9.0 이상']]}
+/>
+
+## 설치
+
+.NET CLI, PackageReference, NuGet 패키지 관리자로 설치합니다. 문서 기준 버전은 `1.1.1`입니다.
+
+<CodeBadges items={['Datagsm.OpenApi']} />
+
+## 클라이언트 생성
+
+`new DataGsmClient(apiKey)`로 만듭니다. API 키는 필수입니다. `baseUrl`을 지정하지 않으면 `https://openapi.datagsm.kr`을 씁니다. 다 쓴 클라이언트는 `using`으로 정리하세요.
+
+## API 레퍼런스
+
+이 SDK는 조회 API만 제공합니다. 쓰기 API(학생, 동아리, 프로젝트의 생성·수정·삭제, 프로젝트 종료·재개)는 [HTTP API](/api/http)로 직접 호출하세요.
+
+### 학생 API
+
+`client.Students`로 씁니다.
+
+<DocsTable
+  columns={[
+    { label: '메서드', width: 200, mono: true },
+    { label: '반환 타입', width: 160, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['GetStudentsAsync(request)', 'StudentResponse', '조건에 맞는 학생 목록 (GET /v1/students)'],
+    ['GetStudentAsync(id)', 'Student', '학생 한 명'],
+  ]}
+/>
+
+`StudentRequest`는 `Grade`(학년 1~3), `ClassNum`(반 1~4), `Page`(0부터), `Size`(페이지 크기)를 받습니다. 모두 `int?`이고, 서버의 다른 조건(이름, 학과, 졸업생 포함 등)은 이 SDK에 없습니다.
+
+### 동아리 API
+
+`client.Clubs`로 씁니다.
+
+<DocsTable
+  columns={[
+    { label: '메서드', width: 200, mono: true },
+    { label: '반환 타입', width: 160, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['GetClubsAsync(request)', 'ClubResponse', '조건에 맞는 동아리 목록 (GET /v1/clubs)'],
+    ['GetClubAsync(id)', 'ClubDetail', '동아리 하나'],
+  ]}
+/>
+
+`ClubRequest.ClubType`에는 `MajorClub`(전공 동아리)과 `CreativeClub`(창체 동아리)이 있습니다. 서버의 동아리 종류는 `MAJOR_CLUB`, `AUTONOMOUS_CLUB`이므로 `CreativeClub` 조건이 서버 값과 맞지 않을 수 있습니다.
+
+### 프로젝트 API
+
+`client.Projects`로 씁니다.
+
+<DocsTable
+  columns={[
+    { label: '메서드', width: 200, mono: true },
+    { label: '반환 타입', width: 160, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['GetProjectsAsync()', 'ProjectResponse', '프로젝트 목록 (GET /v1/projects)'],
+    ['GetProjectAsync(id)', 'Project', '프로젝트 하나'],
+  ]}
+/>
+
+서버는 `status`를 지정하지 않으면 `ACTIVE` 프로젝트만 돌려줍니다. 종료된 프로젝트나 카테고리 조건이 필요하면 HTTP API를 쓰세요.
+
+### NEIS API
+
+`client.Neis`로 씁니다.
+
+<DocsTable
+  columns={[
+    { label: '메서드', width: 200, mono: true },
+    { label: '반환 타입', width: 160, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['GetMealsAsync()', 'IList<Meal>', '오늘 급식 (GET /v1/neis/meals)'],
+    ['GetSchedulesAsync(request)', 'IList<Schedule>', '기간 학사일정 (GET /v1/neis/schedules)'],
+    ['GetTimetablesAsync(request)', 'IList<Timetable>', '시간표 (GET /v1/neis/timetables)'],
+  ]}
+/>
+
+`ScheduleRequest`는 `FromDate`, `ToDate`(`DateOnly`)로 기간을 받습니다. 서버는 기간을 최대 365일까지 받습니다. `TimetableRequest`는 `Grade`, `ClassNum`과 날짜 조건이 있어야 합니다.
+
+## 예외 처리
+
+<DocsTable
+  columns={[
+    { label: '예외', width: 184, mono: true },
+    { label: '상태', width: 48, mono: true },
+    { label: '발생 상황' },
+    { label: '권장 처리' },
+  ]}
+  rows={[
+    ['BadRequestException', '400', '요청 파라미터가 잘못됨', '요청 값 검증'],
+    ['UnauthorizedException', '401', 'API 키가 유효하지 않거나 만료됨', 'API 키 갱신 또는 재발급'],
+    ['ForbiddenException', '403', '권한 범위가 부족함', '키의 권한 범위 확인'],
+    ['RateLimitException', '429', '요청량 제한을 넘음', '간격을 늘려 재시도'],
+    ['ServerErrorException', '500', '서버 내부 오류', '잠시 후 재시도'],
+    ['DataGsmException', '그 밖', '그 밖의 API 오류', '메시지 확인'],
+  ]}
+/>
+
+## ASP.NET Core에서 쓰기
+
+`DataGsmClient`를 싱글톤으로 DI 컨테이너에 등록하고 생성자 주입으로 씁니다. 그래야 내부 `HttpClient`를 재사용합니다. API 키는 `appsettings.json`에 직접 적지 말고 환경 변수(`DataGsm__ApiKey`)나 Secret Manager로 넣으세요.
+
+## 보안
+
+API 키를 코드에 직접 적지 마세요. `DATAGSM_API_KEY` 같은 환경 변수나 비밀 저장소에서 읽으세요.
+
+## 문제 해결
+
+- **401 Unauthorized**: API 키가 올바르게 들어갔는지, 만료되지 않았는지 확인하세요. 필요하면 새로 발급하세요.
+- **403 Forbidden**: 키에 필요한 권한 범위가 있는지 확인하세요.
+- **ObjectDisposedException**: `Dispose()`된 클라이언트를 다시 쓰면 납니다. `using` 범위 안에서만 쓰거나, ASP.NET Core에서는 싱글톤으로 등록하세요.
+
+## 추가 리소스
+
+- [GitHub 저장소](https://github.com/Sean-mn/datagsm-openapi-sdk-dotnet)
+- [GitHub Issues](https://github.com/Sean-mn/datagsm-openapi-sdk-dotnet/issues): 버그 제보와 기능 요청

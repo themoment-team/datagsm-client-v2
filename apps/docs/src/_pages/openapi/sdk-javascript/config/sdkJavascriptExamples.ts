@@ -1,0 +1,126 @@
+import type { DocsExample } from '@/widgets/docs-page';
+
+// v1 'JavaScript / TypeScript SDK' 문서의 코드 블록을 옮겼다. 쿼리·본문 필드 이름은 서버 datagsm-common DTO와 맞다.
+export const SDK_JAVASCRIPT_EXAMPLES: DocsExample[] = [
+  {
+    title: '설치',
+    code: `npm install @themoment-team/datagsm-openapi
+# pnpm add @themoment-team/datagsm-openapi
+# yarn add @themoment-team/datagsm-openapi`,
+  },
+  {
+    title: '클라이언트 생성',
+    code: `import { DataGsmClient } from '@themoment-team/datagsm-openapi';
+
+const client = new DataGsmClient({
+  apiKey: process.env.DATAGSM_API_KEY!,
+  baseUrl: 'https://openapi.datagsm.kr', // 생략하면 이 주소
+  timeout: 5000, // ms, 기본값 30초
+  headers: { 'X-Request-Source': 'my-app' }, // 모든 요청에 붙일 헤더
+});`,
+  },
+  {
+    title: '학생 조회',
+    code: `import type { Student } from '@themoment-team/datagsm-openapi';
+
+const response = await client.students().getStudents({
+  grade: 1,
+  classNum: 1,
+  size: 50,
+});
+
+// 서버 공통 응답({ status, code, message, data })을 그대로 돌려줍니다
+response.data.students.forEach((student: Student) => {
+  console.log(student.name, student.studentNumber ?? 'N/A');
+});`,
+  },
+  {
+    title: 'NEIS 조회',
+    code: `const meals = await client.neis().getMeals({ date: '2026-02-04' });
+meals.data.meals.forEach((meal) => {
+  console.log(meal.mealType, meal.mealMenu);
+});
+
+const schedules = await client.neis().getSchedules({
+  fromDate: '2026-03-01',
+  toDate: '2026-03-31',
+});
+
+// grade, classNum은 필수이고 날짜 조건도 하나 이상 필요합니다
+const timetables = await client.neis().getTimetables({
+  grade: 2,
+  classNum: 3,
+  date: '2026-03-02',
+});`,
+  },
+  {
+    title: '학생 생성·수정',
+    code: `const created = await client.students().createStudent({
+  name: '홍길동',
+  sex: 'MAN',
+  email: 's25001@gsm.hs.kr',
+  grade: 1,
+  classNum: 1,
+  number: 1,
+});
+
+// 전체 교체. 생략한 선택 필드는 비워집니다
+await client.students().updateStudent(created.data.id, {
+  name: '홍길동',
+  sex: 'MAN',
+  email: 's25001@gsm.hs.kr',
+  grade: 1,
+  classNum: 1,
+  number: 2,
+  role: 'GENERAL_STUDENT',
+});`,
+  },
+  {
+    title: '동아리·프로젝트 쓰기',
+    code: `await client.clubs().updateClub(3, {
+  name: 'SW개발동아리',
+  type: 'MAJOR_CLUB',
+  leaderId: 1,
+  participantIds: [2, 3, 4],
+  foundedYear: 2022,
+  status: 'ACTIVE',
+});
+
+const project = await client.projects().createProject({
+  name: 'DataGSM',
+  description: '학교 데이터를 제공하는 API 서비스',
+  startYear: 2024,
+  clubId: 3,
+  participantIds: [1, 2],
+  categories: ['TEAM', 'CLUB'],
+  deploymentUrl: 'https://datagsm.kr',
+});
+
+// 삭제, 종료, 재개는 본문이 없어 Promise<void>입니다
+await client.projects().endProject(project.data.id, { endYear: 2025 });
+await client.projects().reactivateProject(project.data.id);`,
+  },
+  {
+    title: '예외 처리',
+    code: `import {
+  ConflictError,
+  DataGsmError,
+  RateLimitError,
+  UnauthorizedError,
+} from '@themoment-team/datagsm-openapi';
+
+try {
+  await client.students().getStudents();
+} catch (error) {
+  if (error instanceof UnauthorizedError) {
+    // 401: API 키를 확인합니다
+  } else if (error instanceof ConflictError) {
+    // 409: 이미 있는 데이터입니다
+  } else if (error instanceof RateLimitError) {
+    console.log(\`\${error.retryAfter}초 뒤에 다시 시도\`);
+  } else if (error instanceof DataGsmError) {
+    console.error(error.statusCode, error.message);
+  }
+}`,
+  },
+];
