@@ -108,6 +108,7 @@
 - 브라우저 인스턴스의 baseURL은 `/backend`다. 각 앱 `next.config.ts` rewrite가 `API_BASE_URL`로 넘기고, client·admin은 `proxy.ts`가 먼저 받아 토큰을 붙인다. `/api/*`는 Route Handler용으로 비워 둔다.
 - 브라우저의 401은 `setOnUnauthorized(redirectToLogin)`가 로그인을 다시 시작한다(client·admin의 `shared/api/client.ts`). 서버 인스턴스에는 사용자별 훅을 등록하지 않는다.
 - oauth 앱의 서버 인스턴스는 `API_BASE_URL`이 아니라 인가 서버(`OAUTH_AUTHORIZATION_BASE_URL`)를 본다. 세션 조회·로그인·계정 API가 모두 인가 서버에 있다.
+- 예외로 oauth의 두 요청은 axios 메서드 대신 `fetch`를 직접 쓴다. 로그인 제출(`_pages/login/api/submitLogin.ts`, Server Function)은 302로 받은 핸드오프 주소를 따라가지 않고 `Location`만 읽어야 해서 `redirect: 'manual'`로 보낸다(axios는 Node에서 리다이렉트를 따라가고 `.data`만 돌려준다). 동의 요청(`_pages/consent/api/submitConsent.ts`)은 SSO 세션 쿠키가 인가 서버 호스트에만 있어 브라우저가 다른 origin으로 `credentials: 'include'`를 실어 보내야 한다(브라우저 인스턴스는 `/backend`로만 간다). 인가 서버 CORS가 oauth 앱 origin과 credentials를 허용해야 한다.
 
 ## 인증
 
