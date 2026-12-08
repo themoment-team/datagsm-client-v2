@@ -7,6 +7,7 @@ import { toast } from '@datagsm/core/shared/ui/toast';
 
 import type { Scope } from '@/entities/scope';
 import { useSessionCountdown } from '@/shared/lib';
+import { SessionExpiredNotice } from '@/widgets/auth-notice';
 
 import {
   type DataEditRequirementsResult,
@@ -22,7 +23,6 @@ import {
 } from '../model/dataEdit';
 import type { LoginRequest } from '../model/loginSchema';
 import { DataEditPage } from './DataEditPage';
-import { LoginExpiredPage } from './LoginExpiredPage';
 import { LoginPage } from './LoginPage';
 
 const INVALID_CREDENTIALS = '이메일 또는 비밀번호가 일치하지 않습니다';
@@ -225,7 +225,7 @@ export const LoginScreen = ({
   };
 
   if (expiredByServer || remainingSeconds === 0) {
-    return <LoginExpiredPage />;
+    return <SessionExpiredNotice />;
   }
 
   if (dataEdit) {

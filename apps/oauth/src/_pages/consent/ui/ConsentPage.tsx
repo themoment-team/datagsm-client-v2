@@ -6,6 +6,7 @@ import { type Scope, ScopeList } from '@/entities/scope';
 import { withSubjectParticle } from '@/shared/lib';
 import { AuthWindow } from '@/shared/ui/auth-window';
 import { ServiceUnavailableWindow } from '@/shared/ui/service-unavailable';
+import { InvalidAccessNotice, SessionExpiredNotice } from '@/widgets/auth-notice';
 
 type ConsentPageProps =
   | { status: 'loading' }
@@ -24,7 +25,7 @@ type ConsentPageProps =
   | { status: 'expired' };
 
 // Figma DataGSMv2 "WF/OAuth modal"의 SSO 동의 상태(Consent·Consent loading·Unavailable·Invalid, node 1037:444·494·532·552)다.
-// expired는 "케이스 / SSO 동의 · 동의 시간 만료·인증 세션 만료"로, 로그인의 만료 화면과 같은 제목·본문이다.
+// expired는 "케이스 / SSO 동의 · 동의 시간 만료·인증 세션 만료"로, 로그인의 만료 화면과 같은 창(SessionExpiredNotice)을 쓴다.
 // 화면만 그린다. 데이터와 승인·거부 처리는 쓰는 쪽이 status와 콜백으로 넘긴다.
 // 처리 중(pending)은 Figma 설명대로 두 버튼을 막고, 누른 버튼의 라벨만 "처리 중…"으로 바꾼다.
 export const ConsentPage = (props: ConsentPageProps) => {
@@ -80,29 +81,8 @@ export const ConsentPage = (props: ConsentPageProps) => {
     case 'unavailable':
       return <ServiceUnavailableWindow docsUrl={props.docsUrl} statusUrl={props.statusUrl} />;
     case 'invalid':
-      return (
-        <AuthWindow
-          title="잘못된 접근입니다"
-          description={
-            <>
-              잘못되었거나 만료된 접근입니다.
-              <br />
-              서비스에서 다시 로그인하세요.
-            </>
-          }
-        />
-      );
+      return <InvalidAccessNotice />;
     case 'expired':
-      return (
-        <AuthWindow
-          title="인증 세션이 만료되었습니다"
-          description={
-            <>
-              보안을 위해 인증 세션을 끝냈습니다.
-              <br />이 창을 닫고 서비스에서 다시 로그인하세요.
-            </>
-          }
-        />
-      );
+      return <SessionExpiredNotice />;
   }
 };

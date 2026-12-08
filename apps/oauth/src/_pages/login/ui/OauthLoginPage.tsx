@@ -3,8 +3,8 @@ import { ApiError } from '@datagsm/core/shared/api';
 import { getOauthSession } from '@/entities/oauth-session/index.server';
 import { env } from '@/shared/config';
 import { ServiceUnavailableWindow } from '@/shared/ui/service-unavailable';
+import { SessionExpiredNotice } from '@/widgets/auth-notice';
 
-import { LoginExpiredPage } from './LoginExpiredPage';
 import { LoginInvalidPage } from './LoginInvalidPage';
 import { LoginScreen } from './LoginScreen';
 
@@ -25,7 +25,7 @@ export const OauthLoginPage = async ({ searchParams }: PageProps<'/oauth/authori
   } catch (error) {
     // 없거나 만료된 토큰은 401이다. 그 밖의 실패(서버 장애 등)는 동의 화면과 같이 기술문서·서버 상태로 안내한다.
     if (error instanceof ApiError && error.status === 401) {
-      return <LoginExpiredPage />;
+      return <SessionExpiredNotice />;
     }
     return <ServiceUnavailableWindow docsUrl={env.APP_DOCS_URL} statusUrl={env.APP_STATUS_URL} />;
   }
