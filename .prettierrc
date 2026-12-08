@@ -35,6 +35,10 @@
     {
       "files": "apps/projects/**",
       "options": { "tailwindStylesheet": "./apps/projects/src/_app/styles/globals.css" }
+    },
+    {
+      "files": "apps/harness/**",
+      "options": { "tailwindStylesheet": "./apps/harness/src/_app/styles/globals.css" }
     }
   ]
 }

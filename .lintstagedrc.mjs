@@ -8,6 +8,7 @@ const lintPackages = [
   'apps/status',
   'apps/oauth',
   'apps/projects',
+  'apps/harness',
   'packages/core',
 ];
 
