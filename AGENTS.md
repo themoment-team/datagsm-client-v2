@@ -26,18 +26,19 @@
 
 ## 앱과 패키지
 
-| 위치                         | 역할                                                       |
-| ---------------------------- | ---------------------------------------------------------- |
-| `apps/client`                | 사용자 웹. 로그인이 필요하다                               |
-| `apps/admin`                 | 관리자 웹. 로그인이 필요하고 메뉴를 따로 둔다              |
-| `apps/docs`                  | 문서                                                       |
-| `apps/status`                | DataGSM 서버들의 상태 확인. DataGSM API를 호출하지 않는다  |
-| `apps/oauth`                 | 인가 서버의 로그인 화면                                    |
-| `apps/projects`              | 프로젝트                                                   |
-| `packages/core`              | 앱이 공유하는 FSD 레이어(shared·entities·features·widgets) |
-| `packages/tailwind-config`   | 디자인 토큰·글꼴(`shared-styles.css`), PostCSS             |
-| `packages/eslint-config`     | `base`, `next`(앱), `react`(core)                          |
-| `packages/typescript-config` | `base`, `nextjs`(앱), `react-library`(core)                |
+| 위치                         | 역할                                                              |
+| ---------------------------- | ----------------------------------------------------------------- |
+| `apps/client`                | 사용자 웹. 로그인이 필요하다                                      |
+| `apps/admin`                 | 관리자 웹. 로그인이 필요하고 메뉴를 따로 둔다                     |
+| `apps/docs`                  | 문서                                                              |
+| `apps/status`                | DataGSM 서버들의 상태 확인. DataGSM API를 호출하지 않는다         |
+| `apps/oauth`                 | 인가 서버의 로그인 화면                                           |
+| `apps/projects`              | 프로젝트                                                          |
+| `apps/harness`               | AI 하네스(내 프로젝트 레포의 동기화 설치·설정). 로그인이 필요하다 |
+| `packages/core`              | 앱이 공유하는 FSD 레이어(shared·entities·features·widgets)        |
+| `packages/tailwind-config`   | 디자인 토큰·글꼴(`shared-styles.css`), PostCSS                    |
+| `packages/eslint-config`     | `base`, `next`(앱), `react`(core)                                 |
+| `packages/typescript-config` | `base`, `nextjs`(앱), `react-library`(core)                       |
 
 - 앱은 독립 배포 단위다. 사용자 요청 없이 앱을 삭제·병합하거나 패키지 scope(`@datagsm/*`)를 바꾸지 않는다.
 - 기존 라우트와 공개 API를 사용자 요청 없이 지우거나 이름을 바꾸지 않는다.
@@ -54,7 +55,7 @@
 | `pnpm check-types`  | verified (exit 0, 2026-11-18)                                           |
 | `pnpm test`         | verified (exit 0, 2026-11-18)                                           |
 | `pnpm build`        | verified (exit 0, 2026-11-18)                                           |
-| `pnpm test:e2e`     | verified (exit 0, 2026-11-30). 3000~3005 포트가 모두 비었을 때 실행한다 |
+| `pnpm test:e2e`     | verified (exit 0, 2026-11-30). 3000~3006 포트가 모두 비었을 때 실행한다 |
 
 - `check-types`, `test`, `test:e2e`, `build`, `dev`는 환경 변수가 있어야 돈다. 앱 폴더의 `.env.local`이 있으면 거기서 읽고, 없으면 `ci.yml`의 `env` 블록 값(자리 표시용)을 명령 앞에 붙인다.
 - E2E는 처음에 `pnpm exec playwright install --with-deps chromium`이 필요하다. 로컬에서는 Playwright가 `webServer.env` 값으로 앱을 빌드해 띄운 뒤 돈다(`.env.local`과 상관없음). CI(`CI` 환경 변수가 있을 때)에서는 앞의 Build 단계 결과를 띄우기만 하므로, CI에서 E2E는 Build 다음에 둔다.
@@ -94,7 +95,7 @@
 
 - 모든 앱의 레이아웃(왼쪽 사이드바 + 본문)은 core `widgets/app-shell`의 `AppShell`이다. 앱은 `_app/layout`에서 지금 앱(`currentApp`), 앱 주소, 메뉴 목록만 넘긴다.
 - 공통 배경은 core `shared/ui/iridescence-background`의 `IridescenceBackground`(WebGL)다. `AppShell`이 깔고, `AppShell`을 쓰지 않는 oauth는 루트 레이아웃에서 깐다. client 랜딩(`/`)만 사이드바와 배경을 쓰지 않는다. 그래서 client는 `AppShell`을 루트 레이아웃이 아니라 `app/(shell)/layout.tsx`에 두고, 랜딩 `app/page.tsx`만 그 밖에 둔다. 새 페이지는 `app/(shell)` 아래에 만든다. 없는 주소는 루트 `app/not-found.tsx`가 받는다. 콘솔 경로(사이드바의 client 메뉴 경로, `proxy.ts` matcher와 같음) 아래면 `ShellLayout`으로 감싼 사이드바 404, 그 밖이면 사이드바 없는 카드 404를 경로로 골라 보여 준다(디자이너 확인). 카드 404는 셸 밖이라 공통 배경을 `app/not-found.tsx`가 직접 깐다. 경로로 고르므로 `await connection()`으로 요청마다 렌더한다. 정적으로 두면 모든 없는 주소가 같은 HTML을 받는다. 오류 화면은 `app/(shell)/error.tsx`가 받는다.
-- client·docs·status·projects는 core의 `USER_SIDEBAR_ITEMS`를 함께 쓴다. admin은 `apps/admin/src/_app/config`의 관리자 메뉴와 `badge="관리자"`를 넘긴다. 관리자 메뉴는 모두 admin 안 경로라 admin은 `APP_*_URL`을 받지 않는다. 사이드바가 없는 oauth는 404의 'DataGSM으로 이동'에 쓰는 `APP_CLIENT_URL`만 받는다.
+- client·docs·status·projects·harness는 core의 `USER_SIDEBAR_ITEMS`를 함께 쓴다. admin은 `apps/admin/src/_app/config`의 관리자 메뉴와 `badge="관리자"`를 넘긴다. 관리자 메뉴는 모두 admin 안 경로라 admin은 `APP_*_URL`을 받지 않는다. 사이드바가 없는 oauth는 404의 'DataGSM으로 이동'에 쓰는 `APP_CLIENT_URL`만 받는다.
 - 토스트는 모든 앱 루트 레이아웃(`_app/layout`)에 core `shared/ui/toast`의 `Toaster`를 한 번 두고, 띄울 때는 같은 곳의 `toast('문구')`를 부른다(이벤트 핸들러·mutation 콜백 등 React 밖에서도 된다). 앱은 Base UI Toast를 직접 쓰지 않는다.
 - 같은 앱 메뉴는 `Link`, 다른 앱 메뉴는 그 앱 주소로 가는 `<a>`다. 다른 앱은 다른 배포라서 `Link`의 앱 안 이동과 prefetch가 동작하지 않는다.
 - 페이지는 화면 높이(`h-dvh`)로 고정되고 페이지 자체는 스크롤하지 않는다. 콘솔 화면의 본문은 core `shared/ui/panel-layout`의 `PanelLayout`(Figma 칸 구성 중 하나를 `layout`으로 고른다)과 `Panel`로 나눈다. 칸은 머리(`header`: 제목 줄, 검색창)가 위에 고정되고 본문만 스크롤된다. 제목 줄은 `PanelTitle`(제목, 옆 배지 `adornment`, 오른쪽 버튼 `actions`)로 만든다. 바닥(`footer`: 수정·삭제 같은 버튼 줄)은 본문 바로 아래에 오고, 본문이 넘치면 본문이 스크롤되며 바닥은 칸 끝에 남는다. `fill`이면 본문이 남은 높이를 채워 바닥이 늘 칸 끝에 있다. 관련 문서 칸('문서 사이트에서 열기')과 높이로 행 수를 정하는 관리자 목록 표(본문 안에서 `flex-1`)가 `fill`을 쓴다. 칸 폭은 Figma 1920 값의 비율이고, 1536(15.6인치 FHD, 125% 배율)보다 좁으면 본문만 가로로 스크롤된다. 화면마다 grid나 고정 폭을 따로 쓰지 않는다.
@@ -105,12 +106,12 @@
 ## API 연결
 
 - 브라우저 요청은 `@/shared/api`, 서버(RSC, Server Function) 요청은 `@/shared/api/index.server`의 `get / post / patch / put / del`로 보낸다. 서버 쪽은 `server-only`라서 클라이언트 코드에서 import하면 빌드가 실패한다.
-- 브라우저 인스턴스의 baseURL은 `/backend`다. 각 앱 `next.config.ts` rewrite가 `API_BASE_URL`로 넘기고, client·admin은 `proxy.ts`가 먼저 받아 토큰을 붙인다. `/api/*`는 Route Handler용으로 비워 둔다.
-- 브라우저의 401은 `setOnUnauthorized(redirectToLogin)`가 로그인을 다시 시작한다(client·admin의 `shared/api/client.ts`). 서버 인스턴스에는 사용자별 훅을 등록하지 않는다.
+- 브라우저 인스턴스의 baseURL은 `/backend`다. 각 앱 `next.config.ts` rewrite가 `API_BASE_URL`로 넘기고, client·admin·harness는 `proxy.ts`가 먼저 받아 토큰을 붙인다. `/api/*`는 Route Handler용으로 비워 둔다.
+- 브라우저의 401은 `setOnUnauthorized(redirectToLogin)`가 로그인을 다시 시작한다(client·admin·harness의 `shared/api/client.ts`). 서버 인스턴스에는 사용자별 훅을 등록하지 않는다.
 
 ## 인증
 
-로그인이 필요한 앱은 client와 admin뿐이다. 로그인 화면은 oauth 앱이 띄우고, client·admin은 인가 서버의 OAuth client 하나를 함께 쓴다. 기준 문서는 https://docs.datagsm.kr/oauth 이다. 공용 코드는 `@datagsm/core/shared/auth`(브라우저)와 `@datagsm/core/shared/auth/server`(Route Handler, Proxy, 서버 인스턴스)에 있고, 앱은 검증한 env를 넘겨 `createAuthRoutes`·`createAuthProxy`를 만들기만 한다.
+로그인이 필요한 앱은 client, admin, harness다. 로그인 화면은 oauth 앱이 띄우고, 세 앱은 인가 서버의 OAuth client 하나를 함께 쓴다. 기준 문서는 https://docs.datagsm.kr/oauth 이다. 공용 코드는 `@datagsm/core/shared/auth`(브라우저)와 `@datagsm/core/shared/auth/server`(Route Handler, Proxy, 서버 인스턴스)에 있고, 앱은 검증한 env를 넘겨 `createAuthRoutes`·`createAuthProxy`를 만들기만 한다.
 
 - 흐름은 Authorization Code + PKCE S256이다: `GET /api/login?returnTo=` → 인가 서버 → `GET /api/callback`에서 Next 서버가 code를 토큰으로 바꾼다. `returnTo`는 같은 앱의 `/` 경로만 허용한다(open redirect 방지).
 - `scope`는 보내지 않는다. client에 등록되지 않은 값을 보내면 `invalid_scope`로 로그인이 막힌다. 등록된 범위를 확인한 뒤에만 명시한다.
@@ -119,7 +120,7 @@
 - 각 앱 `proxy.ts`의 matcher는 보호할 경로를 직접 적는 allowlist다. 로그인이 필요한 페이지를 만들면 matcher에 더한다. "…을 뺀 전부" 같은 제외 패턴은 쓰지 않는다. matcher 밖의 페이지는 토큰을 갱신하지 않는다.
 - CSRF: 쿠키가 자동 전송되므로 `/backend/*`의 상태 변경 요청과 `POST /api/logout`은 `Origin`이 앱 주소와 다르면 403이다.
 - 갱신은 `proxy.ts`가 한다. refresh token은 갱신마다 바뀐다(회전). `invalid_grant`·401이면 토큰 쿠키를 지우고 다시 로그인하게 하고, 429·네트워크 오류면 refresh token을 남겨 다음에 다시 시도한다.
-- 로그아웃은 core `features/logout`의 `LogoutButton` 하나로 한다. 브라우저가 인가 서버 `POST /v1/oauth/logout`(`credentials: 'include'`)으로 SSO 세션을 끝낸 뒤, 실패하더라도 이 앱의 `POST /api/logout` form을 제출해 토큰 쿠키를 지운다. 사이드바에는 `AppShell`의 `idpLogoutUrl`(서버에서 `buildIdpLogoutUrl(env)`로 만든다)을 넘긴 앱(client, admin)에만 버튼이 생긴다. prefetch·이미지 태그로 실행될 수 있으므로 GET 링크로 만들지 않는다. 다른 앱에 이미 저장된 토큰은 만료나 다음 갱신 실패까지 남는다. 로컬(`localhost` → stage 인가 서버)은 다른 사이트라 SameSite=Lax 세션 쿠키가 실리지 않아 SSO 세션이 남는다.
+- 로그아웃은 core `features/logout`의 `LogoutButton` 하나로 한다. 브라우저가 인가 서버 `POST /v1/oauth/logout`(`credentials: 'include'`)으로 SSO 세션을 끝낸 뒤, 실패하더라도 이 앱의 `POST /api/logout` form을 제출해 토큰 쿠키를 지운다. 사이드바에는 `AppShell`의 `idpLogoutUrl`(서버에서 `buildIdpLogoutUrl(env)`로 만든다)을 넘긴 앱(client, admin, harness)에만 버튼이 생긴다. prefetch·이미지 태그로 실행될 수 있으므로 GET 링크로 만들지 않는다. 다른 앱에 이미 저장된 토큰은 만료나 다음 갱신 실패까지 남는다. 로컬(`localhost` → stage 인가 서버)은 다른 사이트라 SameSite=Lax 세션 쿠키가 실리지 않아 SSO 세션이 남는다.
 
 ## 환경 변수
 
@@ -128,7 +129,7 @@
 - `next.config.ts`가 `env`를 import하므로 필수 변수가 없으면 `dev`, `check-types`, `build`가 바로 실패한다.
 - 새 변수를 추가하면 한 변경에서 함께 고친다: 스키마(공통이면 core, 앱 전용이면 앱의 `extend`)와 그 `env.test.ts`, 앱 `.env.example`, 앱 `playwright.config.ts`의 `webServer.env`, `ci.yml`의 `env`, `turbo.json` 작업의 `env`, 이 파일, README.
 - 비밀값(`OAUTH_CLIENT_SECRET`)과 공개하지 않는 주소(status의 `STATUS_*_BASE_URL`)는 `.env.local`과 Vercel에만 넣는다. `.env.example`과 CI에는 자리 표시용 값만 둔다.
-- client·admin은 인가 서버의 client에 앱마다 `<앱 주소>/api/callback`을 redirect URI로 등록해야 로그인이 된다.
+- client·admin·harness는 인가 서버의 client에 앱마다 `<앱 주소>/api/callback`을 redirect URI로 등록해야 로그인이 된다.
 
 ## 보안 헤더와 배포
 
@@ -143,10 +144,10 @@
 
 - **turbo 캐시가 오류를 가린다.** 한 앱만 고친 뒤 다시 돌리면 다른 패키지는 캐시된 통과를 보여 준다. 형제 앱의 같은 import 정렬 오류를 놓친 적이 있다. 고친 뒤에는 `pnpm lint --force`처럼 `--force`로 다시 돌리고, 스크립트로 import를 더했다면 건드린 모든 앱에서 `pnpm exec eslint --fix`를 돌린다.
 - **`.env.local`이 "변수 없이도 된다"는 확인을 오염시킨다.** Next는 셸에서 변수를 지워도 `.env.local`을 읽는다. 로컬 빌드 통과는 그 변수가 필요 없다는 증거가 아니다. 단위 테스트와 CI(env 파일 없음)로 확인한다.
-- **E2E 포트가 고정이다.** `playwright.config.ts`가 포트를 고정하고 `reuseExistingServer: false`라서 같은 포트에 dev 서버가 떠 있으면 모든 E2E가 "already used"로 실패한다. 실행 전에 `lsof -nP -iTCP:3000-3005 -sTCP:LISTEN`으로 확인하고, 다른 사람이 띄운 서버는 끄지 않는다.
+- **E2E 포트가 고정이다.** `playwright.config.ts`가 포트를 고정하고 `reuseExistingServer: false`라서 같은 포트에 dev 서버가 떠 있으면 모든 E2E가 "already used"로 실패한다. 실행 전에 `lsof -nP -iTCP:3000-3006 -sTCP:LISTEN`으로 확인하고, 다른 사람이 띄운 서버는 끄지 않는다.
 - **한 페이지만 쓰는 slice는 `lint:fsd`가 실패한다.** steiger의 `insignificant-slice` 경고가 `--fail-on-warnings`로 오류가 된다. 한 페이지만 쓰는 코드는 그 페이지의 세그먼트(`_pages/<page>/{api,model,config,ui}`)에 두고, 두 번째 소비처가 생길 때 entities나 core로 옮긴다. `apps/status/src/_pages/home`이 그 예다.
 - **새 `--text-*`·`--blur-*` 토큰은 core `shared/lib/cn.ts` 목록에도 넣는다.** tailwind-merge가 모르는 `text-<이름>`을 글자색으로 보고 다른 `text-*`와 병합할 때 지우고, 모르는 `backdrop-blur-<이름>`은 기본 블러 클래스와 겹쳐 남긴다. `cn.test.ts`가 `shared-styles.css`와 목록이 어긋나면 실패한다.
-- **외부 주소로 가는 next.config rewrite는 proxy가 붙인 `Set-Cookie`를 버린다.** 그래서 client·admin의 `/backend/*`는 `proxy.ts`가 직접 rewrite한다. 이 경로를 next.config rewrite로 되돌리면 갱신한 토큰이 브라우저에 저장되지 않는다.
+- **외부 주소로 가는 next.config rewrite는 proxy가 붙인 `Set-Cookie`를 버린다.** 그래서 client·admin·harness의 `/backend/*`는 `proxy.ts`가 직접 rewrite한다. 이 경로를 next.config rewrite로 되돌리면 갱신한 토큰이 브라우저에 저장되지 않는다.
 - **같은 refresh token으로 동시에 갱신하면 인가 서버가 토큰을 지운다.** 재사용으로 판단하기 때문이다. 갱신은 반드시 core `oauth.ts`의 `refreshTokens`로 해서 한 번으로 합친다. 합치기는 서버 인스턴스 하나 안에서만 되므로 인스턴스가 여럿이면 드물게 다시 로그인하게 된다.
 - **요청 때마다 외부를 호출하는 서버 컴포넌트는 `await connection()`이 필요하다.** 없으면 `next build`가 prerender하면서 빌드 중에 외부를 호출하고 그 결과를 굳힌다.
 - **응답 속도를 재는 요청은 캐시하지 않는다.** `fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(...) })`로 보내고 fetch 앞뒤만 잰다. 캐시가 필요해지면 측정 함수 전체(값과 측정 시각)를 캐시한다.

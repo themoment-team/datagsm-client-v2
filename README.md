@@ -2,7 +2,7 @@
 
 > 광주소프트웨어마이스터고등학교 OAuth & OpenAPI 서비스의 웹 클라이언트
 
-DataGSM Client는 [DataGSM](https://github.com/themoment-team/datagsm-server) 서비스의 웹 프런트엔드입니다. 사용자 웹, 관리자 웹, 기술 문서, 서비스 상태 페이지, OAuth 로그인 화면, 프로젝트 페이지를 하나의 모노레포에서 개발하고 앱마다 따로 배포합니다.
+DataGSM Client는 [DataGSM](https://github.com/themoment-team/datagsm-server) 서비스의 웹 프런트엔드입니다. 사용자 웹, 관리자 웹, 기술 문서, 서비스 상태 페이지, OAuth 로그인 화면, 프로젝트 페이지, AI 하네스를 하나의 모노레포에서 개발하고 앱마다 따로 배포합니다.
 
 ## 앱 구조
 
@@ -14,6 +14,7 @@ DataGSM Client는 [DataGSM](https://github.com/themoment-team/datagsm-server) �
 | **status**   | 서비스 상태 페이지         | 3003 |
 | **oauth**    | OAuth 로그인 화면          | 3004 |
 | **projects** | 프로젝트 페이지            | 3005 |
+| **harness**  | AI 하네스 설치·설정        | 3006 |
 | **core**     | 앱이 함께 쓰는 공통 패키지 | -    |
 
 Next.js, React, TypeScript, Tailwind CSS로 만들고 pnpm과 Turborepo로 관리합니다.

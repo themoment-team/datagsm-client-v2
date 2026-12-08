@@ -4,7 +4,7 @@
 
 ## 변경 내용
 
-<!-- 구현한 내용과 범위에서 제외한 내용을 적어주세요. 영향받는 앱(client, admin, docs, status, projects, oauth, 공통)도 함께 적어주세요. -->
+<!-- 구현한 내용과 범위에서 제외한 내용을 적어주세요. 영향받는 앱(client, admin, docs, status, projects, harness, oauth, 공통)도 함께 적어주세요. -->
 
 ## 검증 결과
 

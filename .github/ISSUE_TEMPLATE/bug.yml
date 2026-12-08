@@ -15,6 +15,7 @@ body:
         - docs (docs.datagsm.kr)
         - status (status.datagsm.kr)
         - projects (projects.datagsm.kr)
+        - harness (AI 하네스)
         - oauth (로그인·회원가입)
         - 공통 (packages, 설정, CI)
     validations:
