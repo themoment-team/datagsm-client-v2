@@ -27,4 +27,9 @@ it('client_id가 없으면 안내만 보여 주고 client_id 줄은 그리지 �
     screen.getByRole('heading', { level: 1, name: '서비스를 찾을 수 없습니다' }),
   ).toBeInTheDocument();
   expect(screen.queryByText('client_id')).not.toBeInTheDocument();
+  expect(
+    screen.getByText(
+      '이 로그인 요청을 처리할 서비스를 찾을 수 없습니다. 서비스 관리자에게 문의하세요.',
+    ),
+  ).toBeInTheDocument();
 });

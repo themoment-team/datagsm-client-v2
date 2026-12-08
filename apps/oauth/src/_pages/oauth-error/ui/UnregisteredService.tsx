@@ -7,11 +7,15 @@ interface UnregisteredServiceProps {
 }
 
 // Figma "케이스 / OAuth · 등록되지 않은 서비스 (404)"(1760:46843). 이동 버튼은 없다.
-// client_id가 없으면 그 줄만 빼고 안내는 그대로 보여 준다.
+// client_id가 없으면 그 줄을 빼고, 본문도 화면에 없는 "이 client_id"를 가리키지 않게 바꾼다.
 export const UnregisteredService = ({ clientId }: UnregisteredServiceProps) => (
   <NotFoundCard
     title="서비스를 찾을 수 없습니다"
-    description="이 client_id로 등록된 서비스가 없습니다. 서비스 관리자에게 문의하세요."
+    description={
+      clientId
+        ? '이 client_id로 등록된 서비스가 없습니다. 서비스 관리자에게 문의하세요.'
+        : '이 로그인 요청을 처리할 서비스를 찾을 수 없습니다. 서비스 관리자에게 문의하세요.'
+    }
   >
     {clientId && (
       <p className="flex gap-2 font-mono text-code-12 text-foreground-muted">
