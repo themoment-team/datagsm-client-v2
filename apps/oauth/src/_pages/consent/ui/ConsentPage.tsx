@@ -1,12 +1,12 @@
 import { SessionTimer } from '@datagsm/core/entities/auth-session';
-import { cn } from '@datagsm/core/shared/lib';
-import { Button, buttonVariants } from '@datagsm/core/shared/ui/button';
+import { Button } from '@datagsm/core/shared/ui/button';
 import { Skeleton } from '@datagsm/core/shared/ui/skeleton';
 
 import { type Scope, ScopeList } from '@/entities/scope';
 import { withSubjectParticle } from '@/shared/lib';
 import { AuthWindow } from '@/shared/ui/auth-window';
-import { InvalidAccessNotice } from '@/widgets/auth-notice';
+import { ServiceUnavailableWindow } from '@/shared/ui/service-unavailable';
+import { InvalidAccessNotice, SessionExpiredNotice } from '@/widgets/auth-notice';
 
 type ConsentPageProps =
   | { status: 'loading' }
@@ -15,16 +15,19 @@ type ConsentPageProps =
       clientName: string;
       scopes: Scope[];
       sessionRemainingSeconds: number;
-      approving?: boolean;
+      // 승인·거부 중 처리하고 있는 쪽. 있으면 두 버튼을 막고, 누른 버튼만 "처리 중…"으로 바꾼다.
+      pending?: 'approve' | 'deny';
       onApprove: () => void;
       onDeny: () => void;
     }
   | { status: 'unavailable'; docsUrl: string; statusUrl: string }
-  | { status: 'invalid' };
+  | { status: 'invalid' }
+  | { status: 'expired' };
 
 // Figma DataGSMv2 "WF/OAuth modal"의 SSO 동의 상태(Consent·Consent loading·Unavailable·Invalid, node 1037:444·494·532·552)다.
+// expired는 "케이스 / SSO 동의 · 동의 시간 만료·인증 세션 만료"로, 로그인의 만료 화면과 같은 창(SessionExpiredNotice)을 쓴다.
 // 화면만 그린다. 데이터와 승인·거부 처리는 쓰는 쪽이 status와 콜백으로 넘긴다.
-// 승인 처리 중(approving)은 Figma 설명대로 두 버튼을 막고 승인 라벨을 "처리 중…"으로 바꾼다.
+// 처리 중(pending)은 Figma 설명대로 두 버튼을 막고, 누른 버튼의 라벨만 "처리 중…"으로 바꾼다.
 export const ConsentPage = (props: ConsentPageProps) => {
   switch (props.status) {
     case 'loading':
@@ -60,47 +63,26 @@ export const ConsentPage = (props: ConsentPageProps) => {
             <Button
               variant="secondary"
               className="flex-1"
-              disabled={props.approving}
+              disabled={props.pending !== undefined}
               onClick={props.onDeny}
             >
-              거부
+              {props.pending === 'deny' ? '처리 중…' : '거부'}
             </Button>
-            <Button className="flex-1" disabled={props.approving} onClick={props.onApprove}>
-              {props.approving ? '처리 중…' : '승인'}
+            <Button
+              className="flex-1"
+              disabled={props.pending !== undefined}
+              onClick={props.onApprove}
+            >
+              {props.pending === 'approve' ? '처리 중…' : '승인'}
             </Button>
           </div>
         </AuthWindow>
       );
     case 'unavailable':
-      return (
-        <AuthWindow
-          title="서비스 정보를 불러오지 못했습니다"
-          description={
-            <>
-              잠시 뒤 다시 시도하세요.
-              <br />
-              문제가 계속되면 서버 장애일 수 있습니다. 기술문서나 서버 상태를 확인하세요.
-            </>
-          }
-        >
-          {/* 다른 앱으로 가는 이동이라 Link가 아닌 <a>에 버튼 모양만 입힌다. */}
-          <div className="flex gap-2">
-            <a
-              href={props.docsUrl}
-              className={cn(buttonVariants({ variant: 'secondary' }), 'flex-1')}
-            >
-              기술문서
-            </a>
-            <a
-              href={props.statusUrl}
-              className={cn(buttonVariants({ variant: 'secondary' }), 'flex-1')}
-            >
-              서버 상태 확인
-            </a>
-          </div>
-        </AuthWindow>
-      );
+      return <ServiceUnavailableWindow docsUrl={props.docsUrl} statusUrl={props.statusUrl} />;
     case 'invalid':
       return <InvalidAccessNotice />;
+    case 'expired':
+      return <SessionExpiredNotice />;
   }
 };
