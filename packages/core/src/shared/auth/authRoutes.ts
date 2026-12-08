@@ -107,8 +107,9 @@ export const createAuthRoutes = (env: OauthEnv) => {
     }
 
     // 인가 서버의 요청 한도 초과(429)는 이 오류로 온다. 잠시 뒤 다시 하면 되는 경우라 문구를 나눈다.
+    // 이 주소는 code가 없고 임시 쿠키도 지워져 새로고침으로는 다시 할 수 없으므로 로그인부터 다시 하라고 안내한다.
     if (error === 'temporarily_unavailable') {
-      return callbackFailure('로그인 요청이 많습니다. 잠시 뒤 다시 시도해 주세요.', 503);
+      return callbackFailure('로그인 요청이 많습니다. 잠시 뒤 다시 로그인해 주세요.', 503);
     }
 
     if (error || !code) {

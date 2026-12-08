@@ -150,7 +150,7 @@ describe('callback', () => {
     );
 
     expect(response.status).toBe(503);
-    expect(await response.text()).toContain('잠시 뒤 다시 시도해 주세요');
+    expect(await response.text()).toContain('잠시 뒤 다시 로그인해 주세요');
     expect(fetch).not.toHaveBeenCalled();
   });
 
