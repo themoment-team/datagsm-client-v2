@@ -8,6 +8,7 @@ const valid = {
   APP_DOCS_URL: 'https://docs.datagsm.kr',
   APP_STATUS_URL: 'https://status.datagsm.kr',
   APP_PROJECTS_URL: 'https://projects.datagsm.kr',
+  APP_HARNESS_URL: 'https://harness.datagsm.kr',
 };
 
 describe('AppUrlsEnvSchema', () => {
@@ -34,5 +35,6 @@ it('toAppUrls는 앱 ID별 주소로 바꾸고 끝의 /를 뗀다', () => {
     docs: 'https://docs.datagsm.kr',
     status: 'https://status.datagsm.kr',
     projects: 'https://projects.datagsm.kr',
+    harness: 'https://harness.datagsm.kr',
   });
 });

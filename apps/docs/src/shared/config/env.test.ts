@@ -5,6 +5,7 @@ const APP_URLS = {
   APP_DOCS_URL: 'http://localhost:3002',
   APP_STATUS_URL: 'http://localhost:3003',
   APP_PROJECTS_URL: 'http://localhost:3005',
+  APP_HARNESS_URL: 'http://localhost:3006',
 };
 
 // env.ts는 불러오는 시점에 검증하므로, 케이스마다 모듈을 새로 불러온다.

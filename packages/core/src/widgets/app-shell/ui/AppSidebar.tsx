@@ -21,7 +21,7 @@ interface AppSidebarProps {
   footerItems: SidebarItem[];
   // 로고 옆에 붙는 표시다. 관리자 웹은 '관리자'를 넘긴다.
   badge?: string;
-  // 로그인하는 앱(client, admin)만 넘긴다. 넘기면 계정 메뉴 끝에 로그아웃 버튼을 둔다.
+  // 로그인하는 앱(client, admin, harness)만 넘긴다. 넘기면 계정 메뉴 끝에 로그아웃 버튼을 둔다.
   // 공개 앱(docs, status, projects)은 로그인 상태를 모르므로 로그아웃 버튼이 없다.
   idpLogoutUrl?: string;
 }

@@ -32,6 +32,7 @@ export default defineConfig({
       APP_DOCS_URL: 'http://localhost:3002',
       APP_STATUS_URL: 'http://localhost:3003',
       APP_PROJECTS_URL: 'http://localhost:3005',
+      APP_HARNESS_URL: 'http://localhost:3006',
       API_BASE_URL: apiBaseURL,
     },
     reuseExistingServer: false,

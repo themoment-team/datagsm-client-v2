@@ -13,6 +13,7 @@ const appUrls = {
   docs: 'https://docs.datagsm.kr',
   status: 'https://status.datagsm.kr',
   projects: 'https://projects.datagsm.kr',
+  harness: 'https://harness.datagsm.kr',
 };
 
 const renderSidebar = (currentApp: 'client' | 'docs') =>
@@ -37,7 +38,7 @@ it('같은 앱 메뉴는 앱 안 경로로, 다른 앱 메뉴는 그 앱 주소�
   expect(within(nav).getByRole('link', { name: 'API 키' })).toHaveAttribute('href', '/api-keys');
   expect(within(nav).getByRole('link', { name: 'AI 하네스' })).toHaveAttribute(
     'href',
-    '/ai-harness',
+    'https://harness.datagsm.kr',
   );
   expect(within(nav).getByRole('link', { name: '문서' })).toHaveAttribute(
     'href',

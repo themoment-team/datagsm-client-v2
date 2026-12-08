@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { AppEnvSchema } from './appEnv';
 
 // 사이드바로 서로 오가는 앱이다. admin과 oauth는 따로 쓰는 앱이라 넣지 않는다.
-export type AppId = 'client' | 'docs' | 'status' | 'projects';
+export type AppId = 'client' | 'docs' | 'status' | 'projects' | 'harness';
 
 export type AppUrls = Record<AppId, string>;
 
@@ -16,6 +16,7 @@ export const AppUrlsEnvSchema = z.object({
   APP_DOCS_URL: AppUrlSchema,
   APP_STATUS_URL: AppUrlSchema,
   APP_PROJECTS_URL: AppUrlSchema,
+  APP_HARNESS_URL: AppUrlSchema,
 });
 
 export type AppUrlsEnv = z.infer<typeof AppUrlsEnvSchema>;
@@ -26,6 +27,7 @@ export const readAppUrlsEnv = (source: Record<string, string | undefined>) => ({
   APP_DOCS_URL: source.APP_DOCS_URL,
   APP_STATUS_URL: source.APP_STATUS_URL,
   APP_PROJECTS_URL: source.APP_PROJECTS_URL,
+  APP_HARNESS_URL: source.APP_HARNESS_URL,
 });
 
 // 끝의 /는 떼어 둔다. 링크는 주소 뒤에 /로 시작하는 경로를 붙여 만든다.
@@ -37,5 +39,6 @@ export const toAppUrls = (env: AppUrlsEnv): AppUrls => {
     docs: trim(env.APP_DOCS_URL),
     status: trim(env.APP_STATUS_URL),
     projects: trim(env.APP_PROJECTS_URL),
+    harness: trim(env.APP_HARNESS_URL),
   };
 };
