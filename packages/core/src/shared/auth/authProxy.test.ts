@@ -13,6 +13,7 @@ const env = {
 };
 
 const authProxy = createAuthProxy(env);
+const sharedProxy = createAuthProxy(env, { shareSignedIn: true });
 
 const request = (path: string, init: { method?: string; headers?: Record<string, string> } = {}) =>
   new NextRequest(new URL(path, 'https://datagsm.kr'), init);
@@ -176,5 +177,50 @@ describe('/backend', () => {
     );
 
     expect(response.headers.get('x-middleware-request-authorization')).toBe('Bearer token');
+  });
+});
+
+describe('로그인 표시 쿠키(shareSignedIn)', () => {
+  it('토큰을 갱신하면 표시 쿠키도 다시 저장한다', async () => {
+    const response = await sharedProxy(
+      request('/api-keys', { headers: { cookie: 'datagsm_rt=refresh-1' } }),
+    );
+
+    expect(response.cookies.get('datagsm_signed_in')).toMatchObject({
+      value: '1',
+      domain: 'datagsm.kr',
+      maxAge: 30 * 24 * 60 * 60,
+    });
+  });
+
+  it('refresh token이 거부되면 표시 쿠키도 지운다', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ error: 'invalid_grant' }, { status: 400 }),
+    );
+
+    const response = await sharedProxy(
+      request('/api-keys', { headers: { cookie: 'datagsm_rt=refresh-1' } }),
+    );
+
+    expect(response.cookies.get('datagsm_signed_in')).toMatchObject({
+      value: '',
+      domain: 'datagsm.kr',
+    });
+  });
+
+  it('갱신하지 않은 요청은 표시 쿠키를 건드리지 않는다', async () => {
+    const response = await sharedProxy(
+      request('/api-keys', { headers: { cookie: 'datagsm_at=access-1' } }),
+    );
+
+    expect(response.cookies.get('datagsm_signed_in')).toBeUndefined();
+  });
+
+  it('shareSignedIn을 켜지 않은 앱(admin)은 갱신해도 표시 쿠키를 저장하지 않는다', async () => {
+    const response = await authProxy(
+      request('/api-keys', { headers: { cookie: 'datagsm_rt=refresh-1' } }),
+    );
+
+    expect(response.cookies.get('datagsm_signed_in')).toBeUndefined();
   });
 });

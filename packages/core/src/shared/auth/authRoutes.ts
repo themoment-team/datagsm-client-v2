@@ -4,9 +4,11 @@ import type { OauthEnv } from '@datagsm/core/shared/config';
 
 import {
   CALLBACK_PATH,
+  clearSignedInCookie,
   clearTokenCookies,
   cookieOptions,
   LOGIN_FLOW_COOKIE,
+  setSignedInCookie,
   setTokenCookies,
 } from './cookies';
 import {
@@ -63,8 +65,21 @@ const callbackResponse = (response: NextResponse) => {
 const callbackFailure = (message: string, status: number) =>
   callbackResponse(new NextResponse(message, { status }));
 
+export interface AuthRoutesOptions {
+  // client만 켠다. 로그인하면 로그인 표시 쿠키를 저장하고 로그아웃하면 지운다(cookies.ts의 SIGNED_IN_COOKIE).
+  shareSignedIn?: boolean;
+  // POST /api/logout을 받아 줄 다른 앱의 주소다. docs·status·projects의 로그아웃 버튼이 client로 보낸다.
+  // 이 앱 자신의 주소는 늘 허용한다.
+  logoutOrigins?: string[];
+}
+
 // client·admin이 같은 동작을 쓰므로 core가 Route Handler를 만들고, 앱은 검증한 env만 넘긴다.
-export const createAuthRoutes = (env: OauthEnv) => {
+export const createAuthRoutes = (
+  env: OauthEnv,
+  { shareSignedIn = false, logoutOrigins = [] }: AuthRoutesOptions = {},
+) => {
+  const allowedLogoutOrigins = new Set(logoutOrigins.map((url) => new URL(url).origin));
+
   // GET /api/login?returnTo=/path → 인가 서버로 보낸다. 로그인 화면은 oauth 앱이 띄운다.
   const login = async (request: NextRequest) => {
     const state = createRandomToken();
@@ -127,6 +142,10 @@ export const createAuthRoutes = (env: OauthEnv) => {
       );
       setTokenCookies(request, response, tokens);
 
+      if (shareSignedIn) {
+        setSignedInCookie(request, response);
+      }
+
       return response;
     } catch {
       return callbackFailure('로그인을 완료하지 못했습니다. 잠시 뒤 다시 시도해 주세요.', 502);
@@ -135,13 +154,23 @@ export const createAuthRoutes = (env: OauthEnv) => {
 
   // POST /api/logout → 이 앱의 토큰 쿠키(access, refresh)를 지운다.
   // 인가 서버(IdP) 세션은 브라우저가 이 요청 전에 직접 끝낸다(features/logout의 LogoutButton).
+  // 쿠키가 자동으로 실리므로 이 앱과 logoutOrigins에서 온 요청만 받는다(CSRF).
   const logout = (request: NextRequest) => {
-    if (request.headers.get('origin') !== request.nextUrl.origin) {
+    const origin = request.headers.get('origin');
+
+    if (
+      origin !== request.nextUrl.origin &&
+      (origin === null || !allowedLogoutOrigins.has(origin))
+    ) {
       return new NextResponse(null, { status: 403 });
     }
 
     const response = NextResponse.redirect(new URL('/', request.nextUrl.origin), 303);
     clearTokenCookies(response);
+
+    if (shareSignedIn) {
+      clearSignedInCookie(request, response);
+    }
 
     return response;
   };

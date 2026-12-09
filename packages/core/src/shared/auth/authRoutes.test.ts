@@ -217,3 +217,90 @@ it.each([
 ])('돌아갈 경로 %s는 %s로 바꾼다', (input, expected) => {
   expect(toSafeReturnTo(input)).toBe(expected);
 });
+
+describe('로그인 표시 쿠키(shareSignedIn)', () => {
+  const shared = createAuthRoutes(env, {
+    shareSignedIn: true,
+    logoutOrigins: ['https://docs.datagsm.kr/', 'https://status.datagsm.kr'],
+  });
+  const flow = { state: 'state-1', codeVerifier: 'verifier-1', returnTo: '/' };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('로그인하면 모든 서브도메인이 읽는 표시 쿠키를 refresh token과 같은 수명으로 저장한다', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({ access_token: 'access-1', refresh_token: 'refresh-1', expires_in: 3600 }),
+      ),
+    );
+
+    const response = await shared.callback(
+      request('/api/callback?code=code-1&state=state-1', {
+        headers: { cookie: loginFlowCookie(flow) },
+      }),
+    );
+
+    expect(response.cookies.get('datagsm_signed_in')).toMatchObject({
+      value: '1',
+      domain: 'datagsm.kr',
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 30 * 24 * 60 * 60,
+    });
+  });
+
+  it('로그인이 실패하면 표시 쿠키를 저장하지 않는다', async () => {
+    const response = await shared.callback(
+      request('/api/callback?error=access_denied&state=state-1', {
+        headers: { cookie: loginFlowCookie(flow) },
+      }),
+    );
+
+    expect(response.cookies.get('datagsm_signed_in')).toBeUndefined();
+  });
+
+  it('로그아웃하면 표시 쿠키도 같은 Domain으로 지운다', () => {
+    const response = shared.logout(
+      request('/api/logout', { method: 'POST', headers: { origin: 'https://datagsm.kr' } }),
+    );
+
+    expect(response.cookies.get('datagsm_signed_in')).toMatchObject({
+      value: '',
+      domain: 'datagsm.kr',
+    });
+  });
+
+  it('logoutOrigins에 넣은 다른 앱에서 온 로그아웃은 받아 이 앱의 홈으로 보낸다', () => {
+    const response = shared.logout(
+      request('/api/logout', { method: 'POST', headers: { origin: 'https://docs.datagsm.kr' } }),
+    );
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get('location')).toBe('https://datagsm.kr/');
+    expect(response.cookies.get('datagsm_at')?.value).toBe('');
+  });
+
+  it.each([['https://projects.datagsm.kr'], ['https://evil.example'], [undefined]])(
+    '목록에 없는 곳(%s)에서 온 로그아웃은 403으로 막는다',
+    (origin) => {
+      const response = shared.logout(
+        request('/api/logout', { method: 'POST', headers: origin ? { origin } : {} }),
+      );
+
+      expect(response.status).toBe(403);
+    },
+  );
+
+  it('shareSignedIn을 켜지 않은 앱(admin)은 표시 쿠키를 건드리지 않는다', () => {
+    const response = logout(
+      request('/api/logout', { method: 'POST', headers: { origin: 'https://datagsm.kr' } }),
+    );
+
+    expect(response.cookies.get('datagsm_signed_in')).toBeUndefined();
+  });
+});

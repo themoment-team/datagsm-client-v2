@@ -4,9 +4,11 @@ import type { AppEnv, OauthEnv } from '@datagsm/core/shared/config';
 
 import {
   ACCESS_TOKEN_COOKIE,
+  clearSignedInCookie,
   clearTokenCookies,
   LOGIN_PATH,
   REFRESH_TOKEN_COOKIE,
+  setSignedInCookie,
   setTokenCookies,
 } from './cookies';
 import { OauthTokenError, type OauthTokens, refreshTokens } from './oauth';
@@ -17,8 +19,17 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 // 1. access token 쿠키가 없고 refresh token이 있으면 먼저 갱신한다.
 // 2. /backend/*는 토큰을 Authorization 헤더에 담아 API 서버로 넘긴다.
 // 3. 그 밖에 matcher에 걸린 페이지는 토큰이 없으면 로그인으로 보낸다.
+export interface AuthProxyOptions {
+  // client만 켠다. 토큰을 갱신하면 로그인 표시 쿠키도 다시 저장하고, 갱신이 거절되면 지운다.
+  shareSignedIn?: boolean;
+}
+
 export const createAuthProxy =
-  (env: OauthEnv & Pick<AppEnv, 'API_BASE_URL'>) => async (request: NextRequest) => {
+  (
+    env: OauthEnv & Pick<AppEnv, 'API_BASE_URL'>,
+    { shareSignedIn = false }: AuthProxyOptions = {},
+  ) =>
+  async (request: NextRequest) => {
     const { pathname, search, origin } = request.nextUrl;
     const isBackend = pathname.startsWith('/backend/');
 
@@ -81,8 +92,16 @@ export const createAuthProxy =
 
     if (refreshed) {
       setTokenCookies(request, response, refreshed);
+
+      if (shareSignedIn) {
+        setSignedInCookie(request, response);
+      }
     } else if (refreshRejected) {
       clearTokenCookies(response);
+
+      if (shareSignedIn) {
+        clearSignedInCookie(request, response);
+      }
     }
 
     return response;
