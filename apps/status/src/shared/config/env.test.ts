@@ -22,12 +22,18 @@ beforeEach(() => {
   for (const [key, value] of Object.entries({ ...STATUS_BASE_URLS, ...APP_URLS })) {
     vi.stubEnv(key, value);
   }
+
+  vi.stubEnv('OAUTH_AUTHORIZATION_BASE_URL', 'http://localhost:8083');
 });
 
 it('상태 서버 base URL이 모두 올바르면 값을 그대로 준다', async () => {
   const { env } = await import('./env');
 
-  expect(env).toEqual({ ...STATUS_BASE_URLS, ...APP_URLS });
+  expect(env).toEqual({
+    ...STATUS_BASE_URLS,
+    ...APP_URLS,
+    OAUTH_AUTHORIZATION_BASE_URL: 'http://localhost:8083',
+  });
 });
 
 it.each(Object.keys(STATUS_BASE_URLS))('%s가 없으면 throw한다', async (key) => {
@@ -56,4 +62,10 @@ it('사이드바 앱 주소가 없으면 throw한다', async () => {
   vi.stubEnv('APP_PROJECTS_URL', undefined);
 
   await expect(import('./env')).rejects.toThrow('APP_PROJECTS_URL: 값이 없습니다');
+});
+
+it('로그아웃 버튼의 인가 서버 주소(OAUTH_AUTHORIZATION_BASE_URL)가 없으면 throw한다', async () => {
+  vi.stubEnv('OAUTH_AUTHORIZATION_BASE_URL', undefined);
+
+  await expect(import('./env')).rejects.toThrow('OAUTH_AUTHORIZATION_BASE_URL: 값이 없습니다');
 });

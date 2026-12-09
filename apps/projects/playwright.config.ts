@@ -11,6 +11,23 @@ export default defineConfig({
   reporter: 'list',
   use: {
     trace: 'retain-on-failure',
+    // 화면은 client에 로그인한 사용자에게만 보이므로, client가 저장하는 로그인 표시 쿠키를 넣어 둔다.
+    // 쿠키 이름은 core shared/auth/cookies.ts의 SIGNED_IN_COOKIE다. 로그아웃 상태는 signed-out.spec.ts가 확인한다.
+    storageState: {
+      cookies: [
+        {
+          name: 'datagsm_signed_in',
+          value: '1',
+          domain: 'localhost',
+          path: '/',
+          expires: -1,
+          httpOnly: true,
+          secure: false,
+          sameSite: 'Lax',
+        },
+      ],
+      origins: [],
+    },
   },
   projects: [
     {
@@ -26,12 +43,14 @@ export default defineConfig({
     command: process.env.CI
       ? `pnpm exec next start --port ${port}`
       : `pnpm build && pnpm exec next start --port ${port}`,
-    url: baseURL,
+    // /는 로그인 표시 쿠키가 없으면 client로 리다이렉트하므로, 준비 확인은 리다이렉트하지 않는 정적 파일로 한다.
+    url: `${baseURL}/icon.svg`,
     env: {
       APP_CLIENT_URL: 'http://localhost:3000',
       APP_DOCS_URL: 'http://localhost:3002',
       APP_STATUS_URL: 'http://localhost:3003',
       APP_PROJECTS_URL: 'http://localhost:3005',
+      OAUTH_AUTHORIZATION_BASE_URL: 'http://localhost:8083',
       API_BASE_URL: apiBaseURL,
     },
     reuseExistingServer: false,

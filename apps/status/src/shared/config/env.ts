@@ -1,6 +1,7 @@
 import {
   AppEnvSchema,
   AppUrlsEnvSchema,
+  OauthEnvSchema,
   parseEnv,
   readAppUrlsEnv,
 } from '@datagsm/core/shared/config';
@@ -18,6 +19,8 @@ const StatusEnvSchema = z.object({
   STATUS_OAUTH_RESOURCE_BASE_URL: BaseUrlSchema,
   // 사이드바에서 다른 앱으로 이동할 주소다.
   ...AppUrlsEnvSchema.shape,
+  // 사이드바 로그아웃 버튼이 SSO 세션을 끝낼 인가 서버 주소다.
+  OAUTH_AUTHORIZATION_BASE_URL: OauthEnvSchema.shape.OAUTH_AUTHORIZATION_BASE_URL,
 });
 
 export const env = parseEnv(StatusEnvSchema, {
@@ -26,4 +29,5 @@ export const env = parseEnv(StatusEnvSchema, {
   STATUS_OAUTH_AUTHORIZATION_BASE_URL: process.env.STATUS_OAUTH_AUTHORIZATION_BASE_URL,
   STATUS_OAUTH_RESOURCE_BASE_URL: process.env.STATUS_OAUTH_RESOURCE_BASE_URL,
   ...readAppUrlsEnv(process.env),
+  OAUTH_AUTHORIZATION_BASE_URL: process.env.OAUTH_AUTHORIZATION_BASE_URL,
 });
