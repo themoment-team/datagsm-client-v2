@@ -3,11 +3,13 @@
 import { useState } from 'react';
 
 import { Button } from '@datagsm/core/shared/ui/button';
+import { CheckboxOption } from '@datagsm/core/shared/ui/checkbox-option';
 import { CopyValue } from '@datagsm/core/shared/ui/copy-value';
 import { Dialog } from '@datagsm/core/shared/ui/dialog';
 import { CopyIcon } from '@datagsm/core/shared/ui/icon';
 import { Notice } from '@datagsm/core/shared/ui/notice';
 import { SwitchField } from '@datagsm/core/shared/ui/switch-field';
+import { TextButton } from '@datagsm/core/shared/ui/text-button';
 import { toast } from '@datagsm/core/shared/ui/toast';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useController, useForm } from 'react-hook-form';
@@ -15,7 +17,12 @@ import { useController, useForm } from 'react-hook-form';
 import { useCreateHarnessConfigPullRequest } from '../api/useCreateHarnessConfigPullRequest';
 import { usePreviewHarnessConfig } from '../api/usePreviewHarnessConfig';
 import { formatRepositoryUrl, toastApiError } from '../lib/format';
-import { type HarnessConfigRequest, HarnessConfigSchema } from '../model/harnessConfigSchema';
+import { getHarnessGroups, toggleHarnessGroup } from '../lib/harnessItems';
+import {
+  type HarnessConfigFormValues,
+  type HarnessConfigRequest,
+  HarnessConfigSchema,
+} from '../model/harnessConfigSchema';
 import { useRelatedHelpSection } from '../model/relatedHelpSection';
 import type { HarnessPullRequest, HarnessRepositoryDetail } from '../model/types';
 import { ConfigDiff } from './ConfigDiff';
@@ -33,14 +40,28 @@ interface ConfigDialogProps {
   repositoryUrl: string;
 }
 
-const toDefaultValues = (detail: HarnessRepositoryDetail): HarnessConfigRequest => ({
+const toDefaultValues = (detail: HarnessRepositoryDetail): HarnessConfigFormValues => ({
   enabled: detail.config.enabled,
   selectedItemIds: detail.items.filter((item) => item.selected).map((item) => item.id),
+  groups: detail.config.groups,
 });
+
+const sameGroups = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((group) => b.includes(group));
+
+// groups는 바꿨을 때만 보낸다. 기본 그룹을 따르는 저장소에 같은 값을 적어 넣으면 바뀐 게 없는데도 설정이 달라지기 때문이다.
+const toRequest = (
+  { enabled, selectedItemIds, groups }: HarnessConfigFormValues,
+  detail: HarnessRepositoryDetail,
+): HarnessConfigRequest =>
+  sameGroups(groups, detail.config.groups)
+    ? { enabled, selectedItemIds }
+    : { enabled, selectedItemIds, groups };
 
 // Figma "Flow 34"의 오른쪽 카드. 항목 고르기(1/3) → 변경 미리보기(2/3) → 설정 PR 완료 알림(3/3).
 // 미리보기한 선택 그대로(preview.variables) 설정 PR을 만든다. 사용자가 확인하지 않은 변경이 PR로 나가지 않게 하려는 것이다.
-// 자동으로 받을 도구(groups)와 '고정 선택으로 바꾸기'는 서버 요청에 groups가 생기면 1단계에 더한다.
+// 자동 수신(groups가 있음)이면 1단계에 '자동으로 받을 도구'와 '고정 선택으로 바꾸기'를 둔다(Figma "Flow 34 · 2").
+// 고정 선택이면 항목만 고른다("케이스 / 고정 선택으로 바꾼 뒤"). 도구를 모두 빼도 고정 선택이 된다(서버와 같은 규칙).
 export const ConfigDialog = ({ open, onClose, detail, repositoryUrl }: ConfigDialogProps) => {
   const { owner, repo } = detail;
   const [step, setStep] = useState<Step>('pick');
@@ -50,6 +71,8 @@ export const ConfigDialog = ({ open, onClose, detail, repositoryUrl }: ConfigDia
     defaultValues: toDefaultValues(detail),
   });
   const { field: selectedItemIds } = useController({ control, name: 'selectedItemIds' });
+  const { field: groups } = useController({ control, name: 'groups' });
+  const groupOptions = getHarnessGroups(detail.items);
   const preview = usePreviewHarnessConfig(owner, repo);
   const create = useCreateHarnessConfigPullRequest(owner, repo);
   useRelatedHelpSection(open ? (step === 'pick' ? 'items' : 'config-pr') : null);
@@ -68,8 +91,20 @@ export const ConfigDialog = ({ open, onClose, detail, repositoryUrl }: ConfigDia
     preview.reset();
   };
 
-  const handleNext = (values: HarnessConfigRequest) => {
-    preview.mutate(values, {
+  const handleGroupChange = (group: string, checked: boolean) => {
+    const next = toggleHarnessGroup(
+      detail.items,
+      selectedItemIds.value,
+      groups.value,
+      group,
+      checked,
+    );
+    groups.onChange(next.groups);
+    selectedItemIds.onChange(next.selectedIds);
+  };
+
+  const handleNext = (values: HarnessConfigFormValues) => {
+    preview.mutate(toRequest(values, detail), {
       onSuccess: () => setStep('preview'),
       onError: (error) => toastApiError(error, '변경 내용을 계산하지 못했습니다.'),
     });
@@ -177,6 +212,32 @@ export const ConfigDialog = ({ open, onClose, detail, repositoryUrl }: ConfigDia
           description="새 변경을 동기화 PR로 받습니다."
           {...register('enabled')}
         />
+        {groups.value.length > 0 && (
+          <>
+            <div className="flex flex-col items-start gap-2">
+              <Notice className="w-full">
+                새 항목을 자동으로 받습니다. 고정 선택으로 바꾸면 지금 받는 항목만 유지합니다.
+              </Notice>
+              <TextButton onClick={() => groups.onChange([])}>고정 선택으로 바꾸기</TextButton>
+            </div>
+            <section aria-labelledby="harness-groups-title" className="flex flex-col gap-2">
+              <h3 id="harness-groups-title" className="text-label-14 text-foreground">
+                자동으로 받을 도구
+              </h3>
+              <ul>
+                {groupOptions.map(({ id, label }) => (
+                  <li key={id} className="border-t border-line py-2">
+                    <CheckboxOption
+                      label={label}
+                      checked={groups.value.includes(id)}
+                      onChange={(event) => handleGroupChange(id, event.target.checked)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </>
+        )}
         <ItemPicker
           items={detail.items}
           selectedIds={selectedItemIds.value}

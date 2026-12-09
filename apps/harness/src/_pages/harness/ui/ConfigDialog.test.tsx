@@ -136,3 +136,21 @@ it('바뀐 설정이 없으면 설정 PR을 만들 수 없다', async () => {
   fireEvent.click(screen.getByRole('button', { name: '이전' }));
   await waitFor(() => expect(screen.getByText('1 / 3')).toBeInTheDocument());
 });
+
+it('자동 수신이면 받을 도구를 보여 주고, 고정 선택으로 바꾸면 빈 groups를 보낸다', async () => {
+  post.mockResolvedValueOnce(preview(true));
+  renderDialog();
+
+  expect(screen.getByRole('checkbox', { name: 'Claude' })).toBeChecked();
+  fireEvent.click(screen.getByRole('button', { name: '고정 선택으로 바꾸기' }));
+
+  expect(screen.queryByRole('heading', { name: '자동으로 받을 도구' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '다음' }));
+
+  await waitFor(() =>
+    expect(post).toHaveBeenLastCalledWith(
+      '/v1/harness/repositories/themoment-team/datagsm-client/config/preview',
+      { enabled: true, selectedItemIds: ['claude/skills/data-and-forms'], groups: [] },
+    ),
+  );
+});

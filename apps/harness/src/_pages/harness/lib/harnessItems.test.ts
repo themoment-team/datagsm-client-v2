@@ -1,7 +1,13 @@
 import { expect, it } from 'vitest';
 
 import type { HarnessItem } from '../model/types';
-import { getHarnessItemName, groupHarnessItems, summarizeReceivedItems } from './harnessItems';
+import {
+  getHarnessGroups,
+  getHarnessItemName,
+  groupHarnessItems,
+  summarizeReceivedItems,
+  toggleHarnessGroup,
+} from './harnessItems';
 
 const item = (id: string, overrides: Partial<HarnessItem> = {}): HarnessItem => ({
   id,
@@ -68,4 +74,46 @@ it('받는 항목은 받는 것만 세고 Skills·Agents 말고는 도구별 한
     { tool: 'Claude', kind: 'Hooks · Settings', count: 2 },
     { tool: 'Gemini', kind: 'Settings', count: 1 },
   ]);
+});
+
+it('자동으로 받을 도구는 항목이 속한 그룹을 서버 순서대로 모은다', () => {
+  expect(
+    getHarnessGroups([
+      item('claude/skills/git-commit'),
+      item('codex/config', { groups: ['codex'] }),
+      item('nextjs/fsd/steiger-config', { groups: [] }),
+      item('gemini/settings', { groups: ['gemini'] }),
+    ]),
+  ).toEqual([
+    { id: 'claude', label: 'Claude' },
+    { id: 'codex', label: 'Codex' },
+    { id: 'gemini', label: 'Gemini' },
+  ]);
+});
+
+it('도구를 더하면 그 그룹 항목을 고르고, 빼면 남은 그룹이 받지 않는 항목만 뺀다', () => {
+  const items = [
+    item('claude/skills/git-commit'),
+    item('codex/config', { groups: ['codex'] }),
+    item('shared/item', { groups: ['claude', 'codex'] }),
+    item('nextjs/fsd/steiger-config', { groups: [] }),
+  ];
+
+  const added = toggleHarnessGroup(items, ['claude/skills/git-commit'], ['claude'], 'codex', true);
+  expect(added).toEqual({
+    groups: ['claude', 'codex'],
+    selectedIds: ['claude/skills/git-commit', 'codex/config', 'shared/item'],
+  });
+
+  const removed = toggleHarnessGroup(
+    items,
+    [...added.selectedIds, 'nextjs/fsd/steiger-config'],
+    added.groups,
+    'claude',
+    false,
+  );
+  expect(removed).toEqual({
+    groups: ['codex'],
+    selectedIds: ['codex/config', 'shared/item', 'nextjs/fsd/steiger-config'],
+  });
 });

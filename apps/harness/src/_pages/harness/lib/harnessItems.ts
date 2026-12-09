@@ -111,3 +111,44 @@ export const summarizeReceivedItems = (items: HarnessItem[]): ReceivedItemRow[] 
     count,
   }));
 };
+
+export interface HarnessGroupOption {
+  // claude
+  id: string;
+  // Claude
+  label: string;
+}
+
+// '자동으로 받을 도구'의 선택지다. 항목이 속한 그룹을 서버 순서대로 모은다(Figma: Claude · Codex · Gemini).
+export const getHarnessGroups = (items: HarnessItem[]): HarnessGroupOption[] =>
+  [...new Set(items.flatMap((item) => item.groups))].map((id) => ({ id, label: toolLabel(id) }));
+
+// 도구를 자동으로 받기로 하면 그 그룹 항목을 모두 고르고, 빼면 남은 그룹이 받지 않는 그 그룹 항목을 뺀다.
+// 직접 고른 항목(그룹에 없는 항목 등)은 그대로 둔다.
+export const toggleHarnessGroup = (
+  items: HarnessItem[],
+  selectedIds: string[],
+  groups: string[],
+  group: string,
+  checked: boolean,
+) => {
+  const nextGroups = checked ? [...groups, group] : groups.filter((value) => value !== group);
+  const groupItemIds = items.filter((item) => item.groups.includes(group)).map((item) => item.id);
+
+  if (checked) {
+    return { groups: nextGroups, selectedIds: [...new Set([...selectedIds, ...groupItemIds])] };
+  }
+
+  const keptByOtherGroups = new Set(
+    items
+      .filter((item) => item.groups.some((value) => nextGroups.includes(value)))
+      .map((item) => item.id),
+  );
+
+  return {
+    groups: nextGroups,
+    selectedIds: selectedIds.filter(
+      (id) => !groupItemIds.includes(id) || keptByOtherGroups.has(id),
+    ),
+  };
+};
