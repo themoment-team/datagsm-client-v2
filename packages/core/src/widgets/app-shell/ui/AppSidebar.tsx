@@ -21,9 +21,10 @@ interface AppSidebarProps {
   footerItems: SidebarItem[];
   // 로고 옆에 붙는 표시다. 관리자 웹은 '관리자'를 넘긴다.
   badge?: string;
-  // 로그인하는 앱(client, admin)만 넘긴다. 넘기면 계정 메뉴 끝에 로그아웃 버튼을 둔다.
-  // 공개 앱(docs, status, projects)은 로그인 상태를 모르므로 로그아웃 버튼이 없다.
+  // 넘기면 계정 메뉴 끝에 로그아웃 버튼을 둔다. 로그인한 사용자에게만 보이는 앱이 모두 넘긴다.
   idpLogoutUrl?: string;
+  // 로그아웃 버튼이 토큰 쿠키를 지우러 보낼 주소다. 토큰이 없는 앱(docs, status, projects)은 client의 /api/logout을 넘긴다.
+  logoutAction?: string;
 }
 
 interface SidebarLinkProps {
@@ -77,6 +78,7 @@ export const AppSidebar = ({
   footerItems,
   badge,
   idpLogoutUrl,
+  logoutAction,
 }: AppSidebarProps) => {
   const pathname = usePathname();
 
@@ -122,7 +124,11 @@ export const AppSidebar = ({
             />
           ))}
           {idpLogoutUrl && (
-            <LogoutButton idpLogoutUrl={idpLogoutUrl} className={sidebarItemVariants()}>
+            <LogoutButton
+              idpLogoutUrl={idpLogoutUrl}
+              action={logoutAction}
+              className={sidebarItemVariants()}
+            >
               <LogoutIcon />
               로그아웃
             </LogoutButton>

@@ -149,3 +149,22 @@ it('idpLogoutUrl을 넘긴 앱만 계정 메뉴에 로그아웃 버튼을 둔다
 
   expect(screen.queryByRole('button', { name: '로그아웃' })).not.toBeInTheDocument();
 });
+
+it('logoutAction을 넘기면 로그아웃 버튼이 그 주소로 제출한다', () => {
+  render(
+    <AppSidebar
+      currentApp="docs"
+      appUrls={appUrls}
+      items={[]}
+      footerItems={USER_SIDEBAR_FOOTER_ITEMS}
+      idpLogoutUrl="https://oauth.example/v1/oauth/logout"
+      logoutAction="https://datagsm.kr/api/logout"
+    />,
+  );
+
+  const accountNav = screen.getByRole('navigation', { name: '계정 메뉴' });
+
+  expect(
+    within(accountNav).getByRole('button', { name: '로그아웃' }).closest('form'),
+  ).toHaveAttribute('action', 'https://datagsm.kr/api/logout');
+});

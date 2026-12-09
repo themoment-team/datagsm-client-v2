@@ -48,3 +48,12 @@ it('SSO 세션 종료가 실패해도 이 앱 로그아웃은 제출한다', asy
 
   await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
 });
+
+it('action을 넘기면 그 앱의 로그아웃 주소로 제출한다', () => {
+  render(<LogoutButton idpLogoutUrl={IDP_LOGOUT_URL} action="https://datagsm.kr/api/logout" />);
+
+  expect(screen.getByRole('button', { name: '로그아웃' }).closest('form')).toHaveAttribute(
+    'action',
+    'https://datagsm.kr/api/logout',
+  );
+});
