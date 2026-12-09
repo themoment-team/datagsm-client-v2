@@ -47,6 +47,7 @@ const detail: HarnessRepositoryDetail = {
   staleOverrideIds: [],
   openConfigPullRequest: null,
   recentSyncPullRequests: [],
+  latestSyncRun: null,
 };
 
 const preview = (changed: boolean) =>

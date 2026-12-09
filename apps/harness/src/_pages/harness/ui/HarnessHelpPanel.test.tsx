@@ -13,7 +13,7 @@ beforeEach(() => {
 
 const sectionOf = (title: string) => screen.getByRole('heading', { name: title }).parentElement;
 
-const renderPanel = (section: 'install' | 'items' | 'config-pr' | null) =>
+const renderPanel = (section: 'install' | 'items' | 'config-pr' | 'sync' | null) =>
   render(
     <HarnessHelpPanel
       collapsed={false}
@@ -29,6 +29,12 @@ it('관련 절을 강조하고 그 절까지 내린다', () => {
   expect(sectionOf('설정 PR')).toHaveClass('bg-row-selected');
   expect(sectionOf('설치')).not.toHaveClass('bg-row-selected');
   expect(scrollIntoView).toHaveBeenCalledOnce();
+});
+
+it('지금 동기화를 누르면 지금 동기화 절을 강조한다', () => {
+  renderPanel('sync');
+
+  expect(sectionOf('지금 동기화')).toHaveClass('bg-row-selected');
 });
 
 it('관련 절이 없으면 아무 절도 강조하지 않는다', () => {

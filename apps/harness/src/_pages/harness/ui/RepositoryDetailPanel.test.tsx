@@ -6,9 +6,10 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { RepositoryDetailPanel } from './RepositoryDetailPanel';
 
 const get = vi.hoisted(() => vi.fn());
+const post = vi.hoisted(() => vi.fn());
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn() }));
 
-vi.mock('@/shared/api', () => ({ get, post: vi.fn() }));
+vi.mock('@/shared/api', () => ({ get, post }));
 vi.mock('@datagsm/core/shared/ui/toast', () => ({ toast }));
 
 const ok = <T,>(data: T) => ({ status: '200 OK', code: 200, message: 'OK', data });
@@ -18,7 +19,9 @@ const repository = (installed: boolean) => ({
   repo: 'datagsm-server',
   fullName: 'themoment-team/datagsm-server',
   url: 'https://github.com/themoment-team/datagsm-server',
+  supported: true,
   installed,
+  enabled: installed ? true : null,
   projects: [{ id: 1, name: 'DataGSM' }],
 });
 
@@ -73,19 +76,28 @@ const detail = {
       mergedAt: '2026-11-17T05:20:00Z',
     },
   ],
+  latestSyncRun: null,
 };
 
-const renderPanel = () =>
+const renderPanel = (owner = 'themoment-team', repo = 'datagsm-server') =>
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <RepositoryDetailPanel owner="themoment-team" repo="datagsm-server" />
+      <RepositoryDetailPanel owner={owner} repo={repo} projectsUrl="https://projects.datagsm.kr" />
     </QueryClientProvider>,
+  );
+
+const installedDetail = (overrides: Partial<typeof detail> = {}) =>
+  get.mockImplementation((url: string) =>
+    Promise.resolve(
+      url === '/v1/harness/repositories' ? list(true) : ok({ ...detail, ...overrides }),
+    ),
   );
 
 beforeEach(() => {
   get.mockReset();
+  post.mockReset();
   toast.mockReset();
   toast.error.mockReset();
 });
@@ -179,4 +191,80 @@ it('내 프로젝트 저장소가 아니면 찾을 수 없다고 알린다', asy
   renderPanel();
 
   expect(await screen.findByText('저장소를 찾을 수 없습니다')).toBeInTheDocument();
+});
+
+it('지금 동기화를 누르면 요청하고 실행이 끝날 때까지 동기화 요청됨으로 막는다', async () => {
+  installedDetail();
+  post.mockResolvedValue(
+    ok({
+      requestedAt: '2026-12-09T01:00:00Z',
+      state: 'IN_PROGRESS',
+      url: 'https://github.com/themoment-team/datagsm-server/actions/runs/1',
+    }),
+  );
+
+  renderPanel();
+  fireEvent.click(await screen.findByRole('button', { name: '지금 동기화' }));
+
+  expect(await screen.findByRole('button', { name: '동기화 요청됨' })).toBeDisabled();
+  expect(post).toHaveBeenCalledWith('/v1/harness/repositories/themoment-team/datagsm-server/sync');
+  expect(toast).toHaveBeenCalledWith('동기화를 요청했습니다', {
+    description: 'GitHub Actions에서 진행 상황을 확인하세요.',
+  });
+});
+
+it('열린 동기화 PR이 있어 거절되면 그 PR을 먼저 검토하라고 알린다', async () => {
+  installedDetail({
+    recentSyncPullRequests: [{ ...detail.recentSyncPullRequests[0]!, number: 296, state: 'OPEN' }],
+  });
+  post.mockRejectedValue(new ApiError({ status: 409, code: 'ERR_BAD_REQUEST', message: '충돌' }));
+
+  renderPanel();
+  fireEvent.click(await screen.findByRole('button', { name: '지금 동기화' }));
+
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith('열린 동기화 PR이 있습니다', {
+      description: 'PR #296을 먼저 검토하세요.',
+    }),
+  );
+});
+
+it('동기화가 꺼져 있으면 지금 동기화를 막는다', async () => {
+  installedDetail({ config: { ...detail.config, enabled: false } });
+
+  renderPanel();
+
+  expect(await screen.findByText(/동기화가 꺼져 있습니다/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '지금 동기화' })).toBeDisabled();
+});
+
+it('GitHub 저장소가 아니면 지원 안 함 안내와 프로젝트로 가는 버튼을 보여 준다', async () => {
+  get.mockResolvedValue(
+    ok({
+      totalElements: 1,
+      repositories: [
+        {
+          owner: null,
+          repo: null,
+          fullName: null,
+          url: 'https://gitlab.com/gsm/meal-bot',
+          supported: false,
+          installed: false,
+          enabled: null,
+          projects: [{ id: 3, name: 'GSM 급식 알리미' }],
+        },
+      ],
+    }),
+  );
+
+  renderPanel('gsm', 'meal-bot');
+
+  expect(await screen.findByText('지원 안 함')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: /meal-bot/ })).toBeInTheDocument();
+  expect(screen.getByText(/GitHub 저장소만 연결할 수 있습니다/)).toBeInTheDocument();
+  expect(screen.getByRole('cell', { name: 'gitlab.com/gsm/meal-bot' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: '프로젝트로 이동' })).toHaveAttribute(
+    'href',
+    'https://projects.datagsm.kr',
+  );
 });

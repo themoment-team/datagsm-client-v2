@@ -28,6 +28,7 @@ const ERRORS = [
   ['sync.yml 형식 오류', '.harness/sync.yml을 직접 고친 뒤 다시 시도하세요'],
   ['기준 브랜치 없음', 'base_branch 값을 확인하세요'],
   ['빈 저장소', '첫 커밋을 만든 뒤 다시 시도하세요'],
+  ['열린 동기화 PR', '그 PR을 먼저 검토하세요'],
 ] as const;
 
 interface DocSectionProps {
@@ -56,7 +57,6 @@ const DocSection = ({ title, active, children }: DocSectionProps) => {
 };
 
 // Figma "Doc/AI 하네스"(1039:28900) 본문이다. 문서 사이트에 AI 하네스 문서가 생기면 그 문서를 함께 쓰도록 옮긴다.
-// '지금 동기화' 절과 '열린 동기화 PR' 오류는 동기화 실행 API가 생길 때 함께 넣는다.
 const HarnessHelpDoc = ({ section }: { section: HelpSection | null }) => (
   <>
     <div className="flex flex-col gap-2">
@@ -119,6 +119,12 @@ const HarnessHelpDoc = ({ section }: { section: HelpSection | null }) => (
         <div className="flex gap-2">
           <Badge variant="code">.harness/sync.yml</Badge>
         </div>
+      </DocSection>
+      <DocSection title="지금 동기화" active={section === 'sync'}>
+        <p className="text-body-16-regular text-foreground-muted">
+          설정 PR을 병합한 뒤 지금 동기화를 누르면 이 저장소만 바로 동기화합니다. 동기화가 꺼져
+          있거나 열린 동기화 PR이 있으면 요청할 수 없습니다.
+        </p>
       </DocSection>
       <DocSection title="오류" active={false}>
         <Table>

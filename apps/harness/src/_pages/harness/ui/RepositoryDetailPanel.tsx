@@ -4,9 +4,9 @@ import { useState } from 'react';
 
 import { ApiError } from '@datagsm/core/shared/api';
 import { Badge } from '@datagsm/core/shared/ui/badge';
-import { Button } from '@datagsm/core/shared/ui/button';
+import { Button, buttonVariants } from '@datagsm/core/shared/ui/button';
 import { EmptyState } from '@datagsm/core/shared/ui/empty-state';
-import { CogIcon, ReloadIcon } from '@datagsm/core/shared/ui/icon';
+import { CogIcon, ReloadIcon, SyncIcon } from '@datagsm/core/shared/ui/icon';
 import { Notice } from '@datagsm/core/shared/ui/notice';
 import { Panel, PanelTitle } from '@datagsm/core/shared/ui/panel-layout';
 import { Skeleton } from '@datagsm/core/shared/ui/skeleton';
@@ -23,6 +23,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { harnessRepositoryQueries } from '../api/harnessRepositoryQueries';
 import { useIssueHarnessInstallUrl } from '../api/useIssueHarnessInstallUrl';
+import { useSyncHarnessRepository } from '../api/useSyncHarnessRepository';
 import {
   findLastSyncedAt,
   formatRepositoryUrl,
@@ -30,12 +31,15 @@ import {
   toastApiError,
 } from '../lib/format';
 import { summarizeReceivedItems } from '../lib/harnessItems';
+import { getRepositoryName, isRepositoryAt } from '../lib/repository';
 import { useRelatedHelpSection } from '../model/relatedHelpSection';
 import type { SelectedRepository } from '../model/selectedRepository';
 import type {
   HarnessPullRequestState,
   HarnessRepository,
   HarnessRepositoryDetail,
+  SupportedHarnessRepository,
+  UnsupportedHarnessRepository,
 } from '../model/types';
 import { ConfigDialog } from './ConfigDialog';
 import { type InfoRow, InfoTable } from './InfoTable';
@@ -48,7 +52,7 @@ const PULL_REQUEST_STATE_LABELS: Record<HarnessPullRequestState, string> = {
   MERGED: '병합됨',
 };
 
-// 오른쪽 칸 틀. 칸 이름은 저장소 이름이고, 배지(설치 전·켜짐·꺼짐)는 제목 옆에 붙는다.
+// 오른쪽 칸 틀. 칸 이름은 저장소 이름이고, 배지(지원 안 함·설치 전·켜짐·꺼짐)는 제목 옆에 붙는다.
 const DetailPane = ({
   repo,
   badge,
@@ -130,7 +134,7 @@ const baseRows = (repository: HarnessRepository): InfoRow[] => [
 
 // Figma "Flow 33 · 1. 설치 전"(1101:104670). 설치는 GitHub 화면에서 하므로 새 탭으로 열고,
 // 돌아와 '설치 확인'을 누르면 목록을 다시 불러와 설치 여부를 반영한다.
-const InstallPane = ({ repository }: { repository: HarnessRepository }) => {
+const InstallPane = ({ repository }: { repository: SupportedHarnessRepository }) => {
   const { owner, repo } = repository;
   const list = useQuery(harnessRepositoryQueries.list());
   const issueInstallUrl = useIssueHarnessInstallUrl();
@@ -207,17 +211,76 @@ const InstallPane = ({ repository }: { repository: HarnessRepository }) => {
   );
 };
 
+// Figma "케이스 / AI 하네스 · GitHub 저장소가 아님"(1101:106784). 주소는 프로젝트에서 고치므로 projects 앱으로 보낸다.
+const UnsupportedPane = ({
+  repository,
+  projectsUrl,
+}: {
+  repository: UnsupportedHarnessRepository;
+  projectsUrl: string;
+}) => (
+  <DetailPane
+    repo={getRepositoryName(repository)}
+    badge="지원 안 함"
+    footer={
+      // 프로젝트는 다른 앱(다른 배포)이라 next/link가 아닌 일반 링크로 간다.
+      <a href={projectsUrl} className={buttonVariants({ variant: 'secondary' })}>
+        프로젝트로 이동
+      </a>
+    }
+  >
+    <div className="flex flex-col gap-6">
+      <Notice kind="warning">
+        GitHub 저장소만 연결할 수 있습니다. 프로젝트에서 저장소 주소를 확인하세요.
+      </Notice>
+      <InfoTable rows={baseRows(repository)} />
+    </div>
+  </DetailPane>
+);
+
+// PR #296을처럼 번호 뒤 조사를 끝자리 읽는 소리에 맞춘다(2·4·5·9는 모음으로 끝난다).
+const objectParticle = (value: number) => ([2, 4, 5, 9].includes(value % 10) ? '를' : '을');
+
+// 409는 동기화가 꺼져 있거나, 받을 항목이 없거나, 열린 동기화 PR이 있거나, 이미 진행 중일 때다.
+// 꺼져 있으면 버튼을 막으므로, 열린 PR이 보이면 그 PR을, 받는 항목이 있으면 진행 중으로 알린다(Figma 케이스 두 개).
+const toastSyncError = (error: unknown, detail: HarnessRepositoryDetail | null) => {
+  if (error instanceof ApiError && error.status === 409 && detail) {
+    const openPullRequest = detail.recentSyncPullRequests.find(
+      (pullRequest) => pullRequest.state === 'OPEN',
+    );
+
+    if (openPullRequest) {
+      const { number } = openPullRequest;
+      toast.error('열린 동기화 PR이 있습니다', {
+        description: `PR #${number}${objectParticle(number)} 먼저 검토하세요.`,
+      });
+      return;
+    }
+
+    if (detail.items.some((item) => item.selected)) {
+      toast.error('방금 동기화를 요청했습니다', { description: '잠시 뒤 다시 시도하세요.' });
+      return;
+    }
+  }
+
+  toastApiError(error, '동기화를 요청하지 못했습니다.');
+};
+
 interface InstalledDetailProps {
-  repository: HarnessRepository;
+  repository: SupportedHarnessRepository;
   detail: HarnessRepositoryDetail | null;
   // .harness/sync.yml 형식이 잘못돼 상세를 읽지 못했다(422). 목록의 정보만 보여 주고 설정을 바꾸지 못하게 한다.
   invalidConfig?: boolean;
 }
 
-// Figma "AI 하네스 / 저장소 목록·상세"(1101:104523)의 오른쪽 칸.
-// '지금 동기화'는 동기화 실행 API가 생기면 '설정 바꾸기' 옆에 더한다.
+// Figma "AI 하네스 / 저장소 목록·상세"(1101:104523)의 오른쪽 칸과 "Flow 35 · 지금 동기화".
+// 지금 동기화는 동기화가 꺼져 있으면 막고, 요청한 실행이 진행 중이면 '동기화 요청됨'으로 바꿔 둔다.
 const InstalledDetail = ({ repository, detail, invalidConfig = false }: InstalledDetailProps) => {
   const [configOpen, setConfigOpen] = useState(false);
+  const [syncRequested, setSyncRequested] = useState(false);
+  const sync = useSyncHarnessRepository(repository.owner, repository.repo);
+  useRelatedHelpSection(syncRequested ? 'sync' : null);
+  const syncInProgress = detail?.latestSyncRun?.state === 'IN_PROGRESS';
   const enabled = detail?.config.enabled ?? true;
   const lastSyncedAt = detail && findLastSyncedAt(detail.recentSyncPullRequests);
   const receivedItems = detail ? summarizeReceivedItems(detail.items) : [];
@@ -240,15 +303,35 @@ const InstalledDetail = ({ repository, detail, invalidConfig = false }: Installe
     rows.push({ label: '마지막 동기화', value: formatSyncTime(lastSyncedAt) });
   }
 
+  const handleSync = () => {
+    setSyncRequested(true);
+    sync.mutate(undefined, {
+      onSuccess: () =>
+        toast('동기화를 요청했습니다', {
+          description: 'GitHub Actions에서 진행 상황을 확인하세요.',
+        }),
+      onError: (error) => toastSyncError(error, detail),
+    });
+  };
+
   return (
     <DetailPane
       repo={repository.repo}
       badge={detail ? (enabled ? '켜짐' : '꺼짐') : undefined}
       footer={
-        <Button variant="secondary" disabled={!detail} onClick={() => setConfigOpen(true)}>
-          <CogIcon />
-          설정 바꾸기
-        </Button>
+        <>
+          <Button variant="secondary" disabled={!detail} onClick={() => setConfigOpen(true)}>
+            <CogIcon />
+            설정 바꾸기
+          </Button>
+          <Button
+            disabled={(detail !== null && !enabled) || syncInProgress || sync.isPending}
+            onClick={handleSync}
+          >
+            <SyncIcon />
+            {syncInProgress ? '동기화 요청됨' : '지금 동기화'}
+          </Button>
+        </>
       }
     >
       <div className="flex flex-col gap-6">
@@ -334,7 +417,7 @@ const InstalledDetail = ({ repository, detail, invalidConfig = false }: Installe
   );
 };
 
-const InstalledRepository = ({ repository }: { repository: HarnessRepository }) => {
+const InstalledRepository = ({ repository }: { repository: SupportedHarnessRepository }) => {
   const { data, error, isPending, refetch } = useQuery(
     harnessRepositoryQueries.detail(repository.owner, repository.repo),
   );
@@ -359,11 +442,17 @@ const InstalledRepository = ({ repository }: { repository: HarnessRepository }) 
   return <InstalledDetail repository={repository} detail={data} />;
 };
 
+interface RepositoryDetailPanelProps extends SelectedRepository {
+  // GitHub 저장소가 아닐 때 '프로젝트로 이동'이 가는 projects 앱 주소
+  projectsUrl: string;
+}
+
 // 고른 저장소의 오른쪽 칸. 설치 여부와 프로젝트 이름은 목록에만 있어 목록을 함께 읽는다(같은 캐시라 다시 요청하지 않는다).
-export const RepositoryDetailPanel = ({ owner, repo }: SelectedRepository) => {
+export const RepositoryDetailPanel = ({ owner, repo, projectsUrl }: RepositoryDetailPanelProps) => {
   const list = useQuery(harnessRepositoryQueries.list());
-  const repository = list.data?.repositories.find(
-    (candidate) => candidate.owner === owner && candidate.repo === repo,
+  // 서버가 지원하는 저장소를 앞에 두므로 같은 주소 값이면 GitHub 저장소가 먼저 걸린다.
+  const repository = list.data?.repositories.find((candidate) =>
+    isRepositoryAt(candidate, { owner, repo }),
   );
 
   if (list.isPending) return <DetailSkeleton repo={repo} />;
@@ -387,6 +476,10 @@ export const RepositoryDetailPanel = ({ owner, repo }: SelectedRepository) => {
         description="내가 신청했거나 참여한 프로젝트의 저장소만 볼 수 있습니다."
       />
     );
+  }
+
+  if (!repository.supported) {
+    return <UnsupportedPane repository={repository} projectsUrl={projectsUrl} />;
   }
 
   return repository.installed ? (

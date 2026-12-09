@@ -9,18 +9,38 @@ export interface HarnessProject {
   name: string;
 }
 
-export interface HarnessRepository {
+interface HarnessRepositoryBase {
+  // 지원하는 레포는 GitHub 주소, 지원하지 않는 레포는 프로젝트에 등록된 http(s) 주소 그대로다.
+  url: string;
+  // 이 레포를 등록한 내 프로젝트
+  projects: HarnessProject[];
+}
+
+// github.com/<owner>/<repo> 주소라 AI 하네스를 쓸 수 있는 레포다.
+export interface SupportedHarnessRepository extends HarnessRepositoryBase {
+  supported: true;
   owner: string;
   repo: string;
   // owner/repo
   fullName: string;
-  // GitHub 레포 주소
-  url: string;
   // AI 하네스 GitHub App 설치 여부
   installed: boolean;
-  // 이 레포를 등록한 내 프로젝트
-  projects: HarnessProject[];
+  // 기본 브랜치 .harness/sync.yml 기준 동기화 여부. 설치 전이거나 설정을 읽지 못했으면 null이다.
+  // 서버가 레포마다 1분 동안 캐시해서 설정 PR을 병합한 직후에는 상세와 다를 수 있다.
+  enabled: boolean | null;
 }
+
+// GitLab 등 GitHub가 아닌 주소다. 목록 뒤쪽에 오고 이름을 주소에서 꺼내야 한다.
+export interface UnsupportedHarnessRepository extends HarnessRepositoryBase {
+  supported: false;
+  owner: null;
+  repo: null;
+  fullName: null;
+  installed: false;
+  enabled: null;
+}
+
+export type HarnessRepository = SupportedHarnessRepository | UnsupportedHarnessRepository;
 
 export interface HarnessRepositoryList {
   totalElements: number;
@@ -65,6 +85,16 @@ export interface HarnessPullRequest {
   mergedAt: string | null;
 }
 
+export type HarnessSyncRunState = 'IN_PROGRESS' | 'SUCCEEDED' | 'FAILED';
+
+// '지금 동기화'로 요청한 실행
+export interface HarnessSyncRun {
+  requestedAt: string;
+  state: HarnessSyncRunState;
+  // GitHub Actions 실행 주소. 드물게 워크플로 실행 목록 주소다.
+  url: string;
+}
+
 export interface HarnessRepositoryDetail {
   owner: string;
   repo: string;
@@ -80,6 +110,8 @@ export interface HarnessRepositoryDetail {
   openConfigPullRequest: HarnessPullRequest | null;
   // 최근 동기화 PR(최대 10개, 최신순)
   recentSyncPullRequests: HarnessPullRequest[];
+  // 이 레포만 대상으로 요청한 가장 최근 동기화. 기록이 없거나 읽지 못했으면 null이다.
+  latestSyncRun: HarnessSyncRun | null;
 }
 
 export interface HarnessInstallUrl {

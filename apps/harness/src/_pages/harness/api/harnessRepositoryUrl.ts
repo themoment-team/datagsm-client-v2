@@ -9,4 +9,5 @@ export const HARNESS_REPOSITORY_URL = {
   configPreview: (owner: string, repo: string) => `${repositoryPath(owner, repo)}/config/preview`,
   configPullRequests: (owner: string, repo: string) =>
     `${repositoryPath(owner, repo)}/config/pull-requests`,
+  sync: (owner: string, repo: string) => `${repositoryPath(owner, repo)}/sync`,
 };

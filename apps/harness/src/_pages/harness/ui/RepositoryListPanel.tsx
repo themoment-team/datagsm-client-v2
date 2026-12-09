@@ -20,7 +20,14 @@ import {
 import { useQuery } from '@tanstack/react-query';
 
 import { harnessRepositoryQueries } from '../api/harnessRepositoryQueries';
+import {
+  getRepositoryName,
+  getRepositoryOwnerLabel,
+  getRepositoryRoute,
+  isRepositoryAt,
+} from '../lib/repository';
 import type { SelectedRepository } from '../model/selectedRepository';
+import type { HarnessRepository } from '../model/types';
 
 const TITLE_ID = 'harness-list-title';
 const SKELETON_ROWS = 5;
@@ -46,8 +53,16 @@ const RepositoryTable = ({ children }: { children: React.ReactNode }) => (
   </div>
 );
 
+// 상태 배지(Figma): 지원 안 함 → 설치 전 → 켜짐·꺼짐. 설정을 읽지 못해 동기화 여부를 모르면 배지를 두지 않는다.
+const statusLabel = (repository: HarnessRepository) => {
+  if (!repository.supported) return '지원 안 함';
+  if (!repository.installed) return '설치 전';
+  if (repository.enabled === null) return null;
+
+  return repository.enabled ? '켜짐' : '꺼짐';
+};
+
 // Figma "AI 하네스 / 저장소 목록·상세"(1101:104523)의 가운데 칸. 줄을 누르면 그 저장소 주소로 가서 오른쪽에 상세가 열린다.
-// 상태 배지는 Figma의 켜짐·꺼짐·지원 안 함을 그리려면 목록 API에 동기화 여부가 더 필요해서, 지금은 설치 여부만 보여 준다.
 export const RepositoryListPanel = ({ selected, projectsUrl }: RepositoryListPanelProps) => {
   const { data, error, isPending, refetch } = useQuery(harnessRepositoryQueries.list());
   const isEmpty = data?.repositories.length === 0;
@@ -103,12 +118,14 @@ export const RepositoryListPanel = ({ selected, projectsUrl }: RepositoryListPan
 
     return (
       <RepositoryTable>
-        {data.repositories.map(({ owner, repo, fullName, installed, projects }) => {
-          const isSelected = selected?.owner === owner && selected.repo === repo;
+        {data.repositories.map((repository) => {
+          const { owner, repo } = getRepositoryRoute(repository);
+          const isSelected = isRepositoryAt(repository, selected);
+          const status = statusLabel(repository);
 
           return (
             <TableRow
-              key={fullName}
+              key={repository.url}
               // 줄 전체를 누를 수 있게 첫 칸의 링크가 줄 위에 투명하게 펼쳐진다(after:inset-0).
               className={cn('relative', isSelected ? 'bg-row-selected' : 'hover:bg-row-hover')}
             >
@@ -118,15 +135,18 @@ export const RepositoryListPanel = ({ selected, projectsUrl }: RepositoryListPan
                   aria-current={isSelected ? 'page' : undefined}
                   className="flex min-w-0 flex-col gap-0.5 after:absolute after:inset-0"
                 >
-                  <span className="truncate text-label-14 text-foreground">{repo}</span>
+                  <span className="truncate text-label-14 text-foreground">
+                    {getRepositoryName(repository)}
+                  </span>
                   <span className="truncate text-caption-12 text-foreground-muted">
-                    {[...projects.map((project) => project.name), owner].join(' · ')}
+                    {[
+                      ...repository.projects.map((project) => project.name),
+                      getRepositoryOwnerLabel(repository),
+                    ].join(' · ')}
                   </span>
                 </Link>
               </TableCell>
-              <TableCell className="h-16">
-                <Badge>{installed ? '설치됨' : '설치 전'}</Badge>
-              </TableCell>
+              <TableCell className="h-16">{status && <Badge>{status}</Badge>}</TableCell>
             </TableRow>
           );
         })}

@@ -16,7 +16,9 @@ const repositories = [
     repo: 'datagsm-server',
     fullName: 'themoment-team/datagsm-server',
     url: 'https://github.com/themoment-team/datagsm-server',
+    supported: true,
     installed: true,
+    enabled: true,
     projects: [{ id: 1, name: 'DataGSM' }],
   },
   {
@@ -24,7 +26,29 @@ const repositories = [
     repo: 'gsm-meal-alert',
     fullName: 'kimyuchan/gsm-meal-alert',
     url: 'https://github.com/kimyuchan/gsm-meal-alert',
+    supported: true,
     installed: false,
+    enabled: null,
+    projects: [{ id: 2, name: 'GSM 급식 알리미' }],
+  },
+  {
+    owner: 'themoment-team',
+    repo: 'dorm-check',
+    fullName: 'themoment-team/dorm-check',
+    url: 'https://github.com/themoment-team/dorm-check',
+    supported: true,
+    installed: true,
+    enabled: false,
+    projects: [{ id: 3, name: '기숙사 점호' }],
+  },
+  {
+    owner: null,
+    repo: null,
+    fullName: null,
+    url: 'https://gitlab.com/gsm/meal-bot',
+    supported: false,
+    installed: false,
+    enabled: null,
     projects: [{ id: 2, name: 'GSM 급식 알리미' }],
   },
 ];
@@ -42,8 +66,8 @@ beforeEach(() => {
   get.mockReset();
 });
 
-it('저장소마다 프로젝트·소유자와 설치 여부를 보여 주고 그 저장소 주소로 연결한다', async () => {
-  get.mockResolvedValue(ok({ totalElements: 2, repositories }));
+it('저장소마다 프로젝트·소유자와 동기화 상태를 보여 주고 그 저장소 주소로 연결한다', async () => {
+  get.mockResolvedValue(ok({ totalElements: 4, repositories }));
 
   renderList({ owner: 'themoment-team', repo: 'datagsm-server' });
 
@@ -56,6 +80,15 @@ it('저장소마다 프로젝트·소유자와 설치 여부를 보여 주고 �
   const mealAlert = screen.getByRole('link', { name: /gsm-meal-alert/ });
   expect(mealAlert).not.toHaveAttribute('aria-current');
   expect(within(mealAlert.closest('tr')!).getByText('설치 전')).toBeInTheDocument();
+  expect(within(server.closest('tr')!).getByText('켜짐')).toBeInTheDocument();
+  const dormCheck = screen.getByRole('link', { name: /dorm-check/ });
+  expect(within(dormCheck.closest('tr')!).getByText('꺼짐')).toBeInTheDocument();
+
+  // GitHub가 아닌 주소는 주소에서 이름과 경로를 꺼낸다(Figma: meal-bot, GSM 급식 알리미 · gitlab.com/gsm).
+  const mealBot = screen.getByRole('link', { name: /meal-bot/ });
+  expect(mealBot).toHaveAttribute('href', '/repositories/gsm/meal-bot');
+  expect(mealBot).toHaveTextContent('GSM 급식 알리미 · gitlab.com/gsm');
+  expect(within(mealBot.closest('tr')!).getByText('지원 안 함')).toBeInTheDocument();
   expect(get).toHaveBeenCalledWith('/v1/harness/repositories');
 });
 

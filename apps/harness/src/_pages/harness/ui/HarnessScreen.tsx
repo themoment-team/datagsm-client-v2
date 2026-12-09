@@ -40,7 +40,11 @@ export const HarnessScreen = ({ selected, docsUrl, projectsUrl }: HarnessScreenP
       <RelatedHelpSectionContext value={setHelpSection}>
         <RepositoryListPanel selected={selected} projectsUrl={projectsUrl} />
         {selected && (
-          <RepositoryDetailPanel key={`${selected.owner}/${selected.repo}`} {...selected} />
+          <RepositoryDetailPanel
+            key={`${selected.owner}/${selected.repo}`}
+            {...selected}
+            projectsUrl={projectsUrl}
+          />
         )}
       </RelatedHelpSectionContext>
     </PanelLayout>
