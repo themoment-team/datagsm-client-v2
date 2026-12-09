@@ -4,8 +4,8 @@ import { env } from '@/shared/config';
 
 // 로그인이 필요한 경로만 적는다(allowlist). 새 보호 페이지를 만들면 여기에 더한다.
 // /backend/*는 쿠키의 토큰을 Authorization 헤더로 옮기기 위해 거친다.
-// access token이 만료됐으면 refresh token으로 먼저 갱신한다.
-export const proxy = createAuthProxy(env);
+// access token이 만료됐으면 refresh token으로 먼저 갱신하고, 로그인 표시 쿠키도 함께 갱신한다.
+export const proxy = createAuthProxy(env, { shareSignedIn: true });
 
 export const config = {
   matcher: [
