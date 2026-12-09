@@ -94,7 +94,7 @@
 
 - 모든 앱의 레이아웃(왼쪽 사이드바 + 본문)은 core `widgets/app-shell`의 `AppShell`이다. 앱은 `_app/layout`에서 지금 앱(`currentApp`), 앱 주소, 메뉴 목록만 넘긴다.
 - 공통 배경은 core `shared/ui/iridescence-background`의 `IridescenceBackground`(WebGL)다. `AppShell`이 깔고, `AppShell`을 쓰지 않는 oauth는 루트 레이아웃에서 깐다. client 랜딩(`/`)만 사이드바와 배경을 쓰지 않는다. 그래서 client는 `AppShell`을 루트 레이아웃이 아니라 `app/(shell)/layout.tsx`에 두고, 랜딩 `app/page.tsx`만 그 밖에 둔다. 새 페이지는 `app/(shell)` 아래에 만든다. 없는 주소는 루트 `app/not-found.tsx`가 받는다. 콘솔 경로(사이드바의 client 메뉴 경로, `proxy.ts` matcher와 같음) 아래면 `ShellLayout`으로 감싼 사이드바 404, 그 밖이면 사이드바 없는 카드 404를 경로로 골라 보여 준다(디자이너 확인). 카드 404는 셸 밖이라 공통 배경을 `app/not-found.tsx`가 직접 깐다. 경로로 고르므로 `await connection()`으로 요청마다 렌더한다. 정적으로 두면 모든 없는 주소가 같은 HTML을 받는다. 오류 화면은 `app/(shell)/error.tsx`가 받는다.
-- client·docs·status·projects는 core의 `USER_SIDEBAR_ITEMS`를 함께 쓴다. admin은 `apps/admin/src/_app/config`의 관리자 메뉴와 `badge="관리자"`를 넘긴다. 관리자 메뉴는 모두 admin 안 경로라 admin은 `APP_*_URL`을 받지 않는다. 사이드바가 없는 oauth는 `APP_CLIENT_URL`(404의 'DataGSM으로 이동', 완료 창을 닫지 못할 때)과 `APP_DOCS_URL`·`APP_STATUS_URL`(동의 화면이 서비스 정보를 불러오지 못했을 때)만 받는다.
+- client·docs·status·projects는 core의 `USER_SIDEBAR_ITEMS`를 함께 쓴다. admin은 `apps/admin/src/_app/config`의 관리자 메뉴와 `badge="관리자"`를 넘긴다. 관리자 메뉴는 모두 admin 안 경로라 admin은 `APP_*_URL`을 받지 않는다. docs·status·projects는 로그아웃 버튼에 쓰는 `OAUTH_AUTHORIZATION_BASE_URL`도 받는다. 사이드바가 없는 oauth는 `APP_CLIENT_URL`(404의 'DataGSM으로 이동', 완료 창을 닫지 못할 때)과 `APP_DOCS_URL`·`APP_STATUS_URL`(동의 화면이 서비스 정보를 불러오지 못했을 때)만 받는다.
 - 토스트는 모든 앱 루트 레이아웃(`_app/layout`)에 core `shared/ui/toast`의 `Toaster`를 한 번 두고, 띄울 때는 같은 곳의 `toast('문구')`를 부른다(이벤트 핸들러·mutation 콜백 등 React 밖에서도 된다). 앱은 Base UI Toast를 직접 쓰지 않는다.
 - 같은 앱 메뉴는 `Link`, 다른 앱 메뉴는 그 앱 주소로 가는 `<a>`다. 다른 앱은 다른 배포라서 `Link`의 앱 안 이동과 prefetch가 동작하지 않는다.
 - 페이지는 화면 높이(`h-dvh`)로 고정되고 페이지 자체는 스크롤하지 않는다. 콘솔 화면의 본문은 core `shared/ui/panel-layout`의 `PanelLayout`(Figma 칸 구성 중 하나를 `layout`으로 고른다)과 `Panel`로 나눈다. 칸은 머리(`header`: 제목 줄, 검색창)가 위에 고정되고 본문만 스크롤된다. 제목 줄은 `PanelTitle`(제목, 옆 배지 `adornment`, 오른쪽 버튼 `actions`)로 만든다. 바닥(`footer`: 수정·삭제 같은 버튼 줄)은 본문 바로 아래에 오고, 본문이 넘치면 본문이 스크롤되며 바닥은 칸 끝에 남는다. `fill`이면 본문이 남은 높이를 채워 바닥이 늘 칸 끝에 있다. 관련 문서 칸('문서 사이트에서 열기')과 높이로 행 수를 정하는 관리자 목록 표(본문 안에서 `flex-1`)가 `fill`을 쓴다. 칸 폭은 Figma 1920 값의 비율이고, 1536(15.6인치 FHD, 125% 배율)보다 좁으면 본문만 가로로 스크롤된다. 화면마다 grid나 고정 폭을 따로 쓰지 않는다.
@@ -112,17 +112,19 @@
 
 ## 인증
 
-로그인이 필요한 앱은 client와 admin뿐이다. 로그인 화면은 oauth 앱이 띄우고, client·admin은 인가 서버의 OAuth client 하나를 함께 쓴다. 기준 문서는 https://docs.datagsm.kr/oauth 이다. 공용 코드는 `@datagsm/core/shared/auth`(브라우저)와 `@datagsm/core/shared/auth/server`(Route Handler, Proxy, 서버 인스턴스)에 있고, 앱은 검증한 env를 넘겨 `createAuthRoutes`·`createAuthProxy`를 만들기만 한다.
+로그인하는 앱(토큰을 받는 앱)은 client와 admin뿐이다. 로그인 화면은 oauth 앱이 띄우고, client·admin은 인가 서버의 OAuth client 하나를 함께 쓴다. 기준 문서는 https://docs.datagsm.kr/oauth 이다. 공용 코드는 `@datagsm/core/shared/auth`(브라우저)와 `@datagsm/core/shared/auth/server`(Route Handler, Proxy, 서버 인스턴스)에 있고, 앱은 검증한 env를 넘겨 `createAuthRoutes`·`createAuthProxy`를 만들기만 한다.
 
 - 흐름은 Authorization Code + PKCE S256이다: `GET /api/login?returnTo=` → 인가 서버 → `GET /api/callback`에서 Next 서버가 code를 토큰으로 바꾼다. `returnTo`는 같은 앱의 `/` 경로만 허용한다(open redirect 방지).
 - 인가 서버는 SSO 세션이 없으면 oauth 앱 `/oauth/authorize?token=`으로 보낸다(경로는 인가 서버 코드에 고정). 화면은 `GET /v1/oauth/sessions/{token}`을 서버에서 조회해 그리고, 로그인은 Server Function이 `POST /v1/oauth/authorize`를 `redirect: 'manual'`로 보낸다. 인가 서버가 이 호출을 서버 간 요청으로 보고 302로 핸드오프 주소(`/v1/oauth/authorize/session?ticket=`)를 주므로, 따라가지 말고 브라우저를 그 주소로 보낸다. 거기서 SSO 세션 쿠키가 심긴다.
 - `scope`는 보내지 않는다. client에 등록되지 않은 값을 보내면 `invalid_scope`로 로그인이 막힌다. 등록된 범위를 확인한 뒤에만 명시한다.
 - 토큰은 앱 도메인의 host-only httpOnly 쿠키(SameSite=Lax)에만 둔다. 브라우저 코드는 토큰을 읽지 않는다. 쿠키 이름과 만료는 core `shared/auth/cookies.ts`가 정한다.
+- 토큰을 서브도메인끼리 공유하지 않는다. refresh token이 갱신마다 바뀌어 두 앱이 같은 토큰으로 갱신하면 토큰이 지워지고, 토큰이 필요 없는 앱에까지 전송되며, SameSite=Lax는 같은 사이트 안의 요청을 막지 않기 때문이다. 대신 client만 로그인 표시 쿠키 `datagsm_signed_in`(값 `1`, 배포에서 `Domain=datagsm.kr`)을 로그인·갱신 때 저장하고 로그아웃·갱신 거절 때 지운다(`createAuthRoutes`·`createAuthProxy`의 `shareSignedIn`). 누구나 만들 수 있는 값이라 화면을 고르는 데만 쓰고 권한 판단에는 쓰지 않는다.
+- docs·status·projects는 로그아웃 상태 화면이 디자인되기 전까지 루트 레이아웃의 `requireSignedIn(env.APP_CLIENT_URL)`으로 표시 쿠키가 없으면 client `/api/login`으로 보낸다(#68). 로그인한 뒤에는 client로 돌아간다. 레이아웃이 쿠키를 읽으므로 이 앱들의 페이지는 요청마다 렌더된다. E2E는 `playwright.config.ts`의 `storageState`로 표시 쿠키를 넣고, `e2e/signed-out.spec.ts`가 로그아웃 상태를 확인한다.
 - 백엔드는 `Authorization: Bearer`만 읽는다. 브라우저 요청은 `proxy.ts`가 `/backend/*`에서 쿠키를 헤더로 바꾸고(쿠키는 넘기지 않음), 서버 요청은 `withAccessToken`이 `cookies()`에서 읽어 붙인다.
 - 각 앱 `proxy.ts`의 matcher는 보호할 경로를 직접 적는 allowlist다. 로그인이 필요한 페이지를 만들면 matcher에 더한다. "…을 뺀 전부" 같은 제외 패턴은 쓰지 않는다. matcher 밖의 페이지는 토큰을 갱신하지 않는다.
 - CSRF: 쿠키가 자동 전송되므로 `/backend/*`의 상태 변경 요청과 `POST /api/logout`은 `Origin`이 앱 주소와 다르면 403이다.
 - 갱신은 `proxy.ts`가 한다. refresh token은 갱신마다 바뀐다(회전). `invalid_grant`·401이면 토큰 쿠키를 지우고 다시 로그인하게 하고, 429·네트워크 오류면 refresh token을 남겨 다음에 다시 시도한다.
-- 로그아웃은 core `features/logout`의 `LogoutButton` 하나로 한다. 브라우저가 인가 서버 `POST /v1/oauth/logout`(`credentials: 'include'`)으로 SSO 세션을 끝낸 뒤, 실패하더라도 이 앱의 `POST /api/logout` form을 제출해 토큰 쿠키를 지운다. 사이드바에는 `AppShell`의 `idpLogoutUrl`(서버에서 `buildIdpLogoutUrl(env)`로 만든다)을 넘긴 앱(client, admin)에만 버튼이 생긴다. prefetch·이미지 태그로 실행될 수 있으므로 GET 링크로 만들지 않는다. 다른 앱에 이미 저장된 토큰은 만료나 다음 갱신 실패까지 남는다. 로컬(`localhost` → stage 인가 서버)은 다른 사이트라 SameSite=Lax 세션 쿠키가 실리지 않아 SSO 세션이 남는다.
+- 로그아웃은 core `features/logout`의 `LogoutButton` 하나로 한다. 브라우저가 인가 서버 `POST /v1/oauth/logout`(`credentials: 'include'`)으로 SSO 세션을 끝낸 뒤, 실패하더라도 이 앱의 `POST /api/logout` form을 제출해 토큰 쿠키를 지운다. 사이드바에는 `AppShell`의 `idpLogoutUrl`(서버에서 `buildIdpLogoutUrl(env)`로 만든다)을 넘긴 앱에만 버튼이 생긴다. 토큰이 없는 docs·status·projects는 `logoutAction`으로 client의 `/api/logout`을 넘겨, client가 토큰과 표시 쿠키를 지우고 client의 `/`로 보낸다. 그래서 client의 로그아웃은 이 세 앱의 주소(`logoutOrigins`)에서 온 요청도 받는다. prefetch·이미지 태그로 실행될 수 있으므로 GET 링크로 만들지 않는다. 다른 앱에 이미 저장된 토큰은 만료나 다음 갱신 실패까지 남는다. 로컬(`localhost` → stage 인가 서버)은 다른 사이트라 SameSite=Lax 세션 쿠키가 실리지 않아 SSO 세션이 남는다.
 
 ## 환경 변수
 
