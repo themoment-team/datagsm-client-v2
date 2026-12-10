@@ -48,6 +48,7 @@
 
 | 명령                | 상태                                                                    |
 | ------------------- | ----------------------------------------------------------------------- |
+| `pnpm audit`        | verified (exit 0, 2026-12-10). CI는 `--audit-level high`로 돈다         |
 | `pnpm lint`         | verified (exit 0, 2026-11-18)                                           |
 | `pnpm lint:fsd`     | verified (exit 0, 2026-11-18)                                           |
 | `pnpm format:check` | verified (exit 0, 2026-11-18)                                           |
