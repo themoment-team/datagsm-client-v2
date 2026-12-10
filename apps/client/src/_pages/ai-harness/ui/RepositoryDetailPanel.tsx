@@ -21,7 +21,7 @@ import {
   TableRow,
 } from '@datagsm/core/shared/ui/table';
 import { toast } from '@datagsm/core/shared/ui/toast';
-import { useQuery } from '@tanstack/react-query';
+import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { harnessRepositoryQueries } from '../api/harnessRepositoryQueries';
 import { useIssueHarnessInstallUrl } from '../api/useIssueHarnessInstallUrl';
@@ -146,7 +146,7 @@ const InstallPane = ({ repository }: { repository: SupportedHarnessRepository })
     const result = await list.refetch();
 
     if (result.error) {
-      toastApiError(result.error, '설치 여부를 확인하지 못했습니다.');
+      toastApiError(result.error, '설치 여부를 확인하지 못했습니다');
       return;
     }
 
@@ -165,25 +165,7 @@ const InstallPane = ({ repository }: { repository: SupportedHarnessRepository })
 
   // 주소를 받은 뒤에 새 창을 열면 팝업 차단에 걸리므로, 누를 때 빈 창을 먼저 열고 주소를 받으면 옮긴다.
   const handleInstall = () => {
-    const popup = window.open('', '_blank');
-
-    issueInstallUrl.mutate(
-      { owner, repo },
-      {
-        onSuccess: ({ installUrl }) => {
-          if (!popup) {
-            window.location.assign(installUrl);
-            return;
-          }
-          popup.opener = null;
-          popup.location.href = installUrl;
-        },
-        onError: (error) => {
-          popup?.close();
-          toastApiError(error, '설치 화면 주소를 받지 못했습니다.');
-        },
-      },
-    );
+    issueInstallUrl.mutate({ owner, repo, popup: window.open('', '_blank') });
   };
 
   return (
@@ -239,32 +221,38 @@ const UnsupportedPane = ({
   </DetailPane>
 );
 
-// PR #296을처럼 번호 뒤 조사를 끝자리 읽는 소리에 맞춘다(2·4·5·9는 모음으로 끝난다).
+// 'PR #296을'처럼 번호 뒤 조사를 끝자리 읽는 소리에 맞춘다(2·4·5·9는 모음으로 끝난다).
 const objectParticle = (value: number) => ([2, 4, 5, 9].includes(value % 10) ? '를' : '을');
 
 // 409는 동기화가 꺼져 있거나, 받을 항목이 없거나, 열린 동기화 PR이 있거나, 이미 진행 중일 때다.
-// 꺼져 있으면 버튼을 막으므로, 열린 PR이 보이면 그 PR을, 받는 항목이 있으면 진행 중으로 알린다(Figma 케이스 두 개).
-const toastSyncError = (error: unknown, detail: HarnessRepositoryDetail | null) => {
-  if (error instanceof ApiError && error.status === 409 && detail) {
-    const openPullRequest = detail.recentSyncPullRequests.find(
-      (pullRequest) => pullRequest.state === 'OPEN',
-    );
-
-    if (openPullRequest) {
-      const { number } = openPullRequest;
-      toast.error('열린 동기화 PR이 있습니다', {
-        description: `PR #${number}${objectParticle(number)} 먼저 검토하세요.`,
-      });
-      return;
-    }
-
-    if (detail.items.some((item) => item.selected)) {
-      toast.error('방금 동기화를 요청했습니다', { description: '잠시 뒤 다시 시도하세요.' });
-      return;
-    }
+// 캐시된 상세로는 원인을 알 수 없으므로 서버 문구를 제목으로 쓰고, 상세를 다시 읽어 화면을 최신 상태로 맞춘다.
+// 다시 읽은 상세에 열린 동기화 PR이 있을 때만 그 번호를 덧붙인다.
+const toastSyncError = async (
+  error: unknown,
+  queryClient: QueryClient,
+  { owner, repo }: SupportedHarnessRepository,
+) => {
+  if (!(error instanceof ApiError) || error.status !== 409) {
+    toastApiError(error, '동기화를 요청하지 못했습니다');
+    return;
   }
 
-  toastApiError(error, '동기화를 요청하지 못했습니다.');
+  const latest = await queryClient
+    .fetchQuery({ ...harnessRepositoryQueries.detail(owner, repo), staleTime: 0 })
+    .catch(() => null);
+  const openPullRequest = latest?.recentSyncPullRequests.find(
+    (pullRequest) => pullRequest.state === 'OPEN',
+  );
+
+  if (!openPullRequest) {
+    toast.error(error.message);
+    return;
+  }
+
+  const { number } = openPullRequest;
+  toast.error(error.message, {
+    description: `PR #${number}${objectParticle(number)} 먼저 검토하세요.`,
+  });
 };
 
 interface InstalledDetailProps {
@@ -279,6 +267,7 @@ interface InstalledDetailProps {
 const InstalledDetail = ({ repository, detail, invalidConfig = false }: InstalledDetailProps) => {
   const [configOpen, setConfigOpen] = useState(false);
   const [syncRequested, setSyncRequested] = useState(false);
+  const queryClient = useQueryClient();
   const sync = useSyncHarnessRepository(repository.owner, repository.repo);
   useRelatedHelpSection(syncRequested ? 'sync' : null);
   const syncInProgress = detail?.latestSyncRun?.state === 'IN_PROGRESS';
@@ -311,7 +300,7 @@ const InstalledDetail = ({ repository, detail, invalidConfig = false }: Installe
         toast('동기화를 요청했습니다', {
           description: 'GitHub Actions에서 진행 상황을 확인하세요.',
         }),
-      onError: (error) => toastSyncError(error, detail),
+      onError: (error) => void toastSyncError(error, queryClient, repository),
     });
   };
 
@@ -406,10 +395,11 @@ const InstalledDetail = ({ repository, detail, invalidConfig = false }: Installe
           </section>
         )}
       </div>
-      {detail && (
+      {detail && configOpen && (
         <ConfigDialog
-          open={configOpen}
           onClose={() => setConfigOpen(false)}
+          owner={repository.owner}
+          repo={repository.repo}
           detail={detail}
           repositoryUrl={repository.url}
         />
@@ -451,7 +441,6 @@ interface RepositoryDetailPanelProps extends SelectedRepository {
 // 고른 저장소의 오른쪽 칸. 설치 여부와 프로젝트 이름은 목록에만 있어 목록을 함께 읽는다(같은 캐시라 다시 요청하지 않는다).
 export const RepositoryDetailPanel = ({ owner, repo, projectsUrl }: RepositoryDetailPanelProps) => {
   const list = useQuery(harnessRepositoryQueries.list());
-  // 서버가 지원하는 저장소를 앞에 두므로 같은 주소 값이면 GitHub 저장소가 먼저 걸린다.
   const repository = list.data?.repositories.find((candidate) =>
     isRepositoryAt(candidate, { owner, repo }),
   );

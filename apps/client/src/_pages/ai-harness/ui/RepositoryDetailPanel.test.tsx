@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
+import { SYNC_POLL_INTERVAL } from '../api/harnessRepositoryQueries';
+import type { HarnessRepositoryDetail, HarnessSyncRunState } from '../model/types';
 import { RepositoryDetailPanel } from './RepositoryDetailPanel';
 
 const get = vi.hoisted(() => vi.fn());
@@ -28,7 +30,7 @@ const repository = (installed: boolean) => ({
 const list = (installed: boolean) =>
   ok({ totalElements: 1, repositories: [repository(installed)] });
 
-const detail = {
+const detail: HarnessRepositoryDetail = {
   owner: 'themoment-team',
   repo: 'datagsm-server',
   fullName: 'themoment-team/datagsm-server',
@@ -88,7 +90,7 @@ const renderPanel = (owner = 'themoment-team', repo = 'datagsm-server') =>
     </QueryClientProvider>,
   );
 
-const installedDetail = (overrides: Partial<typeof detail> = {}) =>
+const installedDetail = (overrides: Partial<HarnessRepositoryDetail> = {}) =>
   get.mockImplementation((url: string) =>
     Promise.resolve(
       url === '/v1/harness/repositories' ? list(true) : ok({ ...detail, ...overrides }),
@@ -185,6 +187,34 @@ it('GitHub에서 설치는 새 창을 열고 설치 주소로 보낸다', async 
   open.mockRestore();
 });
 
+it('주소를 받기 전에 상세를 떠나도 미리 연 창을 설치 주소로 옮긴다', async () => {
+  const popup = { opener: {}, location: { href: '' }, close: vi.fn() };
+  const open = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+  let resolveInstallUrl: (value: unknown) => void = () => {};
+  get.mockImplementation((url: string) =>
+    url === '/v1/harness/repositories'
+      ? Promise.resolve(list(false))
+      : new Promise((resolve) => (resolveInstallUrl = resolve)),
+  );
+
+  const { unmount } = renderPanel();
+  fireEvent.click(await screen.findByRole('button', { name: 'GitHub에서 설치' }));
+  await waitFor(() =>
+    expect(get).toHaveBeenLastCalledWith(
+      '/v1/harness/repositories/themoment-team/datagsm-server/install-url',
+    ),
+  );
+  unmount();
+  resolveInstallUrl(
+    ok({ installUrl: 'https://github.com/apps/ai-harness/installations/new', installed: false }),
+  );
+
+  await waitFor(() =>
+    expect(popup.location.href).toBe('https://github.com/apps/ai-harness/installations/new'),
+  );
+  open.mockRestore();
+});
+
 it('내 프로젝트 저장소가 아니면 찾을 수 없다고 알린다', async () => {
   get.mockResolvedValue(ok({ totalElements: 0, repositories: [] }));
 
@@ -213,20 +243,70 @@ it('지금 동기화를 누르면 요청하고 실행이 끝날 때까지 동기
   });
 });
 
-it('열린 동기화 PR이 있어 거절되면 그 PR을 먼저 검토하라고 알린다', async () => {
+it('409로 거절되면 상세를 다시 읽고, 새로 열린 동기화 PR이 있으면 서버 문구에 그 PR 번호를 덧붙인다', async () => {
+  // 처음 읽은 상세에는 열린 PR이 없고, 그 뒤 열린 PR 때문에 서버가 거절한 경우다.
+  installedDetail();
+  post.mockRejectedValue(
+    new ApiError({
+      status: 409,
+      code: 'ERR_BAD_REQUEST',
+      message: '이미 열려 있는 동기화 PR이 있습니다.',
+    }),
+  );
+
+  renderPanel();
+  fireEvent.click(await screen.findByRole('button', { name: '지금 동기화' }));
   installedDetail({
     recentSyncPullRequests: [{ ...detail.recentSyncPullRequests[0]!, number: 296, state: 'OPEN' }],
   });
-  post.mockRejectedValue(new ApiError({ status: 409, code: 'ERR_BAD_REQUEST', message: '충돌' }));
+
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith('이미 열려 있는 동기화 PR이 있습니다.', {
+      description: 'PR #296을 먼저 검토하세요.',
+    }),
+  );
+  expect(await screen.findByText('열림')).toBeInTheDocument();
+});
+
+it('409인데 다시 읽은 상세에 열린 PR이 없으면 서버 문구만 보여 준다', async () => {
+  installedDetail({
+    recentSyncPullRequests: [
+      { ...detail.recentSyncPullRequests[0]!, number: 296, state: 'CLOSED' },
+    ],
+  });
+  post.mockRejectedValue(
+    new ApiError({
+      status: 409,
+      code: 'ERR_BAD_REQUEST',
+      message: '이미 진행 중인 동기화가 있습니다.',
+    }),
+  );
 
   renderPanel();
   fireEvent.click(await screen.findByRole('button', { name: '지금 동기화' }));
 
   await waitFor(() =>
-    expect(toast.error).toHaveBeenCalledWith('열린 동기화 PR이 있습니다', {
-      description: 'PR #296을 먼저 검토하세요.',
-    }),
+    expect(toast.error).toHaveBeenCalledWith('이미 진행 중인 동기화가 있습니다.'),
   );
+});
+
+it('동기화가 진행 중이면 상세를 다시 읽고, 끝나면 지금 동기화를 다시 누를 수 있다', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const run = (state: HarnessSyncRunState) => ({
+    requestedAt: '2026-12-09T01:00:00Z',
+    state,
+    url: 'https://github.com/themoment-team/datagsm-server/actions/runs/1',
+  });
+  installedDetail({ latestSyncRun: run('IN_PROGRESS') });
+
+  renderPanel();
+  expect(await screen.findByRole('button', { name: '동기화 요청됨' })).toBeDisabled();
+
+  installedDetail({ latestSyncRun: run('SUCCEEDED') });
+  await vi.advanceTimersByTimeAsync(SYNC_POLL_INTERVAL);
+
+  expect(await screen.findByRole('button', { name: '지금 동기화' })).toBeEnabled();
+  vi.useRealTimers();
 });
 
 it('동기화가 꺼져 있으면 지금 동기화를 막는다', async () => {
@@ -257,7 +337,7 @@ it('GitHub 저장소가 아니면 지원 안 함 안내와 프로젝트로 가�
     }),
   );
 
-  renderPanel('gsm', 'meal-bot');
+  renderPanel('gitlab.com~gsm', 'meal-bot');
 
   expect(await screen.findByText('지원 안 함')).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: /meal-bot/ })).toBeInTheDocument();

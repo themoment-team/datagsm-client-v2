@@ -12,9 +12,5 @@ export const HarnessConfigSchema = z.object({
 export type HarnessConfigFormValues = z.infer<typeof HarnessConfigSchema>;
 
 // 미리보기와 설정 PR 생성이 같은 본문을 받는다(PreviewHarnessConfigReqDto, CreateHarnessConfigPullRequestReqDto).
-// groups를 빼면 서버가 지금 값을 유지한다. 기본 그룹을 따르는 저장소에 같은 값을 적어 넣지 않도록 바꿨을 때만 보낸다.
-export interface HarnessConfigRequest {
-  enabled: boolean;
-  selectedItemIds: string[];
-  groups?: string[];
-}
+// groups는 늘 보낸다. 빼면 서버가 항목이 0개일 때 고정 선택으로 바꾸고, 지금과 같은 그룹을 보내면 기존 설정(기본 그룹 따름 포함)을 그대로 둔다.
+export type HarnessConfigRequest = HarnessConfigFormValues;
