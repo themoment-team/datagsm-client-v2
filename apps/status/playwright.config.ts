@@ -28,6 +28,11 @@ export default defineConfig({
     url: baseURL,
     env: {
       APP_CLIENT_URL: 'http://localhost:3000',
+      // 상태 서버는 띄우지 않는다. 화면은 모든 서버를 장애로 표시하고, 검사는 그 상태에서도 통과해야 한다.
+      STATUS_WEB_BASE_URL: 'http://localhost:8081',
+      STATUS_OPENAPI_BASE_URL: 'http://localhost:8082',
+      STATUS_OAUTH_AUTHORIZATION_BASE_URL: 'http://localhost:8083',
+      STATUS_OAUTH_RESOURCE_BASE_URL: 'http://localhost:8084',
     },
     reuseExistingServer: false,
     timeout: 180 * 1000,
