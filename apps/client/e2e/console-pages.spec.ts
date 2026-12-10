@@ -3,10 +3,12 @@ import { expect, test } from '@playwright/test';
 import { signIn } from './signIn';
 
 // 다른 앱에 있다가 client로 모은 콘솔 화면이다. 모두 로그인한 사용자만 본다.
+// AI 하네스 목록은 브라우저에서 API를 부르지만, 제목과 칸은 API 응답 없이 먼저 그려진다.
 const CONSOLE_PAGES = [
   { path: '/docs', heading: '문서' },
   { path: '/status', heading: '서비스 상태' },
   { path: '/projects', heading: '프로젝트' },
+  { path: '/ai-harness', heading: 'AI 하네스' },
 ];
 
 for (const { path, heading } of CONSOLE_PAGES) {
