@@ -128,10 +128,10 @@
 ## 환경 변수
 
 - 서버 환경 변수는 각 앱 `src/shared/config/env.ts` 한 곳에서 검증하고 `env`로 꺼내 쓴다. `env`는 서버에서만 읽는다.
-- 여러 앱이 함께 쓰는 변수는 core `shared/config`에 스키마와 `read…Env(process.env)` 도우미로 둔다(`AppEnvSchema`, `AppUrlsEnvSchema`, `OauthEnvSchema`). 앱 전용 변수는 `AppEnvSchema.extend({...})`로 더한다.
+- 여러 앱이 함께 쓰는 변수는 core `shared/config`에 스키마와 `read…Env(process.env)` 도우미로 둔다(`AppEnvSchema`, `AppUrlsEnvSchema`, `OauthEnvSchema`, `StatusEnvSchema`). 앱 전용 변수는 `AppEnvSchema.extend({...})`로 더한다.
 - `next.config.ts`가 `env`를 import하므로 필수 변수가 없으면 `dev`, `check-types`, `build`가 바로 실패한다.
 - 새 변수를 추가하면 한 변경에서 함께 고친다: 스키마(공통이면 core, 앱 전용이면 앱의 `extend`)와 그 `env.test.ts`, 앱 `.env.example`, 앱 `playwright.config.ts`의 `webServer.env`, `ci.yml`의 `env`, `turbo.json` 작업의 `env`, 이 파일, README.
-- 비밀값(`OAUTH_CLIENT_SECRET`)과 공개하지 않는 주소(client 서비스 상태 화면의 `STATUS_*_BASE_URL`)는 `.env.local`과 Vercel에만 넣는다. `.env.example`과 CI에는 자리 표시용 값만 둔다.
+- 비밀값(`OAUTH_CLIENT_SECRET`)과 공개하지 않는 주소(서비스 상태를 재는 `STATUS_*_BASE_URL`. client 콘솔 `/status`와 status 홈이 core `widgets/server-status`로 함께 쓴다)는 `.env.local`과 Vercel에만 넣는다. `.env.example`과 CI에는 자리 표시용 값만 둔다.
 - client·admin은 인가 서버의 client에 앱마다 `<앱 주소>/api/callback`을 redirect URI로 등록해야 로그인이 된다.
 
 ## 보안 헤더와 배포
@@ -148,7 +148,7 @@
 - **turbo 캐시가 오류를 가린다.** 한 앱만 고친 뒤 다시 돌리면 다른 패키지는 캐시된 통과를 보여 준다. 형제 앱의 같은 import 정렬 오류를 놓친 적이 있다. 고친 뒤에는 `pnpm lint --force`처럼 `--force`로 다시 돌리고, 스크립트로 import를 더했다면 건드린 모든 앱에서 `pnpm exec eslint --fix`를 돌린다.
 - **`.env.local`이 "변수 없이도 된다"는 확인을 오염시킨다.** Next는 셸에서 변수를 지워도 `.env.local`을 읽는다. 로컬 빌드 통과는 그 변수가 필요 없다는 증거가 아니다. 단위 테스트와 CI(env 파일 없음)로 확인한다.
 - **E2E 포트가 고정이다.** `playwright.config.ts`가 포트를 고정하고 `reuseExistingServer: false`라서 같은 포트에 dev 서버가 떠 있으면 모든 E2E가 "already used"로 실패한다. 실행 전에 `lsof -nP -iTCP:3000-3005 -sTCP:LISTEN`으로 확인하고, 다른 사람이 띄운 서버는 끄지 않는다.
-- **한 페이지만 쓰는 slice는 `lint:fsd`가 실패한다.** steiger의 `insignificant-slice` 경고가 `--fail-on-warnings`로 오류가 된다. 한 페이지만 쓰는 코드는 그 페이지의 세그먼트(`_pages/<page>/{api,model,config,ui}`)에 두고, 두 번째 소비처가 생길 때 entities나 core로 옮긴다. `apps/client/src/_pages/status`가 그 예다.
+- **한 페이지만 쓰는 slice는 `lint:fsd`가 실패한다.** steiger의 `insignificant-slice` 경고가 `--fail-on-warnings`로 오류가 된다. 한 페이지만 쓰는 코드는 그 페이지의 세그먼트(`_pages/<page>/{api,model,config,ui}`)에 두고, 두 번째 소비처가 생길 때 entities나 core로 옮긴다. 서버 상태 측정은 client `_pages/status`에 있다가 status 홈도 쓰게 되어 core `widgets/server-status`로 옮겼다.
 - **새 `--text-*`·`--blur-*` 토큰은 core `shared/lib/cn.ts` 목록에도 넣는다.** tailwind-merge가 모르는 `text-<이름>`을 글자색으로 보고 다른 `text-*`와 병합할 때 지우고, 모르는 `backdrop-blur-<이름>`은 기본 블러 클래스와 겹쳐 남긴다. `cn.test.ts`가 `shared-styles.css`와 목록이 어긋나면 실패한다.
 - **외부 주소로 가는 next.config rewrite는 proxy가 붙인 `Set-Cookie`를 버린다.** 그래서 client·admin의 `/backend/*`는 `proxy.ts`가 직접 rewrite한다. 이 경로를 next.config rewrite로 되돌리면 갱신한 토큰이 브라우저에 저장되지 않는다.
 - **같은 refresh token으로 동시에 갱신하면 인가 서버가 토큰을 지운다.** 재사용으로 판단하기 때문이다. 갱신은 반드시 core `oauth.ts`의 `refreshTokens`로 해서 한 번으로 합친다. 합치기는 서버 인스턴스 하나 안에서만 되므로 인스턴스가 여럿이면 드물게 다시 로그인하게 된다.
