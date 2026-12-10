@@ -16,6 +16,32 @@ permissions:
   id-token: write
 
 jobs:
+  # lockfile의 의존성(개발 도구 포함)에 high 이상 알려진 취약점이 있으면 실패한다.
+  # 결과가 코드가 아니라 공개 권고 데이터에 따라 바뀌므로 코드 검증 잡(verify)과 나눠, 새 권고가 나와도 lint·타입·테스트·빌드는 그대로 돈다.
+  # audit은 lockfile만 읽으므로 의존성을 설치하지 않는다.
+  audit:
+    name: Dependency Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Audit Dependencies
+        run: pnpm audit --audit-level high
+
   verify:
     name: Lint, Test and Build
     runs-on: ubuntu-latest
@@ -70,11 +96,6 @@ jobs:
 
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
-
-      # lockfile의 의존성(개발용 포함)에 high 이상 알려진 취약점이 있으면 실패한다.
-      # 새 권고가 나오면 이 PR과 상관없이 실패할 수 있다. 고친 버전으로 올려(pnpm update -r --depth Infinity <패키지>) 해결한다.
-      - name: Audit Dependencies
-        run: pnpm audit --audit-level high
 
       - name: Run ESLint
         run: pnpm lint

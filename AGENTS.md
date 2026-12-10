@@ -48,7 +48,6 @@
 
 | 명령                | 상태                                                                    |
 | ------------------- | ----------------------------------------------------------------------- |
-| `pnpm audit`        | verified (exit 0, 2026-12-10). CI는 `--audit-level high`로 돈다         |
 | `pnpm lint`         | verified (exit 0, 2026-11-18)                                           |
 | `pnpm lint:fsd`     | verified (exit 0, 2026-11-18)                                           |
 | `pnpm format:check` | verified (exit 0, 2026-11-18)                                           |
@@ -159,6 +158,7 @@
 
 - 버전은 범위 없이 정확히 고정하고, 공통 버전은 `pnpm-workspace.yaml`의 `catalog` 한 곳에서 바꾼다(package.json은 `catalog:`로 참조). `minimumReleaseAge` 기간이 지나지 않은 버전은 올리지 않는다.
 - Dependabot(`.github/dependabot.yml`)이 매주 PR을 연다. 자동 병합은 없으니 CI 통과를 확인하고 병합한다. `typescript`·`@types/node`의 major는 PR을 열지 않는다. TypeScript는 typescript-eslint가 새 메이저를 지원한 뒤에, `@types/node`는 Node 메이저를 올릴 때 직접 올린다.
+- 알려진 취약점은 CI의 별도 잡(Dependency Audit)이 `pnpm audit --audit-level high`로 검사한다. 개발 도구도 CI와 개발자 PC에서 실행되므로 포함한다. 결과는 코드가 아니라 공개 권고 데이터에 따라 바뀌어서, 새 권고가 나오면 PR의 변경과 상관없이 이 잡만 실패하고 코드 검증 잡(Lint, Test and Build)은 그대로 돈다. 실패하면 고친 버전으로 올리는 PR(`pnpm update -r --depth Infinity <패키지>`)을 따로 연다. 고친 버전이 `minimumReleaseAge`를 넘기지 않았으면 넘길 때까지 기다린다. low·moderate는 이 잡이 막지 않고 Dependabot 알림으로 본다. Dependabot 보안 업데이트는 기본 브랜치(`main`)로 PR을 열어 `develop`과 엇갈리므로 켜지 않는다.
 - 사용자 요청 없이 새 라이브러리를 추가하지 않는다.
 - Next.js API가 기억과 다르면 `node_modules/next/dist/docs/`의 번들 문서를 확인한다.
 
