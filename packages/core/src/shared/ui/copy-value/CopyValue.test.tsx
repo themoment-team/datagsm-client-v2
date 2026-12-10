@@ -71,3 +71,24 @@ it('copyable={false}면 복사 버튼을 그리지 않는다', () => {
   expect(screen.getByText('9f3a1c2e-****-****-****-a1b2c3d4e5f6')).toBeInTheDocument();
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
+
+it('displayValue를 넘기면 그 값을 보여 주고 복사는 value 전체로 한다', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  stubClipboard(writeText);
+
+  render(
+    <CopyValue
+      value="https://github.com/themoment-team/datagsm-server/pull/12"
+      displayValue="github.com/themoment-team/datagsm-server/pull/12"
+    />,
+  );
+  const text = screen.getByText('github.com/themoment-team/datagsm-server/pull/12');
+  fireEvent.click(screen.getByRole('button', { name: '복사' }));
+
+  expect(text).toHaveAttribute('title', 'https://github.com/themoment-team/datagsm-server/pull/12');
+  await waitFor(() =>
+    expect(writeText).toHaveBeenCalledWith(
+      'https://github.com/themoment-team/datagsm-server/pull/12',
+    ),
+  );
+});
