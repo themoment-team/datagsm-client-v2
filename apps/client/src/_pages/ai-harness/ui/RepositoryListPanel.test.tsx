@@ -86,7 +86,7 @@ it('저장소마다 프로젝트·소유자와 동기화 상태를 보여 주고
 
   // GitHub가 아닌 주소는 주소에서 이름과 경로를 꺼낸다(Figma: meal-bot, GSM 급식 알리미 · gitlab.com/gsm).
   const mealBot = screen.getByRole('link', { name: /meal-bot/ });
-  expect(mealBot).toHaveAttribute('href', '/ai-harness/repositories/gsm/meal-bot');
+  expect(mealBot).toHaveAttribute('href', '/ai-harness/repositories/gitlab.com~gsm/meal-bot');
   expect(mealBot).toHaveTextContent('GSM 급식 알리미 · gitlab.com/gsm');
   expect(within(mealBot.closest('tr')!).getByText('지원 안 함')).toBeInTheDocument();
   expect(get).toHaveBeenCalledWith('/v1/harness/repositories');
