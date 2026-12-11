@@ -90,6 +90,9 @@
 - **글자는 텍스트 스타일 토큰 하나로 정한다.** `text-title-32`, `text-body-16` 등(코드는 `font-mono text-code-12`)이 크기·줄 높이·자간·굵기를 함께 정한다. `text-2xl`, `font-semibold` 같은 기본 크기·굵기 클래스를 섞지 않는다.
 - **글꼴은 `shared-styles.css`가 불러온다.** Pretendard(`font-sans`)와 JetBrains Mono(`font-mono`)를 npm 패키지의 unicode-range 분할 CSS로 불러온다. 루트 레이아웃이나 `next/font`로 글꼴을 설정하지 않는다. `next/font/local`은 unicode-range로 나누지 못해 Pretendard 전체를 미리 받게 된다.
 - **별도 UI 패키지를 만들지 않는다.** 도메인 없는 공용 UI는 core `shared/ui`에 컴포넌트별 폴더로 둔다. 팀 디자인 시스템(themoment-design-system)이 준비되면 그때 옮긴다.
+- **문서 본문은 core `entities/doc`가 소유한다.** 문서 앱 화면과 기능 화면의 관련 문서 칸(core `widgets/related-docs`의 `RelatedDocsPanel`)이 같은 본문을 쓰기 때문이다(Figma "Doc/*": 고치면 두 곳이 같이 바뀐다). 본문 MDX는 `entities/doc/ui/content`, 경로마다 제목과 본문은 `config/docs.ts`의 `DOCS`, 문서 목록은 `config/docsNav.ts`에 있다. 문서를 더하면 세 곳과 문서 앱 라우트를 함께 고친다(`docs.test.ts`가 목록과 본문이 어긋나면 실패한다). 본문은 열 때 불러오므로(`import()`) 문서 칸이 있는 앱이 모든 문서를 한 번에 받지 않는다.
+- **MDX 설정은 모든 앱 `next.config.ts`에 같게 둔다.** core의 .mdx를 컴파일하려면 그 앱에 `@next/mdx`·`@mdx-js/loader`가 있어야 한다. remark 플러그인은 .mdx 폴더에서 찾으므로 core 의존성(`remark-gfm`)이다. 요소 모양은 `DocContent`가 components로 직접 넘기므로 `mdx-components.tsx`를 두지 않고 `providerImportSource: null`로 끈다(Turbopack 설정은 JSON이라 `undefined`는 빠진다). Vitest는 .mdx를 컴파일하지 못하므로 본문을 그리는 컴포넌트는 테스트에서 `DocContent`(문서 앱은 `vitest.setup.tsx`에서 한 번에)나 `DocView`를 바꿔 둔다.
+- **문서 본문 절은 `##` 소제목 단위다.** `DocSections`가 그린 본문을 소제목마다 `<section id>`로 묶는다(id는 소제목 공백을 `-`로 바꾼 것). 관련 문서 칸은 `section`에 소제목 글자를 받아 그 절을 강조하고 앞 내용은 숨긴다. 소제목 글자를 바꾸면 그 절을 가리키는 기능 화면도 함께 고친다.
 
 ## 레이아웃과 앱 간 이동
 
