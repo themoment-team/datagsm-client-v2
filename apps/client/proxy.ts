@@ -14,7 +14,10 @@ export const config = {
     '/clients/:path*',
     '/api-keys/:path*',
     '/events/:path*',
+    '/projects/:path*',
     '/ai-harness/:path*',
+    '/status/:path*',
+    '/docs/:path*',
     '/me/:path*',
   ],
 };

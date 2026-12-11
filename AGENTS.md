@@ -28,12 +28,12 @@
 
 | 위치                         | 역할                                                       |
 | ---------------------------- | ---------------------------------------------------------- |
-| `apps/client`                | 사용자 웹. 로그인이 필요하다                               |
+| `apps/client`                | 사용자 웹. 랜딩과 콘솔(로그인이 필요한 화면 전부)          |
 | `apps/admin`                 | 관리자 웹. 로그인이 필요하고 메뉴를 따로 둔다              |
-| `apps/docs`                  | 문서                                                       |
-| `apps/status`                | DataGSM 서버들의 상태 확인. DataGSM API를 호출하지 않는다  |
+| `apps/docs`                  | 공개 문서 사이트. 로그인하지 않는다                        |
+| `apps/status`                | 공개 서비스 상태 사이트. DataGSM API를 호출하지 않는다     |
 | `apps/oauth`                 | 인가 서버의 로그인 화면                                    |
-| `apps/projects`              | 프로젝트                                                   |
+| `apps/projects`              | 공개 프로젝트 사이트. 로그인하지 않는다                    |
 | `packages/core`              | 앱이 공유하는 FSD 레이어(shared·entities·features·widgets) |
 | `packages/tailwind-config`   | 디자인 토큰·글꼴(`shared-styles.css`), PostCSS             |
 | `packages/eslint-config`     | `base`, `next`(앱), `react`(core)                          |
@@ -93,11 +93,12 @@
 
 ## 레이아웃과 앱 간 이동
 
-- 모든 앱의 레이아웃(왼쪽 사이드바 + 본문)은 core `widgets/app-shell`의 `AppShell`이다. 앱은 `_app/layout`에서 지금 앱(`currentApp`), 앱 주소, 메뉴 목록만 넘긴다.
-- 공통 배경은 core `shared/ui/iridescence-background`의 `IridescenceBackground`(WebGL)다. `AppShell`이 깔고, `AppShell`을 쓰지 않는 oauth는 루트 레이아웃에서 깐다. client 랜딩(`/`)만 사이드바와 배경을 쓰지 않는다. 그래서 client는 `AppShell`을 루트 레이아웃이 아니라 `app/(shell)/layout.tsx`에 두고, 랜딩 `app/page.tsx`만 그 밖에 둔다. 새 페이지는 `app/(shell)` 아래에 만든다. 없는 주소는 루트 `app/not-found.tsx`가 받는다. 콘솔 경로(사이드바의 client 메뉴 경로, `proxy.ts` matcher와 같음) 아래면 `ShellLayout`으로 감싼 사이드바 404, 그 밖이면 사이드바 없는 카드 404를 경로로 골라 보여 준다(디자이너 확인). 카드 404는 셸 밖이라 공통 배경을 `app/not-found.tsx`가 직접 깐다. 경로로 고르므로 `await connection()`으로 요청마다 렌더한다. 정적으로 두면 모든 없는 주소가 같은 HTML을 받는다. 오류 화면은 `app/(shell)/error.tsx`가 받는다.
-- client·docs·status·projects는 core의 `USER_SIDEBAR_ITEMS`를 함께 쓴다. admin은 `apps/admin/src/_app/config`의 관리자 메뉴와 `badge="관리자"`를 넘긴다. 관리자 메뉴는 모두 admin 안 경로라 admin은 `APP_*_URL`을 받지 않는다. 사이드바가 없는 oauth는 `APP_CLIENT_URL`(404의 'DataGSM으로 이동', 완료 창을 닫지 못할 때)과 `APP_DOCS_URL`·`APP_STATUS_URL`(동의 화면이 서비스 정보를 불러오지 못했을 때)만 받는다.
+- 로그인이 필요한 화면은 모두 client(콘솔)와 admin에 둔다. docs·status·projects는 로그인 없이 보는 공개 사이트로, 사이드바 없이 랜딩에 딸린다(디자이너 확인). 콘솔의 문서·서비스 상태·프로젝트·AI 하네스는 client 안 경로(`/docs`, `/status`, `/projects`, `/ai-harness`)다. 공개 앱이 로그인 상태를 알게 하지 않는다. 그러려면 앱마다 로그인과 토큰을 다시 가져야 한다. 콘솔과 공개 사이트가 함께 보여 줄 내용은 처음에는 client에 두고, 공개 사이트에서도 쓰게 될 때 core로 옮긴다.
+- 콘솔 앱(client, admin)의 레이아웃(왼쪽 사이드바 + 본문)은 core `widgets/app-shell`의 `AppShell`이다. 앱은 메뉴 목록과 배지, 로그아웃 주소만 넘긴다. 사이드바는 앱 안 이동 전용이라 메뉴는 모두 `Link`로 그 앱 안 경로로 간다. 다른 앱으로 가는 메뉴는 두지 않는다.
+- 공통 배경은 core `shared/ui/iridescence-background`의 `IridescenceBackground`(WebGL)다. `AppShell`이 깔고, `AppShell`을 쓰지 않는 oauth는 루트 레이아웃에서 깐다. 공개 사이트(docs·status·projects)는 랜딩처럼 배경 없이 두고, 없는 주소만 `app/not-found.tsx`가 배경 위에 카드 404('DataGSM으로 이동' → `APP_CLIENT_URL`)를 그린다. 공개 사이트 레이아웃은 `min-h-dvh` 세로 flex 틀이라 페이지는 `flex-1`로 높이를 채운다. client 랜딩(`/`)만 사이드바와 배경을 쓰지 않는다. 그래서 client는 `AppShell`을 루트 레이아웃이 아니라 `app/(shell)/layout.tsx`에 두고, 랜딩 `app/page.tsx`만 그 밖에 둔다. 새 페이지는 `app/(shell)` 아래에 만든다. 없는 주소는 루트 `app/not-found.tsx`가 받는다. 콘솔 경로(`shared/routes`의 `CONSOLE_ROUTES`, 사이드바 메뉴·`proxy.ts` matcher와 같음) 아래면 `ShellLayout`으로 감싼 사이드바 404, 그 밖이면 사이드바 없는 카드 404를 경로로 골라 보여 준다(디자이너 확인). 카드 404는 셸 밖이라 공통 배경을 `app/not-found.tsx`가 직접 깐다. 경로로 고르므로 `await connection()`으로 요청마다 렌더한다. 정적으로 두면 모든 없는 주소가 같은 HTML을 받는다. 오류 화면은 `app/(shell)/error.tsx`가 받는다.
+- client는 `apps/client/src/_app/config`의 사용자 메뉴(`USER_SIDEBAR_ITEMS`)를, admin은 `apps/admin/src/_app/config`의 관리자 메뉴와 `badge="관리자"`를 넘긴다. 콘솔 경로를 더하면 `CONSOLE_ROUTES`, 사용자 메뉴, `proxy.ts` matcher를 함께 고친다(단위 테스트가 셋이 같은지 확인한다). 앱 주소(`APP_*_URL`)는 각 앱이 필요한 것만 `AppUrlsEnvSchema.pick(...)`으로 받는다. client·admin은 받지 않고, docs·status·projects는 404의 'DataGSM으로 이동'에 쓰는 `APP_CLIENT_URL`만 받는다. oauth는 `APP_CLIENT_URL`(404의 'DataGSM으로 이동', 완료 창을 닫지 못할 때)과 `APP_DOCS_URL`·`APP_STATUS_URL`(동의 화면이 서비스 정보를 불러오지 못했을 때)만 받는다.
 - 토스트는 모든 앱 루트 레이아웃(`_app/layout`)에 core `shared/ui/toast`의 `Toaster`를 한 번 두고, 띄울 때는 같은 곳의 `toast('문구')`를 부른다(이벤트 핸들러·mutation 콜백 등 React 밖에서도 된다). 앱은 Base UI Toast를 직접 쓰지 않는다.
-- 같은 앱 메뉴는 `Link`, 다른 앱 메뉴는 그 앱 주소로 가는 `<a>`다. 다른 앱은 다른 배포라서 `Link`의 앱 안 이동과 prefetch가 동작하지 않는다.
+- 다른 앱(공개 사이트, oauth, client 랜딩)으로 가는 링크는 그 앱 주소로 가는 `<a>`다. 다른 앱은 다른 배포라서 `Link`의 앱 안 이동과 prefetch가 동작하지 않는다.
 - 페이지는 화면 높이(`h-dvh`)로 고정되고 페이지 자체는 스크롤하지 않는다. 콘솔 화면의 본문은 core `shared/ui/panel-layout`의 `PanelLayout`(Figma 칸 구성 중 하나를 `layout`으로 고른다)과 `Panel`로 나눈다. 칸은 머리(`header`: 제목 줄, 검색창)가 위에 고정되고 본문만 스크롤된다. 제목 줄은 `PanelTitle`(제목, 옆 배지 `adornment`, 오른쪽 버튼 `actions`)로 만든다. 바닥(`footer`: 수정·삭제 같은 버튼 줄)은 본문 바로 아래에 오고, 본문이 넘치면 본문이 스크롤되며 바닥은 칸 끝에 남는다. `fill`이면 본문이 남은 높이를 채워 바닥이 늘 칸 끝에 있다. 관련 문서 칸('문서 사이트에서 열기')과 높이로 행 수를 정하는 관리자 목록 표(본문 안에서 `flex-1`)가 `fill`을 쓴다. 칸 폭은 Figma 1920 값의 비율이고, 1536(15.6인치 FHD, 125% 배율)보다 좁으면 본문만 가로로 스크롤된다. 화면마다 grid나 고정 폭을 따로 쓰지 않는다.
 - 표는 종류에 따라 스크롤이 다르다(디자이너 확인). 늘어나는 목록(권한 범위, 리다이렉트 URL, 부원 등)은 머리줄을 두고 본문을 `ScrollArea`로 최대 높이 280 안에서 스크롤한다. 항목 수가 정해진 정보 표(학적, 계정, 상세)는 스크롤 없이 모두 펼친다. 관리자 목록 표는 칸을 채우고 페이지 번호로 넘긴다. 문서 안 표는 문서 본문과 함께 스크롤된다.
 - 관리자 목록 표는 `Panel fill` 본문 안에서 `flex-1`로 늘리고, 그 높이로 한 페이지 행 수(`size`)를 계산한다(Figma 1080 화면 기준 17행). 20 같은 고정 크기를 쓰지 않는다. 페이지 번호는 `footer`가 아니라 본문 안 표 바로 아래(간격 8)에 둔다. `footer`는 수정·삭제처럼 칸 전체에 대한 버튼 자리다.
@@ -128,10 +129,10 @@
 ## 환경 변수
 
 - 서버 환경 변수는 각 앱 `src/shared/config/env.ts` 한 곳에서 검증하고 `env`로 꺼내 쓴다. `env`는 서버에서만 읽는다.
-- 여러 앱이 함께 쓰는 변수는 core `shared/config`에 스키마와 `read…Env(process.env)` 도우미로 둔다(`AppEnvSchema`, `AppUrlsEnvSchema`, `OauthEnvSchema`). 앱 전용 변수는 `AppEnvSchema.extend({...})`로 더한다.
+- 여러 앱이 함께 쓰는 변수는 core `shared/config`에 스키마와 `read…Env(process.env)` 도우미로 둔다(`AppEnvSchema`, `AppUrlsEnvSchema`, `OauthEnvSchema`, `StatusEnvSchema`). 앱 전용 변수는 `AppEnvSchema.extend({...})`로 더한다.
 - `next.config.ts`가 `env`를 import하므로 필수 변수가 없으면 `dev`, `check-types`, `build`가 바로 실패한다.
 - 새 변수를 추가하면 한 변경에서 함께 고친다: 스키마(공통이면 core, 앱 전용이면 앱의 `extend`)와 그 `env.test.ts`, 앱 `.env.example`, 앱 `playwright.config.ts`의 `webServer.env`, `ci.yml`의 `env`, `turbo.json` 작업의 `env`, 이 파일, README.
-- 비밀값(`OAUTH_CLIENT_SECRET`)과 공개하지 않는 주소(status의 `STATUS_*_BASE_URL`)는 `.env.local`과 Vercel에만 넣는다. `.env.example`과 CI에는 자리 표시용 값만 둔다.
+- 비밀값(`OAUTH_CLIENT_SECRET`)과 공개하지 않는 주소(서비스 상태를 재는 `STATUS_*_BASE_URL`. client 콘솔 `/status`와 status 홈이 core `widgets/server-status`로 함께 쓴다)는 `.env.local`과 Vercel에만 넣는다. `.env.example`과 CI에는 자리 표시용 값만 둔다.
 - client·admin은 인가 서버의 client에 앱마다 `<앱 주소>/api/callback`을 redirect URI로 등록해야 로그인이 된다.
 
 ## 보안 헤더와 배포
@@ -139,7 +140,7 @@
 - 모든 앱 `next.config.ts`의 `headers()`가 모든 경로에 기본 보안 헤더를 붙이고 `X-Powered-By`를 끈다. CSP는 아직 없다. 헤더를 바꾸거나 CSP를 더하면 모든 앱의 `e2e/security-headers.spec.ts`도 고친다.
 - 모든 앱의 `next.config.ts`는 같게 유지하고 공통 부분을 바꾸면 모든 앱에 똑같이 고친다. status만 `API_BASE_URL`을 쓰지 않아 `/backend` rewrite가 없다.
 - 배포는 Vercel이다. 앱마다 프로젝트를 하나씩 두고 Root Directory를 `apps/<앱>`으로, 앱마다 서브도메인으로 배포한다. `API_BASE_URL`은 rewrite에 들어가 빌드 시 고정되므로 값을 바꾸면 다시 배포한다. Docker 설정은 두지 않는다.
-- 앱을 추가하거나 지우면 앱 폴더 밖의 앱 목록도 고친다: 루트 `package.json`의 `lint:fsd`, `.lintstagedrc.mjs`, `.prettierrc` overrides, 사이드바로 오가는 앱이면 core의 `AppId`·`AppUrlsEnvSchema`·사용자 메뉴와 CI·Playwright의 `APP_*_URL`, 이 파일과 README. 새 앱은 기존 앱을 복제한 뒤 `package.json` 이름·포트, `playwright.config.ts` 포트, `layout.tsx` 메타, 홈 제목과 그 테스트를 바꾸고, 마지막에 복제한 앱 이름으로 `rg`해 빠진 곳을 찾는다.
+- 앱을 추가하거나 지우면 앱 폴더 밖의 앱 목록도 고친다: 루트 `package.json`의 `lint:fsd`, `.lintstagedrc.mjs`, `.prettierrc` overrides, 다른 앱이 그 주소로 링크하면 core `AppUrlsEnvSchema`와 쓰는 앱의 env·CI·Playwright의 `APP_*_URL`, 이 파일과 README. 새 앱은 기존 앱을 복제한 뒤 `package.json` 이름·포트, `playwright.config.ts` 포트, `layout.tsx` 메타, 홈 제목과 그 테스트를 바꾸고, 마지막에 복제한 앱 이름으로 `rg`해 빠진 곳을 찾는다.
 
 ## 함정
 
@@ -148,7 +149,7 @@
 - **turbo 캐시가 오류를 가린다.** 한 앱만 고친 뒤 다시 돌리면 다른 패키지는 캐시된 통과를 보여 준다. 형제 앱의 같은 import 정렬 오류를 놓친 적이 있다. 고친 뒤에는 `pnpm lint --force`처럼 `--force`로 다시 돌리고, 스크립트로 import를 더했다면 건드린 모든 앱에서 `pnpm exec eslint --fix`를 돌린다.
 - **`.env.local`이 "변수 없이도 된다"는 확인을 오염시킨다.** Next는 셸에서 변수를 지워도 `.env.local`을 읽는다. 로컬 빌드 통과는 그 변수가 필요 없다는 증거가 아니다. 단위 테스트와 CI(env 파일 없음)로 확인한다.
 - **E2E 포트가 고정이다.** `playwright.config.ts`가 포트를 고정하고 `reuseExistingServer: false`라서 같은 포트에 dev 서버가 떠 있으면 모든 E2E가 "already used"로 실패한다. 실행 전에 `lsof -nP -iTCP:3000-3005 -sTCP:LISTEN`으로 확인하고, 다른 사람이 띄운 서버는 끄지 않는다.
-- **한 페이지만 쓰는 slice는 `lint:fsd`가 실패한다.** steiger의 `insignificant-slice` 경고가 `--fail-on-warnings`로 오류가 된다. 한 페이지만 쓰는 코드는 그 페이지의 세그먼트(`_pages/<page>/{api,model,config,ui}`)에 두고, 두 번째 소비처가 생길 때 entities나 core로 옮긴다. `apps/status/src/_pages/home`이 그 예다.
+- **한 페이지만 쓰는 slice는 `lint:fsd`가 실패한다.** steiger의 `insignificant-slice` 경고가 `--fail-on-warnings`로 오류가 된다. 한 페이지만 쓰는 코드는 그 페이지의 세그먼트(`_pages/<page>/{api,model,config,ui}`)에 두고, 두 번째 소비처가 생길 때 entities나 core로 옮긴다. 서버 상태 측정은 client `_pages/status`에 있다가 status 홈도 쓰게 되어 core `widgets/server-status`로 옮겼다.
 - **새 `--text-*`·`--blur-*` 토큰은 core `shared/lib/cn.ts` 목록에도 넣는다.** tailwind-merge가 모르는 `text-<이름>`을 글자색으로 보고 다른 `text-*`와 병합할 때 지우고, 모르는 `backdrop-blur-<이름>`은 기본 블러 클래스와 겹쳐 남긴다. `cn.test.ts`가 `shared-styles.css`와 목록이 어긋나면 실패한다.
 - **외부 주소로 가는 next.config rewrite는 proxy가 붙인 `Set-Cookie`를 버린다.** 그래서 client·admin의 `/backend/*`는 `proxy.ts`가 직접 rewrite한다. 이 경로를 next.config rewrite로 되돌리면 갱신한 토큰이 브라우저에 저장되지 않는다.
 - **같은 refresh token으로 동시에 갱신하면 인가 서버가 토큰을 지운다.** 재사용으로 판단하기 때문이다. 갱신은 반드시 core `oauth.ts`의 `refreshTokens`로 해서 한 번으로 합친다. 합치기는 서버 인스턴스 하나 안에서만 되므로 인스턴스가 여럿이면 드물게 다시 로그인하게 된다.

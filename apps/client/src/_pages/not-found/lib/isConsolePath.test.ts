@@ -11,6 +11,7 @@ it('콘솔 메뉴 경로와 그 아래 경로는 콘솔이다', () => {
   expect(isConsolePath('/applications')).toBe(true);
   expect(isConsolePath('/clients/unknown')).toBe(true);
   expect(isConsolePath('/me/settings/x')).toBe(true);
+  expect(isConsolePath('/docs/oauth')).toBe(true);
 });
 
 it('랜딩과 콘솔 밖 경로, 이름만 이어지는 경로는 콘솔이 아니다', () => {

@@ -25,10 +25,7 @@ export const RootLayout = ({
       <body className="bg-background text-foreground antialiased">
         <ThemeProvider>
           <TanStackProvider>
-            {/* 관리자 메뉴는 모두 이 앱 안 경로라 다른 앱 주소가 필요 없다. */}
             <AppShell
-              currentApp="admin"
-              appUrls={{}}
               items={ADMIN_SIDEBAR_ITEMS}
               footerItems={ADMIN_SIDEBAR_FOOTER_ITEMS}
               badge="관리자"

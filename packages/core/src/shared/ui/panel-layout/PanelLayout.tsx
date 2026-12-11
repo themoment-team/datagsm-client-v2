@@ -18,6 +18,9 @@ const panelLayoutVariants = cva('grid h-dvh min-w-[1264px] grid-rows-1', {
       'main-side': 'grid-cols-[minmax(0,1088fr)_minmax(0,560fr)]',
       // 상태, 내 정보 등
       half: 'grid-cols-2',
+      // half에서 관련 문서 칸을 접은 상태. 목록만 있는 화면(AI 하네스 저장소 목록 선택 전 등)의 첫 칸이 관련 문서일 때 쓴다.
+      // triple-collapsed와 같이 접힌 칸은 72로 고정되고 나머지 칸이 남은 폭을 모두 쓴다.
+      'half-collapsed': 'grid-cols-[72px_minmax(0,1fr)]',
       // 불러오기 실패 등
       single: 'grid-cols-1',
       // 문서 목록 · 본문 · 관련 문서

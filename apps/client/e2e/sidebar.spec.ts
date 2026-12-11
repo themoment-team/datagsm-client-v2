@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { signIn } from './signIn';
 
-// 사이드바는 core의 공용 위젯이다. 이 앱 메뉴는 앱 안 경로로, 다른 앱 메뉴는 환경 변수의 앱 주소로 이동해야 한다.
+// 사이드바는 core의 공용 위젯이다. 콘솔 메뉴는 모두 이 앱 안 경로로 이동해야 한다.
 // 랜딩(/)에는 사이드바가 없다. 백엔드 없이 열리는 사이드바 화면이 아직 콘솔 404뿐이라 콘솔 경로 아래의 없는 주소로 확인한다.
 // 그래서 이 테스트는 404 화면(app/not-found.tsx)에 기대고 있다. 404를 바꾸거나 백엔드 없이 열리는 페이지가 생기면 그 주소로 옮긴다.
 // 콘솔 경로는 로그인해야 열리므로 로그인 쿠키를 넣어 둔다.
@@ -11,24 +11,29 @@ const SHELL_PAGE = '/applications/this-page-does-not-exist';
 test.beforeEach(async ({ context, baseURL }) => {
   await signIn(context, baseURL);
 });
-test('사이드바가 앱 안 메뉴와 다른 앱 메뉴를 각각 올바른 주소로 연결한다', async ({ page }) => {
+test('사이드바의 모든 메뉴가 이 앱 안 경로로 연결된다', async ({ page }) => {
   await page.goto(SHELL_PAGE);
 
   const nav = page.getByRole('navigation', { name: '주 메뉴' });
 
   await expect(nav.getByRole('link', { name: 'API 키' })).toHaveAttribute('href', '/api-keys');
-  await expect(nav.getByRole('link', { name: '문서' })).toHaveAttribute(
-    'href',
-    'http://localhost:3002',
-  );
-  await expect(nav.getByRole('link', { name: '서비스 상태' })).toHaveAttribute(
-    'href',
-    'http://localhost:3003',
-  );
-  await expect(nav.getByRole('link', { name: '프로젝트' })).toHaveAttribute(
-    'href',
-    'http://localhost:3005',
-  );
+  await expect(nav.getByRole('link', { name: '프로젝트' })).toHaveAttribute('href', '/projects');
+  await expect(nav.getByRole('link', { name: 'AI 하네스' })).toHaveAttribute('href', '/ai-harness');
+  await expect(nav.getByRole('link', { name: '서비스 상태' })).toHaveAttribute('href', '/status');
+  await expect(nav.getByRole('link', { name: '문서' })).toHaveAttribute('href', '/docs');
+});
+
+test('메뉴를 누르면 앱 안에서 그 화면으로 이동하고 메뉴가 선택된다', async ({ page }) => {
+  await page.goto(SHELL_PAGE);
+
+  const docsLink = page.getByRole('navigation', { name: '주 메뉴' }).getByRole('link', {
+    name: '문서',
+  });
+  await docsLink.click();
+
+  await expect(page).toHaveURL('/docs');
+  await expect(page.getByRole('heading', { level: 1, name: '문서' })).toBeVisible();
+  await expect(docsLink).toHaveAttribute('aria-current', 'page');
 });
 
 test('계정 메뉴의 로그아웃은 POST /api/logout을 제출하는 버튼이다', async ({ page }) => {
