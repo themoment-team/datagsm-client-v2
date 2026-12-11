@@ -8,7 +8,7 @@ const scopes = [
   { id: 'email:read', label: '이메일 읽기' },
 ];
 
-const renderReady = (approving?: boolean) => {
+const renderReady = (pending?: 'approve' | 'deny') => {
   const onApprove = vi.fn();
   const onDeny = vi.fn();
   render(
@@ -17,7 +17,7 @@ const renderReady = (approving?: boolean) => {
       clientName="급식 알리미"
       scopes={scopes}
       sessionRemainingSeconds={583}
-      approving={approving}
+      pending={pending}
       onApprove={onApprove}
       onDeny={onDeny}
     />,
@@ -26,6 +26,14 @@ const renderReady = (approving?: boolean) => {
 };
 
 describe('ready', () => {
+  it('거부 처리 중에는 두 버튼을 막고 거부 라벨만 "처리 중…"으로 바꾼다', () => {
+    renderReady('deny');
+
+    expect(screen.getByRole('button', { name: '처리 중…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '승인' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: '거부' })).not.toBeInTheDocument();
+  });
+
   it('요청 문구, 권한 목록, 세션 남은 시간, 거부·승인 버튼을 그린다', () => {
     renderReady();
 
@@ -47,8 +55,8 @@ describe('ready', () => {
     expect(onDeny).toHaveBeenCalledOnce();
   });
 
-  it('승인 처리 중에는 두 버튼을 막고 승인 라벨을 "처리 중…"으로 바꾼다', () => {
-    const { onApprove, onDeny } = renderReady(true);
+  it('승인 처리 중에는 두 버튼을 막고 승인 라벨만 "처리 중…"으로 바꾼다', () => {
+    const { onApprove, onDeny } = renderReady('approve');
 
     const approve = screen.getByRole('button', { name: '처리 중…' });
     const deny = screen.getByRole('button', { name: '거부' });
@@ -124,4 +132,14 @@ it('invalid: 제목과 안내만 그리고 버튼이 없다', () => {
   expect(screen.getByText(/잘못되었거나 만료된 접근입니다\./)).toBeInTheDocument();
   expect(screen.queryByRole('button')).toBeNull();
   expect(screen.queryByRole('link')).toBeNull();
+});
+
+it('expired: 만료 제목과 안내만 그리고 버튼이 없다', () => {
+  render(<ConsentPage status="expired" />);
+
+  expect(
+    screen.getByRole('heading', { level: 1, name: '인증 세션이 만료되었습니다' }),
+  ).toBeInTheDocument();
+  expect(screen.getByText(/보안을 위해 인증 세션을 끝냈습니다/)).toBeInTheDocument();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });

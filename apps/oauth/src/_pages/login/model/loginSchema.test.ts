@@ -24,7 +24,7 @@ it.each(['s25008@gmail.com', 's25008@'])(
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]).toMatchObject({
       path: ['emailId'],
-      message: '아이디만 입력하세요',
+      message: '이메일 형식을 확인하세요',
     });
   },
 );

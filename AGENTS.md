@@ -56,6 +56,7 @@
 | `pnpm build`        | verified (exit 0, 2026-11-18)                                           |
 | `pnpm test:e2e`     | verified (exit 0, 2026-11-30). 3000~3005 포트가 모두 비었을 때 실행한다 |
 
+- 의존성 취약점 검사(`pnpm audit --audit-level high`)는 별도 워크플로(`.github/workflows/audit.yml`)가 PR·push와 매일 돌린다. 결과가 코드가 아니라 공개 권고 데이터에 따라 바뀌어 위 표에는 넣지 않는다. 의존성을 바꿨다면 로컬에서도 돌리고, 실패하면 아래 '의존성' 절의 절차를 따른다.
 - `check-types`, `test`, `test:e2e`, `build`, `dev`는 환경 변수가 있어야 돈다. 앱 폴더의 `.env.local`이 있으면 거기서 읽고, 없으면 `ci.yml`의 `env` 블록 값(자리 표시용)을 명령 앞에 붙인다.
 - E2E는 처음에 `pnpm exec playwright install --with-deps chromium`이 필요하다. 로컬에서는 Playwright가 `webServer.env` 값으로 앱을 빌드해 띄운 뒤 돈다(`.env.local`과 상관없음). CI(`CI` 환경 변수가 있을 때)에서는 앞의 Build 단계 결과를 띄우기만 하므로, CI에서 E2E는 Build 다음에 둔다.
 - CI는 Vercel Remote Cache로 turbo 작업 결과를 실행 사이에 공유한다. Vercel 팀의 Turborepo CLI OIDC 정책(이 저장소)과 저장소 변수 `TURBO_TEAM`으로 인증한다. 입력과 `turbo.json`의 `env` 값이 같으면 lint·check-types·test·build를 다시 돌리지 않고 저장된 결과와 로그를 보여 준다. 인증하지 못하면(포크 PR 등) 캐시 없이 돈다. turbo는 로그도 캐시에 저장하므로 비밀값을 출력하지 않는다. turbo가 맞지 않아 다시 빌드할 때 쓰는 Next 컴파일 캐시(`.next/cache`, turbo 캐시에서는 제외)는 `actions/cache`로 따로 보존한다. `turbo.json`의 build 입력에서는 테스트·E2E 파일과 Vitest·Playwright 설정을 뺐다. 이 파일만 바뀌면 앱을 다시 빌드하지 않고, 그 파일의 타입 오류는 `check-types`가 잡는다.
@@ -94,7 +95,7 @@
 
 - 모든 앱의 레이아웃(왼쪽 사이드바 + 본문)은 core `widgets/app-shell`의 `AppShell`이다. 앱은 `_app/layout`에서 지금 앱(`currentApp`), 앱 주소, 메뉴 목록만 넘긴다.
 - 공통 배경은 core `shared/ui/iridescence-background`의 `IridescenceBackground`(WebGL)다. `AppShell`이 깔고, `AppShell`을 쓰지 않는 oauth는 루트 레이아웃에서 깐다. client 랜딩(`/`)만 사이드바와 배경을 쓰지 않는다. 그래서 client는 `AppShell`을 루트 레이아웃이 아니라 `app/(shell)/layout.tsx`에 두고, 랜딩 `app/page.tsx`만 그 밖에 둔다. 새 페이지는 `app/(shell)` 아래에 만든다. 없는 주소는 루트 `app/not-found.tsx`가 받는다. 콘솔 경로(사이드바의 client 메뉴 경로, `proxy.ts` matcher와 같음) 아래면 `ShellLayout`으로 감싼 사이드바 404, 그 밖이면 사이드바 없는 카드 404를 경로로 골라 보여 준다(디자이너 확인). 카드 404는 셸 밖이라 공통 배경을 `app/not-found.tsx`가 직접 깐다. 경로로 고르므로 `await connection()`으로 요청마다 렌더한다. 정적으로 두면 모든 없는 주소가 같은 HTML을 받는다. 오류 화면은 `app/(shell)/error.tsx`가 받는다.
-- client·docs·status·projects는 core의 `USER_SIDEBAR_ITEMS`를 함께 쓴다. admin은 `apps/admin/src/_app/config`의 관리자 메뉴와 `badge="관리자"`를 넘긴다. 관리자 메뉴는 모두 admin 안 경로라 admin은 `APP_*_URL`을 받지 않는다. 사이드바가 없는 oauth는 404의 'DataGSM으로 이동'에 쓰는 `APP_CLIENT_URL`만 받는다.
+- client·docs·status·projects는 core의 `USER_SIDEBAR_ITEMS`를 함께 쓴다. admin은 `apps/admin/src/_app/config`의 관리자 메뉴와 `badge="관리자"`를 넘긴다. 관리자 메뉴는 모두 admin 안 경로라 admin은 `APP_*_URL`을 받지 않는다. 사이드바가 없는 oauth는 `APP_CLIENT_URL`(404의 'DataGSM으로 이동', 완료 창을 닫지 못할 때)과 `APP_DOCS_URL`·`APP_STATUS_URL`(동의 화면이 서비스 정보를 불러오지 못했을 때)만 받는다.
 - 토스트는 모든 앱 루트 레이아웃(`_app/layout`)에 core `shared/ui/toast`의 `Toaster`를 한 번 두고, 띄울 때는 같은 곳의 `toast('문구')`를 부른다(이벤트 핸들러·mutation 콜백 등 React 밖에서도 된다). 앱은 Base UI Toast를 직접 쓰지 않는다.
 - 같은 앱 메뉴는 `Link`, 다른 앱 메뉴는 그 앱 주소로 가는 `<a>`다. 다른 앱은 다른 배포라서 `Link`의 앱 안 이동과 prefetch가 동작하지 않는다.
 - 페이지는 화면 높이(`h-dvh`)로 고정되고 페이지 자체는 스크롤하지 않는다. 콘솔 화면의 본문은 core `shared/ui/panel-layout`의 `PanelLayout`(Figma 칸 구성 중 하나를 `layout`으로 고른다)과 `Panel`로 나눈다. 칸은 머리(`header`: 제목 줄, 검색창)가 위에 고정되고 본문만 스크롤된다. 제목 줄은 `PanelTitle`(제목, 옆 배지 `adornment`, 오른쪽 버튼 `actions`)로 만든다. 바닥(`footer`: 수정·삭제 같은 버튼 줄)은 본문 바로 아래에 오고, 본문이 넘치면 본문이 스크롤되며 바닥은 칸 끝에 남는다. `fill`이면 본문이 남은 높이를 채워 바닥이 늘 칸 끝에 있다. 관련 문서 칸('문서 사이트에서 열기')과 높이로 행 수를 정하는 관리자 목록 표(본문 안에서 `flex-1`)가 `fill`을 쓴다. 칸 폭은 Figma 1920 값의 비율이고, 1536(15.6인치 FHD, 125% 배율)보다 좁으면 본문만 가로로 스크롤된다. 화면마다 grid나 고정 폭을 따로 쓰지 않는다.
@@ -107,12 +108,15 @@
 - 브라우저 요청은 `@/shared/api`, 서버(RSC, Server Function) 요청은 `@/shared/api/index.server`의 `get / post / patch / put / del`로 보낸다. 서버 쪽은 `server-only`라서 클라이언트 코드에서 import하면 빌드가 실패한다.
 - 브라우저 인스턴스의 baseURL은 `/backend`다. 각 앱 `next.config.ts` rewrite가 `API_BASE_URL`로 넘기고, client·admin은 `proxy.ts`가 먼저 받아 토큰을 붙인다. `/api/*`는 Route Handler용으로 비워 둔다.
 - 브라우저의 401은 `setOnUnauthorized(redirectToLogin)`가 로그인을 다시 시작한다(client·admin의 `shared/api/client.ts`). 서버 인스턴스에는 사용자별 훅을 등록하지 않는다.
+- oauth 앱의 서버 인스턴스는 `API_BASE_URL`이 아니라 인가 서버(`OAUTH_AUTHORIZATION_BASE_URL`)를 본다. 세션 조회·로그인·계정 API가 모두 인가 서버에 있다.
+- 예외로 oauth의 두 요청은 axios 메서드 대신 `fetch`를 직접 쓴다. 로그인 제출(`_pages/login/api/submitLogin.ts`, Server Function)은 302로 받은 핸드오프 주소를 따라가지 않고 `Location`만 읽어야 해서 `redirect: 'manual'`로 보낸다(axios는 Node에서 리다이렉트를 따라가고 `.data`만 돌려준다). 동의 요청(`_pages/consent/api/submitConsent.ts`)은 SSO 세션 쿠키가 인가 서버 호스트에만 있어 브라우저가 다른 origin으로 `credentials: 'include'`를 실어 보내야 한다(브라우저 인스턴스는 `/backend`로만 간다). 인가 서버 CORS가 oauth 앱 origin과 credentials를 허용해야 한다.
 
 ## 인증
 
 로그인이 필요한 앱은 client와 admin뿐이다. 로그인 화면은 oauth 앱이 띄우고, client·admin은 인가 서버의 OAuth client 하나를 함께 쓴다. 기준 문서는 https://docs.datagsm.kr/oauth 이다. 공용 코드는 `@datagsm/core/shared/auth`(브라우저)와 `@datagsm/core/shared/auth/server`(Route Handler, Proxy, 서버 인스턴스)에 있고, 앱은 검증한 env를 넘겨 `createAuthRoutes`·`createAuthProxy`를 만들기만 한다.
 
 - 흐름은 Authorization Code + PKCE S256이다: `GET /api/login?returnTo=` → 인가 서버 → `GET /api/callback`에서 Next 서버가 code를 토큰으로 바꾼다. `returnTo`는 같은 앱의 `/` 경로만 허용한다(open redirect 방지).
+- 인가 서버는 SSO 세션이 없으면 oauth 앱 `/oauth/authorize?token=`으로 보낸다(경로는 인가 서버 코드에 고정). 화면은 `GET /v1/oauth/sessions/{token}`을 서버에서 조회해 그리고, 로그인은 Server Function이 `POST /v1/oauth/authorize`를 `redirect: 'manual'`로 보낸다. 인가 서버가 이 호출을 서버 간 요청으로 보고 302로 핸드오프 주소(`/v1/oauth/authorize/session?ticket=`)를 주므로, 따라가지 말고 브라우저를 그 주소로 보낸다. 거기서 SSO 세션 쿠키가 심긴다.
 - `scope`는 보내지 않는다. client에 등록되지 않은 값을 보내면 `invalid_scope`로 로그인이 막힌다. 등록된 범위를 확인한 뒤에만 명시한다.
 - 토큰은 앱 도메인의 host-only httpOnly 쿠키(SameSite=Lax)에만 둔다. 브라우저 코드는 토큰을 읽지 않는다. 쿠키 이름과 만료는 core `shared/auth/cookies.ts`가 정한다.
 - 백엔드는 `Authorization: Bearer`만 읽는다. 브라우저 요청은 `proxy.ts`가 `/backend/*`에서 쿠키를 헤더로 바꾸고(쿠키는 넘기지 않음), 서버 요청은 `withAccessToken`이 `cookies()`에서 읽어 붙인다.
@@ -155,6 +159,11 @@
 
 - 버전은 범위 없이 정확히 고정하고, 공통 버전은 `pnpm-workspace.yaml`의 `catalog` 한 곳에서 바꾼다(package.json은 `catalog:`로 참조). `minimumReleaseAge` 기간이 지나지 않은 버전은 올리지 않는다.
 - Dependabot(`.github/dependabot.yml`)이 매주 PR을 연다. 자동 병합은 없으니 CI 통과를 확인하고 병합한다. `typescript`·`@types/node`의 major는 PR을 열지 않는다. TypeScript는 typescript-eslint가 새 메이저를 지원한 뒤에, `@types/node`는 Node 메이저를 올릴 때 직접 올린다.
+- 알려진 취약점은 Dependency Audit 워크플로(`audit.yml`)가 `pnpm audit --audit-level high`로 검사한다. PR·push와 함께 매일 09:00(KST) `develop`을 검사하고, 정기 실행이 실패하면 Discord로 알린다. 개발 도구도 CI와 개발자 PC에서 실행되므로 포함한다. 결과는 코드가 아니라 공개 권고 데이터에 따라 바뀌어서, 새 권고가 나오면 PR의 변경과 상관없이 이 검사만 실패하고 코드 검증(Lint, Test and Build)은 그대로 돈다. low·moderate는 막지 않고 Dependabot 알림으로 본다. Dependabot 보안 업데이트는 기본 브랜치(`main`)로 PR을 열어 `develop`과 엇갈리므로 켜지 않는다.
+- 검사가 실패하면 고친 버전으로 올리는 PR을 따로 연다. 경우별 처리는 다음과 같다.
+  - 고친 버전이 상위 패키지의 버전 범위 안에 있으면 `pnpm update -r --depth Infinity <패키지>`로 올린다.
+  - 범위 밖(다음 메이저 등)에만 있으면 `pnpm-workspace.yaml`의 `overrides`로 고정하고, 상위 패키지가 그 버전을 허용하면 지운다.
+  - 고친 버전이 없거나 `minimumReleaseAge`가 지나지 않았으면 `pnpm-workspace.yaml`의 `auditConfig.ignoreGhsas`에 권고 ID를 넣고, 주석에 이유와 지울 조건(예: "x.y.z가 2026-12-17에 7일을 넘기면 올리고 지운다")을 적는다. 조건이 되면 올리고 지운다.
 - 사용자 요청 없이 새 라이브러리를 추가하지 않는다.
 - Next.js API가 기억과 다르면 `node_modules/next/dist/docs/`의 번들 문서를 확인한다.
 
