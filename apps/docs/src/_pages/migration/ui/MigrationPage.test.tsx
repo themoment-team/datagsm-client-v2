@@ -4,8 +4,6 @@ import { expect, it, vi } from 'vitest';
 import { MigrationPage } from './MigrationPage';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/migration' }));
-// Vitest는 .mdx를 컴파일하지 못한다. 본문은 MDX가 정하므로 자리만 채운다.
-vi.mock('./MigrationContent.mdx', () => ({ default: () => <p>본문</p> }));
 
 it('변경 사항 및 마이그레이션 제목과 본문, 시작하기 아래 이동 경로를 그린다', () => {
   render(<MigrationPage />);

@@ -4,8 +4,6 @@ import { expect, it, vi } from 'vitest';
 import { OauthPkcePage } from './OauthPkcePage';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/oauth/pkce' }));
-// Vitest는 .mdx를 컴파일하지 못해 본문을 바꿔 둔다. 본문 모양은 mdx-components.tsx가 정한다.
-vi.mock('./OauthPkceContent.mdx', () => ({ default: () => <p>본문</p> }));
 
 it('PKCE 가이드 제목과 본문을 그린다', () => {
   render(<OauthPkcePage />);

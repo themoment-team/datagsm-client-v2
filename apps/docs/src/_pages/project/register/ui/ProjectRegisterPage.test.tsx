@@ -4,8 +4,6 @@ import { expect, it, vi } from 'vitest';
 import { ProjectRegisterPage } from './ProjectRegisterPage';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/project/register' }));
-// Vitest는 .mdx를 컴파일하지 못한다. 본문은 MDX가 정하므로 자리만 채운다.
-vi.mock('./ProjectRegisterContent.mdx', () => ({ default: () => <p>본문</p> }));
 
 it('프로젝트 등록 제목과 본문, 프로젝트 아래 이동 경로를 그린다', () => {
   render(<ProjectRegisterPage />);

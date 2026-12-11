@@ -4,8 +4,6 @@ import { expect, it, vi } from 'vitest';
 import { ProjectAiHarnessPage } from './ProjectAiHarnessPage';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/project/ai-harness' }));
-// Vitest는 .mdx를 컴파일하지 못해 본문을 바꿔 둔다. 본문 모양은 mdx-components.tsx가 정한다.
-vi.mock('./ProjectAiHarnessContent.mdx', () => ({ default: () => <p>본문</p> }));
 
 it('AI 하네스 제목과 본문, 프로젝트 아래 이동 경로를 그린다', () => {
   render(<ProjectAiHarnessPage />);

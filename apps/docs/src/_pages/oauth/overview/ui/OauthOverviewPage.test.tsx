@@ -4,8 +4,6 @@ import { expect, it, vi } from 'vitest';
 import { OauthOverviewPage } from './OauthOverviewPage';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/oauth' }));
-// Vitest는 .mdx를 컴파일하지 못해 본문을 바꿔 둔다. 본문 모양은 mdx-components.tsx가 정한다.
-vi.mock('./OauthOverviewContent.mdx', () => ({ default: () => <p>본문</p> }));
 
 it('OAuth 제목과 본문, OAuth 개요 이동 경로를 그린다', () => {
   render(<OauthOverviewPage />);

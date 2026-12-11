@@ -4,8 +4,6 @@ import { expect, it, vi } from 'vitest';
 import { OauthExamplesReactSpringBootPage } from './OauthExamplesReactSpringBootPage';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/oauth/examples/react-spring-boot' }));
-// Vitest는 .mdx를 컴파일하지 못해 본문을 바꿔 둔다. 본문 모양은 mdx-components.tsx가 정한다.
-vi.mock('./OauthExamplesReactSpringBootContent.mdx', () => ({ default: () => <p>본문</p> }));
 
 it('React + Spring Boot (BFF) 제목과 본문, Examples 아래 이동 경로를 그린다', () => {
   render(<OauthExamplesReactSpringBootPage />);

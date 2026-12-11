@@ -4,8 +4,6 @@ import { expect, it, vi } from 'vitest';
 import { OauthDesignPage } from './OauthDesignPage';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/oauth/design' }));
-// Vitest는 .mdx를 컴파일하지 못한다. 본문은 MDX가 정하므로 자리만 채운다.
-vi.mock('./OauthDesignContent.mdx', () => ({ default: () => <p>본문</p> }));
 
 it('로그인 버튼 디자인 가이드 제목과 본문, OAuth 아래 이동 경로를 그린다', () => {
   render(<OauthDesignPage />);
