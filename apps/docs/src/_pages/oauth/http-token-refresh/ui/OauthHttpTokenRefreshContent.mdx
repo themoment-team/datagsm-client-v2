@@ -1,4 +1,4 @@
-{/* v1 apps/docs/src/app/oauth/http/token-refresh/page.mdx를 옮겼다. 회전·재사용·범위 동작은 서버 datagsm-oauth-authorization의 Oauth2TokenServiceImpl.handleRefreshToken으로 확인했다. */}
+{/* v1 apps/docs/src/app/oauth/http/token-refresh/page.mdx를 옮겼다. 회전·재사용·범위 동작은 서버 datagsm-oauth-authorization의 Oauth2TokenServiceImpl.handleRefreshToken으로 확인했다. Refresh Token을 로그인마다 따로 관리하는 동작은 서버 이슈 themoment-team/datagsm-server#518이 고쳐진 뒤를 기준으로 적었다. */}
 
 Refresh Token으로 새 Access Token과 새 Refresh Token을 받습니다. Access Token이 만료되어도(1시간) 사용자가 다시 로그인하지 않아도 됩니다. 이 요청은 앱의 백엔드에서 보냅니다.
 
@@ -54,8 +54,8 @@ Refresh Token으로 새 Access Token과 새 Refresh Token을 받습니다. Acces
 ## 토큰 회전
 
 - 갱신할 때마다 새 Refresh Token이 발급되고 이전 값은 무효가 됩니다. 항상 새로 받은 값을 저장하세요.
-- 이전 Refresh Token을 다시 보내면 저장된 Refresh Token까지 지워져 `invalid_grant`로 거부됩니다. 이때는 사용자가 다시 로그인해야 합니다.
-- 계정과 클라이언트 조합마다 유효한 Refresh Token은 하나입니다. 같은 사용자가 다른 기기에서 다시 로그인하면 이전 Refresh Token은 쓸 수 없습니다.
+- 이전 Refresh Token을 다시 보내면 재사용으로 보고 그 로그인에서 발급된 Refresh Token을 최신 값까지 모두 폐기한 뒤 `invalid_grant`로 거부합니다. 이때는 사용자가 다시 로그인해야 합니다.
+- Refresh Token은 로그인(인가 코드 교환)마다 따로 관리됩니다. 같은 사용자가 같은 클라이언트로 다른 기기나 다른 앱에서 로그인해도 서로의 Refresh Token에 영향을 주지 않습니다.
 - 같은 세션의 갱신 요청은 하나씩 보내세요. 같은 Refresh Token으로 동시에 보내면 뒤의 요청이 재사용으로 판단됩니다.
 
 ## 오류
