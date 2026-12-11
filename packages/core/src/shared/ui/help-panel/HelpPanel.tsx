@@ -12,7 +12,7 @@ import { TextAnchor } from '@datagsm/core/shared/ui/text-button';
 
 interface HelpPanelProps {
   // 접힘 여부. 저장하지 않으므로 화면을 옮기거나 새로고침하면 다시 펼쳐진다(이슈 #54).
-  // 페이지가 useState(false)로 들고 PanelLayout의 layout('triple' ↔ 'triple-collapsed')도 같은 값으로 바꾼다.
+  // 기능 화면은 core widgets/related-docs의 RelatedDocsLayout이 이 값과 칸 폭을 함께 들고 바꾼다.
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   // 제목(HelpTitle)의 연동 상태. 칸 안에서 따로 조작하면 쓰는 쪽이 끄고, 제목을 누르면 onSync로 다시 켠다.

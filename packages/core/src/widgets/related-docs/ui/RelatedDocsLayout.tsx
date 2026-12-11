@@ -1,0 +1,157 @@
+'use client';
+
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+
+import type { DocPath } from '@datagsm/core/entities/doc';
+import { cn } from '@datagsm/core/shared/lib';
+import { PanelLayout } from '@datagsm/core/shared/ui/panel-layout';
+
+import {
+  clampHelpWidth,
+  getHelpMaxWidth,
+  getRelatedDocsColumns,
+  HELP_MIN_WIDTH,
+  type RelatedDocsLayoutKind,
+} from '../lib/relatedDocsColumns';
+import { RelatedDocsPanel } from './RelatedDocsPanel';
+
+interface RelatedDocsLayoutProps {
+  // 칸 구성. triple은 관련 문서 · 목록 · 상세, half는 관련 문서 · 본문(2등분)이다.
+  layout: RelatedDocsLayoutKind;
+  // 관련 문서 칸에 띄울 문서와 절(RelatedDocsPanel).
+  path: DocPath;
+  section?: string;
+  docsUrl: string;
+  // 관련 문서 칸 오른쪽 칸들. triple은 Panel 두 개, half는 하나다.
+  children: ReactNode;
+  className?: string;
+}
+
+// 키보드(←·→)로 폭을 바꿀 때 한 번에 움직이는 양.
+const KEYBOARD_STEP = 16;
+
+// 관련 문서 칸이 있는 기능 화면의 본문이다. 칸 구성, 관련 문서 칸 접기·펼치기, 폭 조절을 한곳에서 맡는다.
+// 접힘 여부와 폭은 저장하지 않는다. 화면을 옮기거나 새로고침하면 Figma 기본 폭으로 펼쳐진다(이슈 #54).
+// 폭 조절은 Figma에 없고 사용자 요청으로 더했다. 관련 문서 칸 오른쪽 경계(폭 8의 손잡이)를 끌거나,
+// 손잡이에 포커스를 두고 ←·→(16씩)·Home(최소)·End(최대)로 바꾼다. 두 번 누르면 Figma 기본 폭으로 돌아간다.
+// 끄는 동안에는 칸 폭 애니메이션을 끄고 글자가 선택되지 않게 한다.
+export const RelatedDocsLayout = ({
+  layout,
+  path,
+  section,
+  docsUrl,
+  children,
+  className,
+}: RelatedDocsLayoutProps) => {
+  const [collapsed, setCollapsed] = useState(false);
+  const [width, setWidth] = useState<number | null>(null);
+  const [resizing, setResizing] = useState(false);
+  // 손잡이의 aria-valuenow·valuemax에 쓰는 지금 폭. 기본 폭(비율)일 때도 실제 폭을 알려야 해서 잰다.
+  const [measured, setMeasured] = useState({ help: 0, layout: 0 });
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const helpRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const layoutElement = layoutRef.current;
+    const helpElement = helpRef.current;
+    if (!layoutElement || !helpElement || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() =>
+      setMeasured({
+        help: Math.round(helpElement.getBoundingClientRect().width),
+        layout: Math.round(layoutElement.getBoundingClientRect().width),
+      }),
+    );
+    observer.observe(layoutElement);
+    observer.observe(helpElement);
+    return () => observer.disconnect();
+  }, []);
+
+  const layoutWidth = () => layoutRef.current?.getBoundingClientRect().width ?? 0;
+  const helpWidth = () => width ?? helpRef.current?.getBoundingClientRect().width ?? 0;
+
+  const resizeTo = (next: number) => setWidth(clampHelpWidth(layout, next, layoutWidth()));
+
+  const startResize = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    // 끄는 동안 글자가 선택되지 않게 한다.
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setResizing(true);
+  };
+
+  const resize = (event: PointerEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    const left = layoutRef.current?.getBoundingClientRect().left ?? 0;
+    resizeTo(event.clientX - left);
+  };
+
+  const endResize = () => setResizing(false);
+
+  const resizeWithKeyboard = (event: KeyboardEvent<HTMLDivElement>) => {
+    const keyMoves: Record<string, () => number> = {
+      ArrowLeft: () => helpWidth() - KEYBOARD_STEP,
+      ArrowRight: () => helpWidth() + KEYBOARD_STEP,
+      Home: () => HELP_MIN_WIDTH,
+      End: () => getHelpMaxWidth(layout, layoutWidth()),
+    };
+    const move = keyMoves[event.key];
+    if (!move) return;
+    event.preventDefault();
+    resizeTo(move());
+  };
+
+  return (
+    <PanelLayout
+      ref={layoutRef}
+      layout={layout}
+      style={{ gridTemplateColumns: getRelatedDocsColumns(layout, { collapsed, width }) }}
+      className={cn(
+        resizing && 'cursor-col-resize transition-none select-none [&_*]:cursor-col-resize',
+        className,
+      )}
+    >
+      <div ref={helpRef} className="relative grid min-h-0 min-w-0">
+        <RelatedDocsPanel
+          path={path}
+          section={section}
+          collapsed={collapsed}
+          onCollapsedChange={setCollapsed}
+          docsUrl={docsUrl}
+        />
+        {!collapsed && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="관련 문서 폭"
+            aria-valuemin={HELP_MIN_WIDTH}
+            aria-valuemax={getHelpMaxWidth(layout, measured.layout)}
+            aria-valuenow={width ?? measured.help}
+            tabIndex={0}
+            onPointerDown={startResize}
+            onPointerMove={resize}
+            onPointerUp={endResize}
+            onPointerCancel={endResize}
+            onDoubleClick={() => setWidth(null)}
+            onKeyDown={resizeWithKeyboard}
+            className="group absolute inset-y-0 -right-1 z-10 flex w-2 cursor-col-resize touch-none justify-center"
+          >
+            <span
+              className={cn(
+                'w-0.5 group-hover:bg-foreground-muted group-focus-visible:bg-foreground-muted',
+                resizing && 'bg-foreground-muted',
+              )}
+            />
+          </div>
+        )}
+      </div>
+      {children}
+    </PanelLayout>
+  );
+};

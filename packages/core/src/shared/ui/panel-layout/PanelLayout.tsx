@@ -41,12 +41,17 @@ interface PanelLayoutProps {
   layout: NonNullable<VariantProps<typeof panelLayoutVariants>['layout']>;
   children: React.ReactNode;
   className?: string;
+  // 칸 폭을 layout 대신 직접 정할 때 gridTemplateColumns를 넘긴다. 관련 문서 칸 폭 조절(RelatedDocsLayout)이 쓴다.
+  style?: React.CSSProperties;
+  ref?: React.Ref<HTMLDivElement>;
 }
 
 // 사이드바 오른쪽 본문을 칸(Panel)으로 나눈다. 페이지 높이는 화면 높이로 고정되고, 칸마다 따로 스크롤된다.
 // 칸 사이 간격은 없다(Figma 화면 398개 모두 칸이 맞붙어 있다).
-export const PanelLayout = ({ layout, children, className }: PanelLayoutProps) => (
-  <div className={cn(panelLayoutVariants({ layout }), className)}>{children}</div>
+export const PanelLayout = ({ layout, children, className, style, ref }: PanelLayoutProps) => (
+  <div ref={ref} className={cn(panelLayoutVariants({ layout }), className)} style={style}>
+    {children}
+  </div>
 );
 
 interface PanelBaseProps {
