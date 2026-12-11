@@ -31,10 +31,8 @@
     "zod": "catalog:",
     "@datagsm/core": "workspace:*",
     "@mdx-js/loader": "catalog:",
-    "@mdx-js/react": "catalog:",
     "@next/mdx": "catalog:",
-    "mermaid": "catalog:",
-    "remark-gfm": "catalog:"
+    "mermaid": "catalog:"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
@@ -55,7 +53,6 @@
     "vitest": "catalog:",
     "@datagsm/eslint-config": "workspace:*",
     "@datagsm/typescript-config": "workspace:*",
-    "@datagsm/tailwind-config": "workspace:*",
-    "@types/mdx": "catalog:"
+    "@datagsm/tailwind-config": "workspace:*"
   }
 }

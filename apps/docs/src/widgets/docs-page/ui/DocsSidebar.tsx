@@ -5,19 +5,19 @@ import { useId, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-import { cn } from '@datagsm/core/shared/lib';
-import { ChevronDownIcon, ChevronRightIcon } from '@datagsm/core/shared/ui/icon';
-import { Panel, PanelTitle } from '@datagsm/core/shared/ui/panel-layout';
-import { SearchField } from '@datagsm/core/shared/ui/search-field';
-
-import { DOCS_NAV } from '../config/docsNav';
 import {
+  DOCS_NAV,
+  type DocsNavGroup,
+  type DocsNavItem,
   filterDocsNav,
   getActiveDocsNavGroupKeys,
   getDocsNavGroupKey,
   isDocsNavGroup,
-} from '../lib/docsNav';
-import type { DocsNavGroup, DocsNavItem } from '../model/docsNav';
+} from '@datagsm/core/entities/doc';
+import { cn } from '@datagsm/core/shared/lib';
+import { ChevronDownIcon, ChevronRightIcon } from '@datagsm/core/shared/ui/icon';
+import { Panel, PanelTitle } from '@datagsm/core/shared/ui/panel-layout';
+import { SearchField } from '@datagsm/core/shared/ui/search-field';
 
 interface DocsNavListProps {
   items: DocsNavItem[];

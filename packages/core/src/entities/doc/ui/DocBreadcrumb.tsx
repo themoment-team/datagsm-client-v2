@@ -1,20 +1,20 @@
-'use client';
-
 import { Fragment } from 'react';
-
-import { usePathname } from 'next/navigation';
 
 import { ChevronRightIcon } from '@datagsm/core/shared/ui/icon';
 
 import { DOCS_NAV } from '../config/docsNav';
 import { getDocsNavTrail } from '../lib/docsNav';
 
-// Figma 문서 화면 "breadcrumb"(예: 919:20777). '문서 > 묶음 > 페이지'를 간격 4, chevron-right로 잇는다.
+interface DocBreadcrumbProps {
+  // 문서 경로. 문서 목록(DOCS_NAV)에서 찾아 '문서 > 묶음 > 페이지'를 만든다.
+  path: string;
+}
+
+// Figma 문서 화면 "breadcrumb"(예: 919:20777, 관련 문서 칸 1089:107751). '문서 > 묶음 > 페이지'를 간격 4, chevron-right로 잇는다.
 // 글자는 label-14이고 지금 페이지만 text, 나머지는 text-muted다. Figma에서 링크가 아니라 글자라 링크로 만들지 않는다.
-// 경로는 문서 목록(DOCS_NAV)에서 지금 주소를 찾아 만든다. 목록에 없는 주소면 '문서'만 보인다.
-export const DocsBreadcrumb = () => {
-  const pathname = usePathname();
-  const trail = ['문서', ...getDocsNavTrail(DOCS_NAV, pathname)];
+// 목록에 없는 경로면 '문서'만 보인다.
+export const DocBreadcrumb = ({ path }: DocBreadcrumbProps) => {
+  const trail = ['문서', ...getDocsNavTrail(DOCS_NAV, path)];
 
   return (
     <nav aria-label="현재 위치">
