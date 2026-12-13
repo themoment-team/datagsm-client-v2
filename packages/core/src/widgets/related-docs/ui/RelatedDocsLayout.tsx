@@ -20,6 +20,7 @@ import {
   HELP_MIN_WIDTH,
   type RelatedDocsLayoutKind,
 } from '../lib/relatedDocsColumns';
+import { clearRelatedDocsWidth, saveRelatedDocsWidth } from '../model/relatedDocsWidth';
 import { RelatedDocsPanel } from './RelatedDocsPanel';
 
 interface RelatedDocsLayoutProps {
@@ -38,7 +39,8 @@ interface RelatedDocsLayoutProps {
 const KEYBOARD_STEP = 16;
 
 // 관련 문서 칸이 있는 기능 화면의 본문이다. 칸 구성, 관련 문서 칸 접기·펼치기, 폭 조절을 한곳에서 맡는다.
-// 접힘 여부와 폭은 저장하지 않는다. 화면을 옮기거나 새로고침하면 Figma 기본 폭으로 펼쳐진다(이슈 #54).
+// 접힘 여부는 저장하지 않아 화면을 옮기거나 새로고침하면 펼쳐진다(이슈 #54). 폭은 구성마다 쿠키에 저장한다
+// (model/relatedDocsWidth, 사용자 요청). 첫 화면에 저장한 폭을 쓰려면 앱 레이아웃에 RelatedDocsWidthScript가 있어야 한다.
 // 폭 조절은 Figma에 없고 사용자 요청으로 더했다. 관련 문서 칸 오른쪽 경계(폭 8의 손잡이)를 끌거나,
 // 손잡이에 포커스를 두고 ←·→(16씩)·Home(최소)·End(최대)로 바꾼다. 두 번 누르면 Figma 기본 폭으로 돌아간다.
 // 끄는 동안에는 칸 폭 애니메이션을 끄고 글자가 선택되지 않게 한다.
@@ -76,7 +78,11 @@ export const RelatedDocsLayout = ({
   const layoutWidth = () => layoutRef.current?.getBoundingClientRect().width ?? 0;
   const helpWidth = () => width ?? helpRef.current?.getBoundingClientRect().width ?? 0;
 
-  const resizeTo = (next: number) => setWidth(clampHelpWidth(layout, next, layoutWidth()));
+  const resizeTo = (next: number) => {
+    const clamped = clampHelpWidth(layout, next, layoutWidth());
+    setWidth(clamped);
+    return clamped;
+  };
 
   const startResize = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
@@ -92,7 +98,16 @@ export const RelatedDocsLayout = ({
     resizeTo(event.clientX - left);
   };
 
-  const endResize = () => setResizing(false);
+  // 끄는 동안에는 쿠키를 쓰지 않고 놓을 때 한 번 저장한다.
+  const endResize = () => {
+    setResizing(false);
+    if (width !== null) saveRelatedDocsWidth(layout, width);
+  };
+
+  const resetWidth = () => {
+    clearRelatedDocsWidth(layout);
+    setWidth(null);
+  };
 
   const resizeWithKeyboard = (event: KeyboardEvent<HTMLDivElement>) => {
     const keyMoves: Record<string, () => number> = {
@@ -104,7 +119,7 @@ export const RelatedDocsLayout = ({
     const move = keyMoves[event.key];
     if (!move) return;
     event.preventDefault();
-    resizeTo(move());
+    saveRelatedDocsWidth(layout, resizeTo(move()));
   };
 
   return (
@@ -138,7 +153,7 @@ export const RelatedDocsLayout = ({
             onPointerMove={resize}
             onPointerUp={endResize}
             onPointerCancel={endResize}
-            onDoubleClick={() => setWidth(null)}
+            onDoubleClick={resetWidth}
             onKeyDown={resizeWithKeyboard}
             className="group absolute inset-y-0 -right-1 z-10 flex w-2 cursor-col-resize touch-none justify-center"
           >

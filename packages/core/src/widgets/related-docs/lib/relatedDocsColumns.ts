@@ -17,28 +17,38 @@ export const getHelpMaxWidth = (layout: RelatedDocsLayoutKind, layoutWidth: numb
 export const clampHelpWidth = (layout: RelatedDocsLayoutKind, width: number, layoutWidth: number) =>
   Math.round(Math.min(Math.max(width, HELP_MIN_WIDTH), getHelpMaxWidth(layout, layoutWidth)));
 
+// 저장한 관련 문서 칸 폭을 담는 CSS 변수. 그리기 전에 인라인 스크립트가 쿠키에서 읽어 <html>에 넣는다(model/relatedDocsWidth).
+export const getRelatedDocsWidthVariable = (layout: RelatedDocsLayoutKind) =>
+  `--related-docs-width-${layout}`;
+
+const DEFAULT_HELP_WIDTH: Record<RelatedDocsLayoutKind, string> = {
+  triple: 'calc(100% * 544 / 1648)',
+  half: '50%',
+};
+
 interface ColumnsState {
   collapsed: boolean;
-  // 사용자가 정한 관련 문서 칸 폭(px). null이면 Figma 기본 폭(비율)이다.
+  // 이번에 끌거나 키보드로 정한 관련 문서 칸 폭(px). null이면 저장한 폭(CSS 변수), 그것도 없으면 Figma 기본 폭(비율)이다.
   width: number | null;
 }
 
 // grid-template-columns 값이다. 접기·펼치기와 폭 조절이 300ms 동안 이어서 바뀌도록 모든 칸을 길이·백분율(calc)로 적는다.
 // 브라우저는 fr과 px 사이를 이어 주지 못한다.
-// - 관련 문서 칸: 접히면 72, 사용자가 정한 폭이 있으면 그 폭(화면이 줄어도 나머지 칸 최소 폭을 넘지 않게 clamp), 없으면 Figma 비율.
+// - 관련 문서 칸: 접히면 72. 펼치면 정한 폭 → 저장한 폭 → Figma 비율 순으로 쓰고, 화면이 줄어도 나머지 칸 최소 폭을
+//   넘지 않게 clamp로 막는다. 지원하는 가장 좁은 본문(1264)에서도 Figma 비율은 clamp 범위 안이다.
 // - triple의 나머지 두 칸: 펼침은 544 : 560, 접힘은 반씩 (Figma 970:25486, 788.5 / 787.5).
 // - half의 나머지 칸: 남은 폭 전부.
 export const getRelatedDocsColumns = (
   layout: RelatedDocsLayoutKind,
   { collapsed, width }: ColumnsState,
 ) => {
+  const preferred =
+    width !== null
+      ? `${width}px`
+      : `var(${getRelatedDocsWidthVariable(layout)}, ${DEFAULT_HELP_WIDTH[layout]})`;
   const help = collapsed
     ? `${HELP_COLLAPSED_WIDTH}px`
-    : width !== null
-      ? `clamp(${HELP_MIN_WIDTH}px, ${width}px, calc(100% - ${REST_MIN_WIDTH[layout]}px))`
-      : layout === 'triple'
-        ? 'calc(100% * 544 / 1648)'
-        : '50%';
+    : `clamp(${HELP_MIN_WIDTH}px, ${preferred}, calc(100% - ${REST_MIN_WIDTH[layout]}px))`;
 
   if (layout === 'half') return `${help} calc(100% - ${help})`;
 
