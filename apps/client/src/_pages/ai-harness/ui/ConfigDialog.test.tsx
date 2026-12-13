@@ -163,6 +163,19 @@ it('자동 수신이면 받을 도구를 보여 주고, 고정 선택으로 바�
   );
 });
 
+it('마지막 도구를 해제해도 자동으로 받을 도구를 남겨 다시 체크할 수 있다', () => {
+  renderDialog();
+
+  const claude = screen.getByRole('checkbox', { name: 'Claude' });
+  fireEvent.click(claude);
+
+  expect(screen.getByRole('heading', { name: '자동으로 받을 도구' })).toBeInTheDocument();
+  expect(claude).not.toBeChecked();
+
+  fireEvent.click(claude);
+  expect(claude).toBeChecked();
+});
+
 // 서버는 groups가 없고 항목이 0개면 고정 선택으로 바꾼다. 화면에 체크된 자동 수신 도구가 빠지지 않게 groups를 늘 보낸다.
 it('항목을 모두 해제해도 체크된 자동으로 받을 도구를 함께 보낸다', async () => {
   post.mockResolvedValueOnce(preview(true));

@@ -68,6 +68,7 @@ const describeChanges = (preview: HarnessConfigPreview, enabled: boolean, wasEna
 // 미리보기한 선택 그대로(preview.variables) 설정 PR을 만든다. 사용자가 확인하지 않은 변경이 PR로 나가지 않게 하려는 것이다.
 // 자동 수신(groups가 있음)이면 1단계에 '자동으로 받을 도구'와 '고정 선택으로 바꾸기'를 둔다(Figma "Flow 34 · 2").
 // 고정 선택이면 항목만 고른다("케이스 / 고정 선택으로 바꾼 뒤"). 도구를 모두 빼도 고정 선택이 된다(서버와 같은 규칙).
+// 도구를 모두 뺀 경우에는 절을 남겨 다시 고를 수 있게 하고, '고정 선택으로 바꾸기'를 눌렀을 때만 절을 숨긴다.
 // 열 때만 마운트한다. 폼 기본값을 그때의 상세로 정해, 설정 PR을 병합한 뒤 다시 열어도 최신 설정에서 시작한다.
 export const ConfigDialog = ({
   onClose,
@@ -86,6 +87,9 @@ export const ConfigDialog = ({
   const { field: selectedItemIds } = useController({ control, name: 'selectedItemIds' });
   const { field: groups } = useController({ control, name: 'groups' });
   const enabled = useWatch({ control, name: 'enabled' });
+  // '자동으로 받을 도구' 절을 보일지. 도구 체크를 모두 풀어도 절을 남겨 다시 고를 수 있게 하고,
+  // '고정 선택으로 바꾸기'를 눌렀을 때만 숨긴다. 서버로 보내는 값은 groups 그대로다(비면 고정 선택).
+  const [autoReceive, setAutoReceive] = useState(detail.config.groups.length > 0);
   const groupOptions = getHarnessGroups(detail.items);
   const preview = usePreviewHarnessConfig(owner, repo);
   const create = useCreateHarnessConfigPullRequest(owner, repo);
@@ -234,13 +238,20 @@ export const ConfigDialog = ({
           }
           {...register('enabled')}
         />
-        {groups.value.length > 0 && (
+        {autoReceive && (
           <>
             <div className="flex flex-col items-start gap-2">
               <Notice className="w-full">
                 새 항목을 자동으로 받습니다. 고정 선택으로 바꾸면 지금 받는 항목만 유지합니다.
               </Notice>
-              <TextButton onClick={() => groups.onChange([])}>고정 선택으로 바꾸기</TextButton>
+              <TextButton
+                onClick={() => {
+                  groups.onChange([]);
+                  setAutoReceive(false);
+                }}
+              >
+                고정 선택으로 바꾸기
+              </TextButton>
             </div>
             <section aria-labelledby="harness-groups-title" className="flex flex-col gap-2">
               <h3 id="harness-groups-title" className="text-label-14 text-foreground">
