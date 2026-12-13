@@ -6,6 +6,8 @@ import { CopyIcon } from '@datagsm/core/shared/ui/icon';
 
 interface CopyValueProps {
   value: string;
+  // 화면에 보여 줄 값. 주소처럼 짧게 보여 주고 전체를 복사할 때 넘긴다. 없으면 value를 보여 준다.
+  displayValue?: string;
   // Figma 속성 "복사". 가린 값은 false로 넘겨 복사 버튼을 숨긴다.
   copyable?: boolean;
   // 버튼의 접근 이름. 화면 글자는 "복사"로 두고 "API 키 복사"처럼 무엇을 복사하는지 알려 준다.
@@ -21,6 +23,7 @@ interface CopyValueProps {
 // - 복사: WF/Button Ghost. 말줄임과 상관없이 전체 값을 복사한다.
 export const CopyValue = ({
   value,
+  displayValue = value,
   copyable = true,
   copyLabel,
   onCopy,
@@ -41,7 +44,7 @@ export const CopyValue = ({
     <div className={cn('flex items-center gap-2', className)}>
       <div className="flex h-12 min-w-0 flex-1 items-center rounded border border-line px-4">
         <p title={value} className="min-w-0 flex-1 truncate font-mono text-code-12 text-foreground">
-          {value}
+          {displayValue}
         </p>
       </div>
       {copyable && (

@@ -8,6 +8,7 @@ it.each([
   ['triple-collapsed', 'grid-cols-[72px_minmax(0,1fr)_minmax(0,1fr)]'],
   ['main-side', 'grid-cols-[minmax(0,1088fr)_minmax(0,560fr)]'],
   ['half', 'grid-cols-2'],
+  ['half-collapsed', 'grid-cols-[72px_minmax(0,1fr)]'],
   ['single', 'grid-cols-1'],
   ['docs-toc', 'grid-cols-[minmax(0,320fr)_minmax(0,1088fr)_minmax(0,240fr)]'],
   ['docs-example', 'grid-cols-[minmax(0,320fr)_minmax(0,768fr)_minmax(0,560fr)]'],

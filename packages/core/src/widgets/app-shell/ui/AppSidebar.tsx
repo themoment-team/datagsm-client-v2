@@ -4,32 +4,27 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 import { LogoutButton } from '@datagsm/core/features/logout';
-import type { AppUrls } from '@datagsm/core/shared/config';
 import { Badge } from '@datagsm/core/shared/ui/badge';
 import { Brand } from '@datagsm/core/shared/ui/brand';
 import { LogoutIcon } from '@datagsm/core/shared/ui/icon';
 import { ScrollArea } from '@datagsm/core/shared/ui/scroll-area';
 import { cva } from 'class-variance-authority';
 
-import { getSidebarItemHref, isSidebarItemActive } from '../lib/sidebarLink';
+import { isSidebarItemActive } from '../lib/sidebarLink';
 import type { SidebarItem } from '../model/sidebarItem';
 
+// 메뉴는 모두 지금 앱 안 경로다. 다른 앱(공개 사이트 등)으로 가는 메뉴는 두지 않는다.
 interface AppSidebarProps {
-  currentApp: SidebarItem['app'];
-  appUrls: Partial<AppUrls>;
   items: SidebarItem[];
   footerItems: SidebarItem[];
   // 로고 옆에 붙는 표시다. 관리자 웹은 '관리자'를 넘긴다.
   badge?: string;
   // 로그인하는 앱(client, admin)만 넘긴다. 넘기면 계정 메뉴 끝에 로그아웃 버튼을 둔다.
-  // 공개 앱(docs, status, projects)은 로그인 상태를 모르므로 로그아웃 버튼이 없다.
   idpLogoutUrl?: string;
 }
 
 interface SidebarLinkProps {
   item: SidebarItem;
-  currentApp: SidebarItem['app'];
-  appUrls: Partial<AppUrls>;
   pathname: string;
 }
 
@@ -43,41 +38,19 @@ const sidebarItemVariants = cva(
   'flex h-10 w-full cursor-pointer items-center gap-3 rounded px-4 text-left text-label-14 text-foreground-muted not-aria-[current=page]:not-disabled:hover:bg-hover disabled:cursor-not-allowed aria-[current=page]:bg-glass-fill aria-[current=page]:text-foreground aria-[current=page]:ring-1 aria-[current=page]:ring-glass-line aria-[current=page]:backdrop-blur-glass aria-[current=page]:ring-inset',
 );
 
-const SidebarLink = ({ item, currentApp, appUrls, pathname }: SidebarLinkProps) => {
-  const { href, external } = getSidebarItemHref(item, currentApp, appUrls);
-  const isActive = isSidebarItemActive(item, currentApp, pathname);
-
-  // 다른 앱은 다른 배포라서 Link의 앱 안 이동·미리 불러오기가 동작하지 않는다. 일반 링크로 이동한다.
-  if (external) {
-    return (
-      <a href={href} className={sidebarItemVariants()}>
-        {item.icon}
-        {item.label}
-      </a>
-    );
-  }
-
-  return (
-    <Link
-      href={href}
-      className={sidebarItemVariants()}
-      aria-current={isActive ? 'page' : undefined}
-    >
-      {item.icon}
-      {item.label}
-    </Link>
-  );
-};
+const SidebarLink = ({ item, pathname }: SidebarLinkProps) => (
+  <Link
+    href={item.path}
+    className={sidebarItemVariants()}
+    aria-current={isSidebarItemActive(item, pathname) ? 'page' : undefined}
+  >
+    {item.icon}
+    {item.label}
+  </Link>
+);
 
 // Figma DataGSMv2 "WF/Sidebar"(node 536:7102).
-export const AppSidebar = ({
-  currentApp,
-  appUrls,
-  items,
-  footerItems,
-  badge,
-  idpLogoutUrl,
-}: AppSidebarProps) => {
+export const AppSidebar = ({ items, footerItems, badge, idpLogoutUrl }: AppSidebarProps) => {
   const pathname = usePathname();
 
   return (
@@ -101,25 +74,13 @@ export const AppSidebar = ({
           </div>
           <nav aria-label="주 메뉴" className="flex flex-col gap-1">
             {items.map((item) => (
-              <SidebarLink
-                key={`${item.app}${item.path}`}
-                item={item}
-                currentApp={currentApp}
-                appUrls={appUrls}
-                pathname={pathname}
-              />
+              <SidebarLink key={item.path} item={item} pathname={pathname} />
             ))}
           </nav>
         </div>
         <nav aria-label="계정 메뉴" className="flex flex-col gap-1">
           {footerItems.map((item) => (
-            <SidebarLink
-              key={`${item.app}${item.path}`}
-              item={item}
-              currentApp={currentApp}
-              appUrls={appUrls}
-              pathname={pathname}
-            />
+            <SidebarLink key={item.path} item={item} pathname={pathname} />
           ))}
           {idpLogoutUrl && (
             <LogoutButton idpLogoutUrl={idpLogoutUrl} className={sidebarItemVariants()}>
