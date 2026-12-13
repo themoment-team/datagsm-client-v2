@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import { DocsSidebar } from './DocsSidebar';
+import { DocsSidebarProvider } from './DocsSidebarProvider';
 
 const pathname = vi.hoisted(() => ({ value: '/' }));
 
@@ -99,4 +100,37 @@ it('자기 페이지가 있는 묶음은 이름이 링크이고 그 페이지에
     'aria-expanded',
     'false',
   );
+});
+
+it('레이아웃의 Provider 아래에서는 페이지를 옮겨 문서 목록이 새로 만들어져도 펼친 묶음과 검색어가 남는다', () => {
+  const { rerender } = render(
+    <DocsSidebarProvider>
+      <DocsSidebar key="/" />
+    </DocsSidebarProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'OAuth' }));
+
+  // 다른 문서로 옮기면 페이지가 바뀌어 문서 목록은 새로 만들어진다(key가 바뀌는 것과 같다).
+  pathname.value = '/api/http/neis/meals';
+  rerender(
+    <DocsSidebarProvider>
+      <DocsSidebar key="/api/http/neis/meals" />
+    </DocsSidebarProvider>,
+  );
+  expect(screen.getByRole('button', { name: 'OAuth' })).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('button', { name: 'NEIS 데이터 접기' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+
+  fireEvent.change(screen.getByRole('searchbox', { name: '문서 검색' }), {
+    target: { value: 'PKCE' },
+  });
+  pathname.value = '/oauth/pkce';
+  rerender(
+    <DocsSidebarProvider>
+      <DocsSidebar key="/oauth/pkce" />
+    </DocsSidebarProvider>,
+  );
+  expect(screen.getByRole('searchbox', { name: '문서 검색' })).toHaveValue('PKCE');
 });
