@@ -15,12 +15,17 @@ import { PanelLayout } from '@datagsm/core/shared/ui/panel-layout';
 
 import {
   clampHelpWidth,
+  getHelpDefaultWidth,
   getHelpMaxWidth,
   getRelatedDocsColumns,
   HELP_MIN_WIDTH,
   type RelatedDocsLayoutKind,
 } from '../lib/relatedDocsColumns';
-import { clearRelatedDocsWidth, saveRelatedDocsWidth } from '../model/relatedDocsWidth';
+import {
+  clearRelatedDocsWidth,
+  readRelatedDocsWidth,
+  saveRelatedDocsWidth,
+} from '../model/relatedDocsWidth';
 import { RelatedDocsPanel } from './RelatedDocsPanel';
 
 interface RelatedDocsLayoutProps {
@@ -55,28 +60,31 @@ export const RelatedDocsLayout = ({
   const [collapsed, setCollapsed] = useState(false);
   const [width, setWidth] = useState<number | null>(null);
   const [resizing, setResizing] = useState(false);
-  // 손잡이의 aria-valuenow·valuemax에 쓰는 지금 폭. 기본 폭(비율)일 때도 실제 폭을 알려야 해서 잰다.
-  const [measured, setMeasured] = useState({ help: 0, layout: 0 });
+  // 본문 폭. 손잡이의 aria-valuenow·valuemax를 화면 크기에 맞추려고 잰다. 재기 전(서버 렌더 포함)은 0이다.
+  const [measuredLayoutWidth, setMeasuredLayoutWidth] = useState(0);
   const layoutRef = useRef<HTMLDivElement>(null);
-  const helpRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const layoutElement = layoutRef.current;
-    const helpElement = helpRef.current;
-    if (!layoutElement || !helpElement || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() =>
-      setMeasured({
-        help: Math.round(helpElement.getBoundingClientRect().width),
-        layout: Math.round(layoutElement.getBoundingClientRect().width),
-      }),
-    );
+    if (!layoutElement) return;
+    const measure = () => setMeasuredLayoutWidth(layoutElement.getBoundingClientRect().width);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
     observer.observe(layoutElement);
-    observer.observe(helpElement);
     return () => observer.disconnect();
   }, []);
 
   const layoutWidth = () => layoutRef.current?.getBoundingClientRect().width ?? 0;
-  const helpWidth = () => width ?? helpRef.current?.getBoundingClientRect().width ?? 0;
+  // 관련 문서 칸이 보이는 폭(px). 칸 폭 CSS(getRelatedDocsColumns)와 같은 순서로 정한 폭 → 저장한 폭 → 기본 폭을 고르고
+  // 같은 범위로 줄인다. 창이 줄어 정한 폭이 다 보이지 않을 때도 키보드와 aria-valuenow가 보이는 폭에서 시작한다.
+  // 칸 요소를 재지 않고 목표 폭을 계산하므로, 칸 폭 애니메이션 중에 키를 연달아 눌러도 움직임이 쌓인다.
+  const visibleWidth = (currentLayoutWidth: number) =>
+    clampHelpWidth(
+      layout,
+      width ?? readRelatedDocsWidth(layout) ?? getHelpDefaultWidth(layout, currentLayoutWidth),
+      currentLayoutWidth,
+    );
 
   const resizeTo = (next: number) => {
     const clamped = clampHelpWidth(layout, next, layoutWidth());
@@ -111,8 +119,8 @@ export const RelatedDocsLayout = ({
 
   const resizeWithKeyboard = (event: KeyboardEvent<HTMLDivElement>) => {
     const keyMoves: Record<string, () => number> = {
-      ArrowLeft: () => helpWidth() - KEYBOARD_STEP,
-      ArrowRight: () => helpWidth() + KEYBOARD_STEP,
+      ArrowLeft: () => visibleWidth(layoutWidth()) - KEYBOARD_STEP,
+      ArrowRight: () => visibleWidth(layoutWidth()) + KEYBOARD_STEP,
       Home: () => HELP_MIN_WIDTH,
       End: () => getHelpMaxWidth(layout, layoutWidth()),
     };
@@ -132,7 +140,7 @@ export const RelatedDocsLayout = ({
         className,
       )}
     >
-      <div ref={helpRef} className="relative grid min-h-0 min-w-0">
+      <div className="relative grid min-h-0 min-w-0">
         <RelatedDocsPanel
           path={path}
           section={section}
@@ -146,8 +154,8 @@ export const RelatedDocsLayout = ({
             aria-orientation="vertical"
             aria-label="관련 문서 폭"
             aria-valuemin={HELP_MIN_WIDTH}
-            aria-valuemax={getHelpMaxWidth(layout, measured.layout)}
-            aria-valuenow={width ?? measured.help}
+            aria-valuemax={getHelpMaxWidth(layout, measuredLayoutWidth)}
+            aria-valuenow={measuredLayoutWidth > 0 ? visibleWidth(measuredLayoutWidth) : undefined}
             tabIndex={0}
             onPointerDown={startResize}
             onPointerMove={resize}

@@ -1,5 +1,6 @@
 import {
   getRelatedDocsWidthVariable,
+  HELP_MAX_WIDTH,
   HELP_MIN_WIDTH,
   type RelatedDocsLayoutKind,
 } from '../lib/relatedDocsColumns';
@@ -12,18 +13,25 @@ import {
 export const RELATED_DOCS_LAYOUTS = ['triple', 'half'] as const satisfies RelatedDocsLayoutKind[];
 
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
-// 쿠키 값으로 받는 가장 큰 폭. 이보다 크면 잘못된 값으로 보고 버린다. 화면보다 크면 칸 폭 계산(clamp)이 줄인다.
-const MAX_STORED_WIDTH = 4000;
 
 export const getRelatedDocsWidthCookie = (layout: RelatedDocsLayoutKind) =>
   `related-docs-width-${layout}`;
 
-// 쿠키 값을 폭(px)으로 읽는다. 정수이고 최소 폭과 MAX_STORED_WIDTH 사이일 때만 받는다.
+// 쿠키 값을 폭(px)으로 읽는다. 정수이고 폭 조절 범위(HELP_MIN_WIDTH~HELP_MAX_WIDTH) 안일 때만 받는다.
+// 끌거나 End로 정할 수 있는 폭과 범위가 같아 저장한 폭은 모두 돌아온다. 화면보다 크면 칸 폭 계산(clamp)이 줄인다.
 export const parseRelatedDocsWidth = (value: string | undefined) => {
   if (!value || !/^\d+$/.test(value)) return null;
   const width = Number(value);
-  return width >= HELP_MIN_WIDTH && width <= MAX_STORED_WIDTH ? width : null;
+  return width >= HELP_MIN_WIDTH && width <= HELP_MAX_WIDTH ? width : null;
 };
+
+// 지금 적용된 저장 폭(<html> CSS 변수). 없으면 null이다.
+export const readRelatedDocsWidth = (layout: RelatedDocsLayoutKind) =>
+  parseRelatedDocsWidth(
+    document.documentElement.style
+      .getPropertyValue(getRelatedDocsWidthVariable(layout))
+      .replace(/px$/, ''),
+  );
 
 const buildCookie = (
   layout: RelatedDocsLayoutKind,
@@ -57,7 +65,7 @@ export const RELATED_DOCS_WIDTH_SCRIPT = `(() => {
   for (const layout of ${JSON.stringify(RELATED_DOCS_LAYOUTS)}) {
     const match = document.cookie.match(new RegExp('(?:^|; )related-docs-width-' + layout + '=([0-9]+)(?:;|$)'));
     const width = match ? Number(match[1]) : 0;
-    if (width >= ${HELP_MIN_WIDTH} && width <= ${MAX_STORED_WIDTH}) {
+    if (width >= ${HELP_MIN_WIDTH} && width <= ${HELP_MAX_WIDTH}) {
       document.documentElement.style.setProperty('--related-docs-width-' + layout, width + 'px');
     }
   }
