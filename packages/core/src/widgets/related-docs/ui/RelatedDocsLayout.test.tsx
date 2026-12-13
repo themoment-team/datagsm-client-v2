@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { getRelatedDocsColumns } from '../lib/relatedDocsColumns';
 import { RelatedDocsLayout } from './RelatedDocsLayout';
@@ -18,6 +18,12 @@ beforeEach(() => {
     const width = this.style.gridTemplateColumns ? 1648 : 544;
     return { left: 272, width } as DOMRect;
   });
+});
+
+afterEach(() => {
+  for (const layout of ['triple', 'half']) {
+    document.cookie = `related-docs-width-${layout}=; Max-Age=0; Path=/`;
+  }
 });
 
 const renderLayout = (layout: 'triple' | 'half') =>
@@ -56,13 +62,14 @@ it('2등분은 반씩으로 시작하고 접으면 나머지 칸이 남은 폭�
   expect(columnsOf(container)).toBe(columns('half', { collapsed: true, width: null }));
 });
 
-it('키보드 ←·→는 16씩, Home·End는 최소·최대 폭으로 바꾸고 두 번 누르면 기본 폭으로 돌아간다', () => {
+it('키보드 ←·→는 16씩, Home·End는 최소·최대 폭으로 바꿔 저장하고 두 번 누르면 기본 폭으로 돌아가며 지운다', () => {
   const { container } = renderLayout('triple');
   const handle = screen.getByRole('separator', { name: '관련 문서 폭' });
 
   fireEvent.keyDown(handle, { key: 'ArrowRight' });
   expect(columnsOf(container)).toBe(columns('triple', { collapsed: false, width: 560 }));
   expect(handle).toHaveAttribute('aria-valuenow', '560');
+  expect(document.cookie).toContain('related-docs-width-triple=560');
 
   fireEvent.keyDown(handle, { key: 'End' });
   expect(columnsOf(container)).toBe(columns('triple', { collapsed: false, width: 848 }));
@@ -71,9 +78,10 @@ it('키보드 ←·→는 16씩, Home·End는 최소·최대 폭으로 바꾸고
 
   fireEvent.doubleClick(handle);
   expect(columnsOf(container)).toBe(tripleDefault());
+  expect(document.cookie).not.toContain('related-docs-width-triple');
 });
 
-it('손잡이를 끌면 본문 왼쪽 끝에서 포인터까지가 관련 문서 칸 폭이 된다', () => {
+it('손잡이를 끌면 본문 왼쪽 끝에서 포인터까지가 관련 문서 칸 폭이 되고 놓을 때 저장한다', () => {
   const { container } = renderLayout('half');
   const handle = screen.getByRole('separator', { name: '관련 문서 폭' });
   handle.setPointerCapture = vi.fn();
@@ -83,6 +91,8 @@ it('손잡이를 끌면 본문 왼쪽 끝에서 포인터까지가 관련 문서
   expect(container.firstElementChild).toHaveClass('transition-none');
   fireEvent.pointerMove(handle, { pointerId: 1, clientX: 972 });
   expect(columnsOf(container)).toBe(columns('half', { collapsed: false, width: 700 }));
+  expect(document.cookie).not.toContain('related-docs-width-half');
   fireEvent.pointerUp(handle, { pointerId: 1 });
+  expect(document.cookie).toContain('related-docs-width-half=700');
   expect(container.firstElementChild).not.toHaveClass('transition-none');
 });

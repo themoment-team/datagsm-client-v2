@@ -3,12 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { clampHelpWidth, getHelpMaxWidth, getRelatedDocsColumns } from './relatedDocsColumns';
 
 describe('getRelatedDocsColumns', () => {
-  it('기본 폭은 Figma 비율이다(3칸 544 : 544 : 560, 2등분 반씩)', () => {
+  it('정한 폭이 없으면 저장한 폭(CSS 변수)을, 그것도 없으면 Figma 비율을 쓴다', () => {
     expect(getRelatedDocsColumns('triple', { collapsed: false, width: null })).toBe(
-      'calc(100% * 544 / 1648) calc((100% - calc(100% * 544 / 1648)) * 544 / 1104) calc((100% - calc(100% * 544 / 1648)) * 560 / 1104)',
+      [
+        'clamp(320px, var(--related-docs-width-triple, calc(100% * 544 / 1648)), calc(100% - 800px))',
+        'calc((100% - clamp(320px, var(--related-docs-width-triple, calc(100% * 544 / 1648)), calc(100% - 800px))) * 544 / 1104)',
+        'calc((100% - clamp(320px, var(--related-docs-width-triple, calc(100% * 544 / 1648)), calc(100% - 800px))) * 560 / 1104)',
+      ].join(' '),
     );
     expect(getRelatedDocsColumns('half', { collapsed: false, width: null })).toBe(
-      '50% calc(100% - 50%)',
+      'clamp(320px, var(--related-docs-width-half, 50%), calc(100% - 400px)) calc(100% - clamp(320px, var(--related-docs-width-half, 50%), calc(100% - 400px)))',
     );
   });
 
