@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { getRelatedDocsColumns } from '../lib/relatedDocsColumns';
@@ -10,19 +10,40 @@ vi.mock('@datagsm/core/entities/doc', async (importOriginal) => ({
   DocView: () => <p>문서</p>,
 }));
 
-// jsdom은 배치를 계산하지 않으므로 본문 1648, 관련 문서 칸 544로 잰 것처럼 둔다.
+// jsdom은 배치를 계산하지 않으므로 본문(칸 폭 style이 있는 요소)을 layoutWidth로 잰 것처럼 둔다.
+let layoutWidth = 1648;
+// jsdom에는 ResizeObserver가 없어 창 크기 변화를 resizeWindow로 알린다.
+const resizeCallbacks: (() => void)[] = [];
+const resizeWindow = (width: number) => {
+  layoutWidth = width;
+  act(() => resizeCallbacks.forEach((callback) => callback()));
+};
+
 beforeEach(() => {
+  layoutWidth = 1648;
+  resizeCallbacks.length = 0;
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: HTMLElement,
   ) {
-    const width = this.style.gridTemplateColumns ? 1648 : 544;
-    return { left: 272, width } as DOMRect;
+    return { left: 272, width: this.style.gridTemplateColumns ? layoutWidth : 0 } as DOMRect;
   });
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resizeCallbacks.push(callback);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   for (const layout of ['triple', 'half']) {
     document.cookie = `related-docs-width-${layout}=; Max-Age=0; Path=/`;
+    document.documentElement.style.removeProperty(`--related-docs-width-${layout}`);
   }
 });
 
@@ -66,6 +87,7 @@ it('키보드 ←·→는 16씩, Home·End는 최소·최대 폭으로 바꿔 �
   const { container } = renderLayout('triple');
   const handle = screen.getByRole('separator', { name: '관련 문서 폭' });
 
+  expect(handle).toHaveAttribute('aria-valuenow', '544');
   fireEvent.keyDown(handle, { key: 'ArrowRight' });
   expect(columnsOf(container)).toBe(columns('triple', { collapsed: false, width: 560 }));
   expect(handle).toHaveAttribute('aria-valuenow', '560');
@@ -95,4 +117,43 @@ it('손잡이를 끌면 본문 왼쪽 끝에서 포인터까지가 관련 문서
   fireEvent.pointerUp(handle, { pointerId: 1 });
   expect(document.cookie).toContain('related-docs-width-half=700');
   expect(container.firstElementChild).not.toHaveClass('transition-none');
+});
+
+it('칸 폭 애니메이션을 기다리지 않고 키를 연달아 누르면 움직임이 쌓인다', () => {
+  const { container } = renderLayout('triple');
+  const handle = screen.getByRole('separator', { name: '관련 문서 폭' });
+
+  fireEvent.keyDown(handle, { key: 'ArrowRight' });
+  fireEvent.keyDown(handle, { key: 'ArrowRight' });
+  fireEvent.keyDown(handle, { key: 'ArrowRight' });
+
+  expect(columnsOf(container)).toBe(columns('triple', { collapsed: false, width: 592 }));
+  expect(handle).toHaveAttribute('aria-valuenow', '592');
+});
+
+it('창이 줄어 정한 폭이 다 보이지 않으면 aria-valuenow와 키보드가 보이는 폭에서 시작한다', () => {
+  const { container } = renderLayout('triple');
+  const handle = screen.getByRole('separator', { name: '관련 문서 폭' });
+  fireEvent.keyDown(handle, { key: 'End' });
+  expect(handle).toHaveAttribute('aria-valuenow', '848');
+
+  // 본문 1264에서 3칸 관련 문서 칸은 1264 - 800 = 464까지만 보인다.
+  resizeWindow(1264);
+  expect(handle).toHaveAttribute('aria-valuenow', '464');
+  expect(handle).toHaveAttribute('aria-valuemax', '464');
+
+  fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+  expect(columnsOf(container)).toBe(columns('triple', { collapsed: false, width: 448 }));
+  expect(handle).toHaveAttribute('aria-valuenow', '448');
+  expect(document.cookie).toContain('related-docs-width-triple=448');
+});
+
+it('저장한 폭으로 시작하면 aria-valuenow와 키보드가 그 폭에서 시작한다', () => {
+  document.documentElement.style.setProperty('--related-docs-width-half', '700px');
+  const { container } = renderLayout('half');
+  const handle = screen.getByRole('separator', { name: '관련 문서 폭' });
+  expect(handle).toHaveAttribute('aria-valuenow', '700');
+
+  fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+  expect(columnsOf(container)).toBe(columns('half', { collapsed: false, width: 684 }));
 });

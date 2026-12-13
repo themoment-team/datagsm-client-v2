@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { getHelpMaxWidth } from '../lib/relatedDocsColumns';
 import {
   clearRelatedDocsWidth,
   parseRelatedDocsWidth,
+  readRelatedDocsWidth,
   RELATED_DOCS_WIDTH_SCRIPT,
   saveRelatedDocsWidth,
 } from './relatedDocsWidth';
@@ -17,9 +19,10 @@ const clearCookies = () => {
 afterEach(clearCookies);
 
 describe('parseRelatedDocsWidth', () => {
-  it('최소 폭(320)과 4000 사이 정수만 받는다', () => {
+  it('폭 조절 범위(320~4000) 안의 정수만 받는다', () => {
     expect(parseRelatedDocsWidth('700')).toBe(700);
     expect(parseRelatedDocsWidth('320')).toBe(320);
+    expect(parseRelatedDocsWidth(String(getHelpMaxWidth('half', 4600)))).toBe(4000);
     expect(parseRelatedDocsWidth('319')).toBeNull();
     expect(parseRelatedDocsWidth('4001')).toBeNull();
     expect(parseRelatedDocsWidth('700px')).toBeNull();
@@ -35,7 +38,10 @@ describe('saveRelatedDocsWidth · clearRelatedDocsWidth', () => {
       '700px',
     );
 
+    expect(readRelatedDocsWidth('half')).toBe(700);
+
     clearRelatedDocsWidth('half');
+    expect(readRelatedDocsWidth('half')).toBeNull();
     expect(document.cookie).not.toContain('related-docs-width-half');
     expect(document.documentElement.style.getPropertyValue('--related-docs-width-half')).toBe('');
   });
@@ -52,4 +58,13 @@ describe('RELATED_DOCS_WIDTH_SCRIPT', () => {
     expect(style.getPropertyValue('--related-docs-width-triple')).toBe('640px');
     expect(style.getPropertyValue('--related-docs-width-half')).toBe('');
   });
+});
+
+it('아주 넓은 화면에서 End로 정한 가장 큰 폭도 새로고침하면 그대로 돌아온다', () => {
+  saveRelatedDocsWidth('half', getHelpMaxWidth('half', 4600));
+  document.documentElement.style.removeProperty('--related-docs-width-half');
+
+  new Function(RELATED_DOCS_WIDTH_SCRIPT)();
+
+  expect(readRelatedDocsWidth('half')).toBe(4000);
 });
