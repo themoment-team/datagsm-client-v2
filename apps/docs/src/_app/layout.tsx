@@ -10,6 +10,7 @@ import type { Metadata } from 'next';
 
 import { TanStackProvider } from '@/_app/providers';
 import { env } from '@/shared/config';
+import { DocsSidebarProvider } from '@/widgets/docs-page';
 
 import '@/_app/styles/globals.css';
 
@@ -34,7 +35,8 @@ export const RootLayout = ({
               items={USER_SIDEBAR_ITEMS}
               footerItems={USER_SIDEBAR_FOOTER_ITEMS}
             >
-              {children}
+              {/* 문서 목록의 펼친 묶음과 검색어가 문서 사이를 옮겨도 남도록 레이아웃에 둔다. */}
+              <DocsSidebarProvider>{children}</DocsSidebarProvider>
             </AppShell>
           </TanStackProvider>
           <Toaster />

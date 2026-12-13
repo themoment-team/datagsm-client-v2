@@ -1,16 +1,12 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { use, useId } from 'react';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 
 import {
-  DOCS_NAV,
   type DocsNavGroup,
   type DocsNavItem,
-  filterDocsNav,
-  getActiveDocsNavGroupKeys,
   getDocsNavGroupKey,
   isDocsNavGroup,
 } from '@datagsm/core/entities/doc';
@@ -18,6 +14,9 @@ import { cn } from '@datagsm/core/shared/lib';
 import { ChevronDownIcon, ChevronRightIcon } from '@datagsm/core/shared/ui/icon';
 import { Panel, PanelTitle } from '@datagsm/core/shared/ui/panel-layout';
 import { SearchField } from '@datagsm/core/shared/ui/search-field';
+
+import { DocsSidebarStateContext } from '../model/useDocsSidebarState';
+import { DocsSidebarProvider } from './DocsSidebarProvider';
 
 interface DocsNavListProps {
   items: DocsNavItem[];
@@ -153,46 +152,22 @@ interface DocsSidebarProps {
 // PanelLayout 'docs-toc'·'docs-example'의 첫 칸(320)에 넣는다.
 // - 바탕: HelpPanel과 같은 유리 면(wf/glass-fill, 오른쪽 1px wf/glass-line, WF/Glass 블러).
 // - 머리: 제목 '문서'(PanelTitle)와 문서 검색. 안쪽 여백 24와 사이 간격 32는 Panel이 정한다. 목록만 스크롤된다.
-// - 펼침: 지금 페이지를 담은 묶음이 펼쳐져 있다. 페이지를 옮기면 새 페이지의 묶음을 더 펼치고, 직접 접은 묶음은 그대로 둔다.
-// - 검색: 이름에 검색어가 들어간 줄만 보여 주고 남은 묶음은 모두 펼친다. 검색 중 접은 묶음은 검색어가 바뀌면 다시 펼친다.
-//   검색 결과가 없을 때의 모양은 Figma에 없어 안내 문구 한 줄만 둔다.
+// - 펼친 묶음과 검색어는 루트 레이아웃의 DocsSidebarProvider가 들고 있어 문서 사이를 옮겨도 남는다(model/useDocsSidebarState).
+//   Provider 밖(단위 테스트 등)에서 그리면 자기 Provider를 둔다.
+// - 검색 결과가 없을 때의 모양은 Figma에 없어 안내 문구 한 줄만 둔다.
 export const DocsSidebar = ({ className }: DocsSidebarProps) => {
-  const pathname = usePathname();
   const titleId = useId();
-  const [keyword, setKeyword] = useState('');
-  const [openKeys, setOpenKeys] = useState(
-    () => new Set(getActiveDocsNavGroupKeys(DOCS_NAV, pathname)),
-  );
-  const [closedSearchKeys, setClosedSearchKeys] = useState<Set<string>>(() => new Set());
-  const [prevPathname, setPrevPathname] = useState(pathname);
+  const state = use(DocsSidebarStateContext);
 
-  // 페이지를 옮기면 렌더 중에 새 페이지의 묶음을 펼친다(effect를 쓰면 접힌 목록이 한 번 그려진다).
-  if (pathname !== prevPathname) {
-    setPrevPathname(pathname);
-    setOpenKeys((keys) => new Set([...keys, ...getActiveDocsNavGroupKeys(DOCS_NAV, pathname)]));
+  if (!state) {
+    return (
+      <DocsSidebarProvider>
+        <DocsSidebar className={className} />
+      </DocsSidebarProvider>
+    );
   }
 
-  const searching = keyword.trim() !== '';
-  const items = searching ? filterDocsNav(DOCS_NAV, keyword) : DOCS_NAV;
-
-  const isOpen = (key: string) => (searching ? !closedSearchKeys.has(key) : openKeys.has(key));
-
-  const toggleKey = (keys: Set<string>, key: string) => {
-    const next = new Set(keys);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    return next;
-  };
-
-  const handleToggle = (key: string) => {
-    if (searching) setClosedSearchKeys((keys) => toggleKey(keys, key));
-    else setOpenKeys((keys) => toggleKey(keys, key));
-  };
-
-  const handleSearch = (value: string) => {
-    setKeyword(value);
-    setClosedSearchKeys(new Set());
-  };
+  const { pathname, keyword, items, isOpen, toggle, search } = state;
 
   return (
     <Panel
@@ -201,7 +176,7 @@ export const DocsSidebar = ({ className }: DocsSidebarProps) => {
       header={
         <>
           <PanelTitle id={titleId}>문서</PanelTitle>
-          <SearchField label="문서 검색" value={keyword} onChange={handleSearch} />
+          <SearchField label="문서 검색" value={keyword} onChange={search} />
         </>
       }
     >
@@ -213,7 +188,7 @@ export const DocsSidebar = ({ className }: DocsSidebarProps) => {
             parentKey=""
             pathname={pathname}
             isOpen={isOpen}
-            onToggle={handleToggle}
+            onToggle={toggle}
           />
         ) : (
           <p className="px-3 text-body-16-regular text-foreground-muted">검색 결과가 없습니다</p>
