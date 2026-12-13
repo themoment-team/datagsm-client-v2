@@ -5,6 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { HelpPanel } from './HelpPanel';
 
+// 앱 안 이동(next/link)과 다른 배포로 가는 일반 <a>를 구분하려고 Link에 표시를 붙인다.
+vi.mock('next/link', () => ({
+  default: ({ href, ...props }: React.ComponentProps<'a'>) => (
+    <a data-next-link href={href} {...props} />
+  ),
+}));
+
 const renderPanel = (props: Partial<React.ComponentProps<typeof HelpPanel>> = {}) =>
   render(
     <HelpPanel
@@ -56,6 +63,19 @@ describe('HelpPanel', () => {
       target: { value: 'OAuth' },
     });
     expect(onSearchChange).toHaveBeenCalledWith('OAuth');
+  });
+
+  it('문서 주소가 같은 앱 경로면 Link로, 절대 주소면 일반 <a>로 그린다', () => {
+    const { unmount } = renderPanel({ docHref: '/docs' });
+    const inApp = screen.getByRole('link', { name: '문서 사이트에서 열기' });
+    expect(inApp).toHaveAttribute('href', '/docs');
+    expect(inApp).toHaveAttribute('data-next-link');
+    unmount();
+
+    renderPanel({ docHref: 'https://docs.datagsm.kr' });
+    expect(screen.getByRole('link', { name: '문서 사이트에서 열기' })).not.toHaveAttribute(
+      'data-next-link',
+    );
   });
 
   it('접기 버튼은 aria-expanded=true이고 누르면 접기를 요청한다', () => {
