@@ -8,7 +8,7 @@ import { ChevronLeftIcon, FileTextIcon } from '@datagsm/core/shared/ui/icon';
 import { IconButton } from '@datagsm/core/shared/ui/icon-button';
 import { Panel } from '@datagsm/core/shared/ui/panel-layout';
 import { SearchField } from '@datagsm/core/shared/ui/search-field';
-import { TextAnchor } from '@datagsm/core/shared/ui/text-button';
+import { TextAnchor, TextLink } from '@datagsm/core/shared/ui/text-button';
 
 interface HelpPanelProps {
   // 접힘 여부. 저장하지 않으므로 화면을 옮기거나 새로고침하면 다시 펼쳐진다(이슈 #54).
@@ -21,7 +21,7 @@ interface HelpPanelProps {
   // 문서 검색 입력값. 결과를 어떻게 보여 줄지는 쓰는 쪽이 정한다.
   searchValue: string;
   onSearchChange: (value: string) => void;
-  // '문서 사이트에서 열기'가 가는 문서 사이트 주소.
+  // '문서 사이트에서 열기'가 가는 주소. 같은 앱 경로(콘솔 /docs 등)면 Link, 절대 주소면 <a>로 그린다.
   docHref: string;
   // 본문(문서 경로·제목·내용). 칸에서 스크롤되는 부분이다.
   children: React.ReactNode;
@@ -125,9 +125,16 @@ export const HelpPanel = ({
           <SearchField label="문서 검색" value={searchValue} onChange={onSearchChange} />
         </>
       }
-      // 문서 사이트는 다른 앱(다른 배포)이라 next/link가 아닌 일반 <a>(TextAnchor)로 간다.
+      // 콘솔에서는 같은 앱의 /docs로 가므로(디자이너 확인) next/link(TextLink)로 앱 안에서 이동한다.
+      // 절대 주소(다른 배포)면 Link의 앱 안 이동과 prefetch가 동작하지 않아 일반 <a>(TextAnchor)로 그린다(NotFoundLink와 같은 규칙).
       // Figma에 새 탭 표시가 없어 같은 탭에서 연다.
-      footer={<TextAnchor href={docHref}>문서 사이트에서 열기</TextAnchor>}
+      footer={
+        /^https?:\/\//.test(docHref) ? (
+          <TextAnchor href={docHref}>문서 사이트에서 열기</TextAnchor>
+        ) : (
+          <TextLink href={docHref}>문서 사이트에서 열기</TextLink>
+        )
+      }
     >
       {/* Figma "문서": 문서 경로·제목 묶음과 본문 사이 간격 24. */}
       <div className="flex flex-col gap-6">{children}</div>

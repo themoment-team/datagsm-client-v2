@@ -1,15 +1,8 @@
 import { ThemeProvider } from '@datagsm/core/features/theme-toggle';
-import { toAppUrls } from '@datagsm/core/shared/config';
 import { Toaster } from '@datagsm/core/shared/ui/toast';
-import {
-  AppShell,
-  USER_SIDEBAR_FOOTER_ITEMS,
-  USER_SIDEBAR_ITEMS,
-} from '@datagsm/core/widgets/app-shell';
 import type { Metadata } from 'next';
 
 import { TanStackProvider } from '@/_app/providers';
-import { env } from '@/shared/config';
 import { DocsSidebarProvider } from '@/widgets/docs-page';
 
 import '@/_app/styles/globals.css';
@@ -29,15 +22,12 @@ export const RootLayout = ({
       <body className="bg-background text-foreground antialiased">
         <ThemeProvider>
           <TanStackProvider>
-            <AppShell
-              currentApp="docs"
-              appUrls={toAppUrls(env)}
-              items={USER_SIDEBAR_ITEMS}
-              footerItems={USER_SIDEBAR_FOOTER_ITEMS}
-            >
-              {/* 문서 목록의 펼친 묶음과 검색어가 문서 사이를 옮겨도 남도록 레이아웃에 둔다. */}
+            {/* 로그인 없이 보는 공개 사이트라 사이드바(AppShell)가 없다. 콘솔 화면은 client 앱에 있다.
+                페이지는 이 틀의 높이를 flex-1로 채운다.
+                문서 목록의 펼친 묶음과 검색어가 문서 사이를 옮겨도 남도록 DocsSidebarProvider를 레이아웃에 둔다. */}
+            <div className="flex min-h-dvh flex-col">
               <DocsSidebarProvider>{children}</DocsSidebarProvider>
-            </AppShell>
+            </div>
           </TanStackProvider>
           <Toaster />
         </ThemeProvider>
