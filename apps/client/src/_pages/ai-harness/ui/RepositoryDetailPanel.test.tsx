@@ -160,6 +160,53 @@ it('설치 전 저장소는 설치 확인으로 목록을 다시 불러와 결�
   expect(get).toHaveBeenCalledTimes(callsBeforeCheck + 1);
 });
 
+it('설치 확인에서 목록을 다시 불러오지 못해도 보던 목록과 상세를 그대로 두고 토스트로 알린다', async () => {
+  get.mockResolvedValue(list(false));
+
+  renderPanel();
+
+  expect(await screen.findByText('설치 전')).toBeInTheDocument();
+  const check = screen.getByRole('button', { name: '설치 확인' });
+  await waitFor(() => expect(check).toBeEnabled());
+  get.mockRejectedValue(
+    new ApiError({ status: 500, code: 'ERR_BAD_RESPONSE', message: '서버 오류' }),
+  );
+  fireEvent.click(check);
+
+  await waitFor(() => expect(toast.error).toHaveBeenCalled());
+  expect(screen.getByText('설치 전')).toBeInTheDocument();
+  expect(screen.queryByText('설정을 불러오지 못했습니다')).not.toBeInTheDocument();
+});
+
+it('상세를 다시 읽다 실패해도 받은 상세를 그대로 보여 준다', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  installedDetail({
+    latestSyncRun: {
+      requestedAt: '2026-12-09T01:00:00Z',
+      state: 'IN_PROGRESS',
+      url: 'https://github.com/themoment-team/datagsm-server/actions/runs/1',
+    },
+  });
+
+  renderPanel();
+  expect(await screen.findByRole('button', { name: '동기화 요청됨' })).toBeDisabled();
+
+  const callsBeforeFailure = get.mock.calls.length;
+  get.mockImplementation((url: string) =>
+    url === '/v1/harness/repositories'
+      ? Promise.resolve(list(true))
+      : Promise.reject(
+          new ApiError({ status: 502, code: 'ERR_BAD_RESPONSE', message: '게이트웨이 오류' }),
+        ),
+  );
+  await vi.advanceTimersByTimeAsync(SYNC_POLL_INTERVAL);
+
+  await waitFor(() => expect(get.mock.calls.length).toBeGreaterThan(callsBeforeFailure));
+  expect(screen.getByRole('button', { name: '동기화 요청됨' })).toBeInTheDocument();
+  expect(screen.queryByText('설정을 불러오지 못했습니다')).not.toBeInTheDocument();
+  vi.useRealTimers();
+});
+
 it('GitHub에서 설치는 새 창을 열고 설치 주소로 보낸다', async () => {
   const popup = { opener: {}, location: { href: '' }, close: vi.fn() };
   const open = vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);

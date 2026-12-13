@@ -419,7 +419,9 @@ const InstalledRepository = ({ repository }: { repository: SupportedHarnessRepos
     return <InstalledDetail repository={repository} detail={null} invalidConfig />;
   }
 
-  if (error) {
+  // 다시 불러오기(10초 주기, 창 포커스)가 실패해도 TanStack Query는 data를 남겨 두므로, 받은 상세가 없을 때만 실패 화면을 그린다.
+  // 데이터가 있을 때의 일시적 실패로 보고 있던 화면이 바뀌지 않게 한다. 422는 형식 오류라 위에서 먼저 본다.
+  if (!data) {
     return (
       <DetailFailure
         repo={repository.repo}
@@ -447,7 +449,8 @@ export const RepositoryDetailPanel = ({ owner, repo, projectsUrl }: RepositoryDe
 
   if (list.isPending) return <DetailSkeleton repo={repo} />;
 
-  if (list.error) {
+  // 목록을 다시 불러오다 실패해도('설치 확인' 등) 받은 목록이 있으면 실패 화면으로 바꾸지 않는다. 실패는 부른 쪽이 토스트로 알린다.
+  if (!list.data) {
     return (
       <DetailFailure
         repo={repo}

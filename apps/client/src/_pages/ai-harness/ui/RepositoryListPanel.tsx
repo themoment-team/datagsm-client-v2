@@ -66,7 +66,7 @@ const statusLabel = (repository: HarnessRepository) => {
 
 // Figma "AI 하네스 / 저장소 목록·상세"(1101:104523)의 가운데 칸. 줄을 누르면 그 저장소 주소로 가서 오른쪽에 상세가 열린다.
 export const RepositoryListPanel = ({ selected, projectsUrl }: RepositoryListPanelProps) => {
-  const { data, error, isPending, refetch } = useQuery(harnessRepositoryQueries.list());
+  const { data, isPending, refetch } = useQuery(harnessRepositoryQueries.list());
   const isEmpty = data?.repositories.length === 0;
 
   const renderBody = () => {
@@ -87,7 +87,8 @@ export const RepositoryListPanel = ({ selected, projectsUrl }: RepositoryListPan
       );
     }
 
-    if (error) {
+    // 다시 불러오다 실패해도 받은 목록이 있으면 그대로 보여 준다. 실패 화면은 받은 목록이 없을 때만 그린다.
+    if (!data) {
       return (
         <EmptyState
           title="저장소를 불러오지 못했습니다"
@@ -158,7 +159,7 @@ export const RepositoryListPanel = ({ selected, projectsUrl }: RepositoryListPan
   return (
     <Panel
       aria-labelledby={TITLE_ID}
-      fill={Boolean(error) || isEmpty}
+      fill={!isPending && (!data || isEmpty)}
       className="border-r border-glass-line bg-glass-fill backdrop-blur-glass"
       header={
         <PanelTitle id={TITLE_ID} as="h1">
