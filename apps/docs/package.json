@@ -31,8 +31,7 @@
     "zod": "catalog:",
     "@datagsm/core": "workspace:*",
     "@mdx-js/loader": "catalog:",
-    "@next/mdx": "catalog:",
-    "mermaid": "catalog:"
+    "@next/mdx": "catalog:"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
