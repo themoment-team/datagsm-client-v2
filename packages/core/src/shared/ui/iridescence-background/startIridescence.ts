@@ -115,9 +115,14 @@ export const startIridescence = (canvas: HTMLCanvasElement): (() => void) | null
     frame = requestAnimationFrame(draw);
   };
 
+  // canvas 크기를 바꾸면 그려 둔 장면이 지워진다. 다음 프레임까지 미루면 그 사이 지워진(검은) canvas가
+  // 화면에 나가 창 크기를 바꾸는 동안 깜박이므로, 예약된 프레임을 취소하고 그 자리에서 다시 그린다.
+  // ResizeObserver 콜백은 페인트 전에 실행된다.
   const resizeObserver = new ResizeObserver(() => {
     resize();
-    requestDraw();
+    if (lost) return;
+    cancelAnimationFrame(frame);
+    draw(performance.now());
   });
   resizeObserver.observe(canvas);
 

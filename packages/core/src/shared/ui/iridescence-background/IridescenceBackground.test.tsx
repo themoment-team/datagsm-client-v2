@@ -259,3 +259,29 @@ it('배경을 시작하다 예외가 나도 화면을 깨뜨리지 않고 단색
   expect(container.querySelector('canvas')).toBeNull();
   expect(console.error).toHaveBeenCalled();
 });
+
+// canvas 크기를 바꾸면 그려 둔 장면이 지워진다. 다음 프레임까지 미루면 지워진(검은) canvas가 한 번 보여
+// 창 크기를 바꾸는 동안 깜박였다. 크기를 바꾼 그 자리에서 다시 그려야 한다.
+it('크기가 바뀌면 다음 프레임을 기다리지 않고 그 자리에서 다시 그린다', () => {
+  let onResize: ResizeObserverCallback = () => {};
+  vi.stubGlobal(
+    'ResizeObserver',
+    vi.fn(function (this: ResizeObserver, callback: ResizeObserverCallback) {
+      onResize = callback;
+      this.observe = vi.fn();
+      this.disconnect = vi.fn();
+    }),
+  );
+  vi.mocked(requestAnimationFrame).mockReturnValue(7);
+  const fake = createFakeGl();
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(fake.gl as never);
+  const stop = startIridescence(document.createElement('canvas'));
+  const draws = () => fake.calls.filter((call) => call.name === 'drawArrays').length;
+  const before = draws();
+
+  onResize([], {} as ResizeObserver);
+
+  expect(draws()).toBe(before + 1);
+  expect(cancelAnimationFrame).toHaveBeenCalledWith(7);
+  stop?.();
+});
