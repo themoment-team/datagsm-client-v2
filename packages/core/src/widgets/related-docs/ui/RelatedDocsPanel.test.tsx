@@ -20,7 +20,7 @@ const renderPanel = (props: { path?: '/project/ai-harness' | '/oauth/http'; sect
       section={props.section}
       collapsed={false}
       onCollapsedChange={() => {}}
-      docsUrl="https://docs.datagsm.kr"
+      docsBasePath="/docs"
     />,
   );
 
@@ -31,7 +31,7 @@ it('연동 중이면 화면이 고른 문서와 절을 보여 주고 문서 사�
   expect(screen.queryByText('연동 꺼짐')).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: '문서 사이트에서 열기' })).toHaveAttribute(
     'href',
-    'https://docs.datagsm.kr/project/ai-harness#%EC%84%A4%EC%B9%98',
+    '/docs/project/ai-harness#설치',
   );
 });
 
@@ -42,7 +42,7 @@ it('연동 중에는 화면이 문서나 절을 바꾸면 따라 바뀐다', () 
       path="/oauth/http"
       collapsed={false}
       onCollapsedChange={() => {}}
-      docsUrl="https://docs.datagsm.kr"
+      docsBasePath="/docs"
     />,
   );
 
@@ -57,7 +57,7 @@ it('검색하면 연동이 꺼지고 결과를 누르면 그 문서를 칸에 �
   });
   expect(screen.getByText('연동 꺼짐')).toBeInTheDocument();
   const result = screen.getByRole('link', { name: 'PKCE 가이드' });
-  expect(result).toHaveAttribute('href', 'https://docs.datagsm.kr/oauth/pkce');
+  expect(result).toHaveAttribute('href', '/docs/oauth/pkce');
 
   fireEvent.click(result);
   expect(screen.getByText('보는 문서 /oauth/pkce 전체')).toBeInTheDocument();

@@ -31,22 +31,24 @@ describe('DocSections', () => {
     expect(screen.getByText('머리말').closest('section')).toBeNull();
   });
 
-  it('강조할 절은 row-selected로 칠하고 그 앞의 머리말과 절은 그리지 않는다', () => {
+  it('강조할 절은 row-selected로 칠하고 앞의 머리말과 절도 함께 그린다', () => {
     const { container } = render(<DocSections content={content} section="동기화 항목" />);
 
-    expect(screen.queryByText('머리말')).not.toBeInTheDocument();
-    expect(screen.queryByText('설치 내용')).not.toBeInTheDocument();
+    expect(screen.getByText('머리말')).toBeInTheDocument();
+    expect(screen.getByText('설치 내용')).toBeInTheDocument();
     const sections = container.querySelectorAll('section');
-    expect(sections).toHaveLength(2);
-    expect(sections[0]).toHaveClass('bg-row-selected', 'px-3', 'py-2');
-    expect(sections[1]).not.toHaveClass('bg-row-selected');
+    expect(sections).toHaveLength(3);
+    expect(sections[1]).toHaveAttribute('data-highlighted');
+    expect(sections[1]).toHaveClass('bg-row-selected', 'px-3', 'py-2');
+    expect(sections[0]).not.toHaveAttribute('data-highlighted');
+    expect(sections[2]).not.toHaveClass('bg-row-selected');
   });
 
   it('맞는 절이 없으면 본문 전체를 강조 없이 그린다', () => {
     const { container } = render(<DocSections content={content} section="없는 절" />);
 
     expect(screen.getByText('머리말')).toBeInTheDocument();
-    expect(container.querySelector('.bg-row-selected')).toBeNull();
+    expect(container.querySelector('[data-highlighted]')).toBeNull();
   });
 
   it('같은 소제목이 또 나오면 id 뒤에 번호를 붙인다', () => {

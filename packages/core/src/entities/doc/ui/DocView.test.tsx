@@ -9,7 +9,7 @@ vi.mock('./DocContent', () => ({
 }));
 
 it('문서 경로와 문서 제목 아래에 본문을 그린다', () => {
-  render(<DocView path="/project/ai-harness" section="설치" />);
+  render(<DocView path="/project/ai-harness" section="설치" links={{ basePath: '/docs' }} />);
 
   const breadcrumb = screen.getByRole('navigation', { name: '현재 위치' });
   expect(

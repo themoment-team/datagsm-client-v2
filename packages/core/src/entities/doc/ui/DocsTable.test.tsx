@@ -19,3 +19,14 @@ it('머리 칸과 줄을 그리고 mono 칸은 고정폭 글자, 고정 폭 칸�
     'text-label-14',
   );
 });
+
+it('표 최소 폭은 정한 칸 폭과 나머지 칸 최소 폭(120)에 여백을 더한 값이라 좁은 칸에서는 가로로 스크롤한다', () => {
+  render(
+    <DocsTable
+      columns={[{ label: '코드', width: 64, mono: true }, { label: '뜻' }]}
+      rows={[['200', '요청이 성공했습니다']]}
+    />,
+  );
+
+  expect(screen.getByRole('table')).toHaveStyle({ minWidth: '224px' });
+});

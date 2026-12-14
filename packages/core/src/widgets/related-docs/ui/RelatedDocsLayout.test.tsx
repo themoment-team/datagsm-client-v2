@@ -49,7 +49,7 @@ afterEach(() => {
 
 const renderLayout = (layout: 'triple' | 'half') =>
   render(
-    <RelatedDocsLayout layout={layout} path="/project/ai-harness" docsUrl="https://docs.datagsm.kr">
+    <RelatedDocsLayout layout={layout} path="/project/ai-harness" docsBasePath="/docs">
       <section aria-label="목록" />
       {layout === 'triple' && <section aria-label="상세" />}
     </RelatedDocsLayout>,
