@@ -1,4 +1,5 @@
 import { cn } from '@datagsm/core/shared/lib';
+import { ScrollArea } from '@datagsm/core/shared/ui/scroll-area';
 
 export interface DocsTableColumn {
   // 머리 칸 글자.
@@ -16,6 +17,9 @@ interface DocsTableProps {
   className?: string;
 }
 
+// 폭을 정하지 않은 칸이 지키는 가장 작은 글자 폭(px). 칸보다 표가 넓어지면 가로로 스크롤한다.
+const FLEXIBLE_COLUMN_MIN_WIDTH = 120;
+
 // 칸 안쪽 여백의 합(px). 첫 칸 왼쪽 12, 마지막 칸 오른쪽 12, 칸 사이 16(앞 칸 오른쪽 여백)이다.
 const cellPadding = (index: number, count: number) =>
   (index === 0 ? 12 : 0) + (index === count - 1 ? 12 : 16);
@@ -24,9 +28,23 @@ const cellPadding = (index: number, count: number) =>
 // - 바탕 wf/table-fill + WF/Table blur, 모서리 4. 머리: 높이 40, wf/table-head 칠, label-14 text-muted.
 // - 줄: 높이 48, 위 1px line 선, label-14 text(mono 칸은 code-12). 칸 사이 16, 양 끝 12.
 // - 마크다운 표는 칸 폭과 칸별 글자 모양을 정할 수 없어 이 컴포넌트를 쓴다.
+// - 표가 놓인 칸보다 넓으면(좁은 화면의 문서 본문, 최소 320까지 줄어드는 관련 문서 칸) 가로로 스크롤한다.
+//   표 최소 폭은 정한 칸 폭과 나머지 칸의 최소 폭(120)의 합이다. 칸이 넓으면 표가 칸 폭을 채운다.
 export const DocsTable = ({ columns, rows, className }: DocsTableProps) => (
-  <div className={cn('overflow-hidden rounded bg-table-fill backdrop-blur-table', className)}>
-    <table className="w-full table-fixed border-collapse">
+  <ScrollArea
+    orientation="horizontal"
+    className={cn('overflow-hidden rounded bg-table-fill backdrop-blur-table', className)}
+  >
+    <table
+      className="w-full table-fixed border-collapse"
+      style={{
+        minWidth: columns.reduce(
+          (sum, column, index) =>
+            sum + (column.width ?? FLEXIBLE_COLUMN_MIN_WIDTH) + cellPadding(index, columns.length),
+          0,
+        ),
+      }}
+    >
       <thead className="bg-table-head">
         <tr className="h-10">
           {columns.map((column, index) => (
@@ -63,5 +81,5 @@ export const DocsTable = ({ columns, rows, className }: DocsTableProps) => (
         ))}
       </tbody>
     </table>
-  </div>
+  </ScrollArea>
 );
