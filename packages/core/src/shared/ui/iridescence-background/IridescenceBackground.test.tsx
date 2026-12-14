@@ -260,9 +260,9 @@ it('배경을 시작하다 예외가 나도 화면을 깨뜨리지 않고 단색
   expect(console.error).toHaveBeenCalled();
 });
 
-// canvas 크기를 바꾸면 그려 둔 장면이 지워진다. 다음 프레임까지 미루면 지워진(검은) canvas가 한 번 보여
-// 창 크기를 바꾸는 동안 깜박였다. 크기를 바꾼 그 자리에서 다시 그려야 한다.
-it('크기가 바뀌면 다음 프레임을 기다리지 않고 그 자리에서 다시 그린다', () => {
+// 크기 변경 콜백을 붙잡아 테스트에서 직접 부른다. requestAnimationFrame은 부를 때마다 새 번호를 돌려줘
+// 어느 프레임을 취소했는지 구분한다.
+const startWithResize = () => {
   let onResize: ResizeObserverCallback = () => {};
   vi.stubGlobal(
     'ResizeObserver',
@@ -272,16 +272,39 @@ it('크기가 바뀌면 다음 프레임을 기다리지 않고 그 자리에서
       this.disconnect = vi.fn();
     }),
   );
-  vi.mocked(requestAnimationFrame).mockReturnValue(7);
+  let handle = 0;
+  vi.mocked(requestAnimationFrame).mockImplementation(() => ++handle);
   const fake = createFakeGl();
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(fake.gl as never);
-  const stop = startIridescence(document.createElement('canvas'));
+  const canvas = document.createElement('canvas');
+  const stop = startIridescence(canvas);
   const draws = () => fake.calls.filter((call) => call.name === 'drawArrays').length;
+  return { canvas, stop, draws, resize: () => onResize([], {} as ResizeObserver) };
+};
+
+// canvas 크기를 바꾸면 그려 둔 장면이 지워진다. 다음 프레임까지 미루면 지워진(검은) canvas가 한 번 보여
+// 창 크기를 바꾸는 동안 깜박였다. 크기를 바꾼 그 자리에서 다시 그려야 한다.
+it('크기가 바뀌면 예약된 프레임을 취소하고 그 자리에서 다시 그린 뒤 애니메이션을 이어 간다', () => {
+  const { stop, draws, resize } = startWithResize();
   const before = draws();
 
-  onResize([], {} as ResizeObserver);
+  resize();
 
   expect(draws()).toBe(before + 1);
-  expect(cancelAnimationFrame).toHaveBeenCalledWith(7);
+  // 첫 장면이 예약한 1번 프레임을 취소하고, 다시 그린 뒤 다음 프레임(2번)을 예약한다.
+  expect(cancelAnimationFrame).toHaveBeenCalledWith(1);
+  expect(requestAnimationFrame).toHaveBeenCalledTimes(2);
+  stop?.();
+});
+
+it('컨텍스트를 잃은 뒤에는 크기가 바뀌어도 다시 그리지 않는다', () => {
+  const { canvas, stop, draws, resize } = startWithResize();
+  canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+  const before = draws();
+
+  resize();
+
+  expect(draws()).toBe(before);
+  expect(requestAnimationFrame).toHaveBeenCalledTimes(1);
   stop?.();
 });
