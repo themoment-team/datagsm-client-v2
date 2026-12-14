@@ -28,7 +28,6 @@ export default defineConfig({
       : `pnpm build && pnpm exec next start --port ${port}`,
     url: baseURL,
     env: {
-      APP_CLIENT_URL: 'http://localhost:3000',
       API_BASE_URL: apiBaseURL,
     },
     reuseExistingServer: false,
