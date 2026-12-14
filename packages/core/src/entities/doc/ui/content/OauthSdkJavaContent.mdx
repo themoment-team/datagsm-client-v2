@@ -62,7 +62,7 @@ Maven Central에 배포하므로 JitPack이나 인증 토큰이 필요 없습니
 
 `exchangeCodeForToken(code, redirectUri)` 또는 PKCE라면 `exchangeCodeForToken(code, redirectUri, codeVerifier)`로 교환합니다. `redirectUri`는 인가 요청과 같은 값이어야 합니다.
 
-`refreshToken(refreshToken)`으로 갱신합니다. 갱신할 때마다 새 Refresh Token이 발급되므로 응답 값으로 바꿔 저장하세요. 이전 토큰을 다시 쓰면 `invalid_grant`가 되고 그 로그인의 최신 토큰도 폐기되어 다시 로그인해야 합니다. 갱신 응답에는 `id_token`이 없습니다.
+`refreshToken(refreshToken)`으로 갱신합니다. 갱신할 때마다 새 Refresh Token이 발급되므로 응답 값으로 바꿔 저장하세요. 이전 토큰을 다시 쓰면 `invalid_grant`가 되고 저장된 토큰도 지워져 다시 로그인해야 합니다. 갱신 응답에는 `id_token`이 없습니다.
 
 `refreshToken(refreshToken, scope)`로 이번 Access Token의 범위를 좁힐 수 있습니다. 좁혀도 Refresh Token에 저장된 범위는 그대로이고, 원래 범위를 넘으면 `invalid_scope`입니다.
 
