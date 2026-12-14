@@ -7,8 +7,9 @@ import { DocsSidebarProvider } from '@/widgets/docs-page';
 
 import '@/_app/styles/globals.css';
 
+// 문서 화면은 라우트 파일이 문서 제목을 넘기고(getDocsMetadata) 뒤에 사이트 이름을 붙인다. 홈은 사이트 이름만 쓴다.
 export const metadata: Metadata = {
-  title: 'DataGSM Docs',
+  title: { default: 'DataGSM Docs', template: '%s | DataGSM Docs' },
   description: 'DataGSM 기술 문서',
 };
 
