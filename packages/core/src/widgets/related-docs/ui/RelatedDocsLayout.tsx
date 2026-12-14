@@ -34,7 +34,7 @@ interface RelatedDocsLayoutProps {
   // 관련 문서 칸에 띄울 문서와 절(RelatedDocsPanel).
   path: DocPath;
   section?: string;
-  docsUrl: string;
+  docsBasePath: string;
   // 관련 문서 칸 오른쪽 칸들. triple은 Panel 두 개, half는 하나다.
   children: ReactNode;
   className?: string;
@@ -53,7 +53,7 @@ export const RelatedDocsLayout = ({
   layout,
   path,
   section,
-  docsUrl,
+  docsBasePath,
   children,
   className,
 }: RelatedDocsLayoutProps) => {
@@ -146,7 +146,7 @@ export const RelatedDocsLayout = ({
           section={section}
           collapsed={collapsed}
           onCollapsedChange={setCollapsed}
-          docsUrl={docsUrl}
+          docsBasePath={docsBasePath}
         />
         {!collapsed && (
           <div

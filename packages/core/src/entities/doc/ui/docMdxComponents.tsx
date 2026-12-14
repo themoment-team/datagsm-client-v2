@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import { Badge } from '@datagsm/core/shared/ui/badge';
 import type { MDXComponents } from 'mdx/types';
 
@@ -16,6 +18,9 @@ export const DocHeading = (props: React.ComponentProps<'h2'>) => (
 // - 글 속 코드(`값`): WF/Badge Code. 여러 개를 한 줄에 늘어놓을 때는 CodeBadges를 쓴다.
 // - 표는 칸 폭을 정해야 해서 마크다운 표 대신 DocsTable을 쓴다.
 // - 목록·강조·링크는 Figma 본문에 없다. v1 문서를 옮길 때 깨지지 않도록 같은 글자 체계로만 맞춰 둔다.
+// - /로 시작하는 링크(문서 사이 이동)는 next/link로 그려 페이지를 다시 불러오지 않고 prefetch한다.
+//   관련 문서 칸은 a를 DocAnchor로 덮어쓴다.
+// - 배지(Badge)도 import 없이 쓰도록 넣어 둔다.
 // MDX의 components 자리(mdx-components.tsx)를 쓰지 않고 DocContent가 직접 넘긴다. 문서를 띄우는 앱마다 파일을 두지 않기 위해서다.
 export const DOC_MDX_COMPONENTS: MDXComponents = {
   h2: DocHeading,
@@ -30,8 +35,14 @@ export const DOC_MDX_COMPONENTS: MDXComponents = {
     <ol className="list-decimal pl-6 text-body-16-regular text-foreground-muted" {...props} />
   ),
   strong: (props) => <strong className="text-foreground" {...props} />,
-  a: (props) => <a className={docAnchorClassName} {...props} />,
+  a: ({ href = '', ...props }) =>
+    href.startsWith('/') ? (
+      <Link href={href} className={docAnchorClassName} {...props} />
+    ) : (
+      <a href={href} className={docAnchorClassName} {...props} />
+    ),
   code: (props) => <Badge variant="code" {...props} />,
+  Badge,
   CodeBadges,
   DocsTable,
 };
