@@ -82,7 +82,7 @@ PKCE는 `code_challenge_method=S256`으로 씁니다. 자세한 구현은 [PKCE 
 
 ### Client Secret 보호
 
-client*secret은 백엔드 환경 변수로만 관리합니다. `REACT_APP*`, `NEXT*PUBLIC*`처럼 프론트엔드 번들에 들어가는 변수에 넣지 않고, `.env` 파일은 Git에 올리지 않습니다.
+`client_secret`은 백엔드 환경 변수로만 관리합니다. `REACT_APP_*`, `NEXT_PUBLIC_*`처럼 프론트엔드 번들에 들어가는 변수에 넣지 않고, `.env` 파일은 Git에 올리지 않습니다.
 
 ### 오류 응답
 

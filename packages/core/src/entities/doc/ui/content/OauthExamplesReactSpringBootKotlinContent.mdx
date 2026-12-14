@@ -72,7 +72,7 @@ React는 인가 요청과 콜백 처리만 하고, Spring Boot(Kotlin)가 client
 
 ## 보안 주의 사항
 
-- client*secret은 백엔드 환경 변수로만 관리합니다. `REACT_APP*`처럼 빌드 결과에 들어가는 변수나 프론트엔드 코드에 넣지 않고, `.env` 파일은 Git에 올리지 않습니다.
+- `client_secret`은 백엔드 환경 변수로만 관리합니다. `REACT_APP_*`처럼 빌드 결과에 들어가는 변수나 프론트엔드 코드에 넣지 않고, `.env` 파일은 Git에 올리지 않습니다.
 - 자체 JWT는 `app_token` HttpOnly, SameSite=Lax 쿠키에만 둡니다. localStorage나 sessionStorage에 넣지 않습니다. 배포에서는 `COOKIE_SECURE=true`로 HTTPS에서만 보냅니다.
 - 콜백에서는 state를 error보다 먼저 확인하고 바로 지웁니다. 동의를 거부하면 code 없이 `error=access_denied`, 요청 한도를 넘으면 `error=temporarily_unavailable`이 옵니다.
 - DataGSM의 오류 본문은 서버 로그에만 남기고, 프론트엔드에는 `rate_limited`, `auth_failed` 같은 정해진 값만 보냅니다. 429는 로그인 실패와 구분해 잠시 뒤 다시 시도하게 안내합니다.
