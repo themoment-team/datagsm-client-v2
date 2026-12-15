@@ -279,7 +279,8 @@ const startWithResize = () => {
   const canvas = document.createElement('canvas');
   const stop = startIridescence(canvas);
   const draws = () => fake.calls.filter((call) => call.name === 'drawArrays').length;
-  return { canvas, stop, draws, resize: () => onResize([], {} as ResizeObserver) };
+  const { uniform } = fake;
+  return { canvas, stop, draws, uniform, resize: () => onResize([], {} as ResizeObserver) };
 };
 
 // canvas 크기를 바꾸면 그려 둔 장면이 지워진다. 다음 프레임까지 미루면 지워진(검은) canvas가 한 번 보여
@@ -294,6 +295,30 @@ it('크기가 바뀌면 예약된 프레임을 취소하고 그 자리에서 다
   // 첫 장면이 예약한 1번 프레임을 취소하고, 다시 그린 뒤 다음 프레임(2번)을 예약한다.
   expect(cancelAnimationFrame).toHaveBeenCalledWith(1);
   expect(requestAnimationFrame).toHaveBeenCalledTimes(2);
+  stop?.();
+});
+
+it('크기가 바뀌어 다시 그릴 때는 애니메이션 시간을 흘리지 않는다', () => {
+  const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+  const { stop, uniform, resize } = startWithResize();
+  const before = uniform('time');
+  now.mockReturnValue(2000);
+
+  resize();
+
+  expect(uniform('time')).toBe(before);
+  stop?.();
+});
+
+it('멈춘 상태에서 크기가 바뀌면 한 장면만 그리고 다음 프레임을 요청하지 않는다', () => {
+  stubMotion(true);
+  const { stop, draws, resize } = startWithResize();
+  const before = draws();
+
+  resize();
+
+  expect(draws()).toBe(before + 1);
+  expect(requestAnimationFrame).not.toHaveBeenCalled();
   stop?.();
 });
 
