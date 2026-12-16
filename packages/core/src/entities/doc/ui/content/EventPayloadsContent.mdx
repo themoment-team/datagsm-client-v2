@@ -34,11 +34,14 @@ DataGSM이 외부 서버로 보내는 이벤트 페이로드의 공통 구조입
 
 같은 index의 old.object와 new.object 중 어느 쪽이 빈 객체(\{\})인지로 구분합니다.
 
+생성과 삭제에서는 한쪽 `object`가 빈 객체로 옵니다. 필드를 읽기 전에 비었는지 먼저 확인하세요.
+
 ## 받을 때 유의사항
 
 본문과 함께 X-DataGSM-Signature 헤더가 옵니다. 위조 요청을 거르려면 꼭 서명을 검증하세요.
 
-{/* 아래는 Figma에 없고 v1 문서 "event/payloads/page.mdx"에서 더한 내용이다. 서버 datagsm-common의 EventPublisherImpl·EventSender·EventChangedData로 확인했다. */}
+{/* '생성·수정·삭제 판별'의 빈 객체 확인 문장과 아래 절은 Figma에 없고 v1 문서 "event/payloads/page.mdx"에서 더한 내용이다. 서버 datagsm-common의 EventPublisherImpl·EventSender·EventChangedData로 확인했다. */}
+{/* v1에서 되살린 것: 단건도 목록이라 분기가 필요 없다는 설명, 빈 객체를 안전하게 처리하라는 당부. */}
 
 ## 필드 값 형식
 
@@ -76,7 +79,7 @@ DataGSM이 외부 서버로 보내는 이벤트 페이로드의 공통 구조입
 />
 
 - 한 작업으로 여러 대상이 함께 바뀌면(예: 3학년 일괄 졸업) `old`와 `new`에 항목이 여러 개 들어갑니다.
-- 하나만 바뀌어도 늘 길이 1인 목록으로 옵니다.
+- 하나만 바뀌어도 늘 길이 1인 목록으로 옵니다. 구조가 늘 같으니 한 건과 여러 건을 나눠 처리하지 않아도 됩니다.
 - `old`와 `new`는 늘 길이가 같고, `index`는 0부터 매깁니다.
 - `object`는 바뀐 필드만이 아니라 전체 정보를 담습니다.
 - `index`는 짝을 맞추는 순번일 뿐입니다. 대상은 `object` 안의 ID(`student_id`, `club_id`, `project_id`)로 찾으세요.
