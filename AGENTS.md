@@ -91,7 +91,7 @@
 - **글꼴은 `shared-styles.css`가 불러온다.** Pretendard(`font-sans`)와 JetBrains Mono(`font-mono`)를 npm 패키지의 unicode-range 분할 CSS로 불러온다. 루트 레이아웃이나 `next/font`로 글꼴을 설정하지 않는다. `next/font/local`은 unicode-range로 나누지 못해 Pretendard 전체를 미리 받게 된다.
 - **별도 UI 패키지를 만들지 않는다.** 도메인 없는 공용 UI는 core `shared/ui`에 컴포넌트별 폴더로 둔다. 팀 디자인 시스템(themoment-design-system)이 준비되면 그때 옮긴다.
 - **문서 본문은 core `entities/doc`가 소유한다.** 문서 앱 화면과 기능 화면의 관련 문서 칸(core `widgets/related-docs`의 `RelatedDocsPanel`)이 같은 본문을 쓰기 때문이다(Figma "Doc/*": 고치면 두 곳이 같이 바뀐다). 본문 MDX는 `entities/doc/ui/content`, 경로마다 제목과 본문은 `config/docs.ts`의 `DOCS`, 문서 목록은 `config/docsNav.ts`에 있다. 문서를 더하면 세 곳과 문서 앱 라우트를 함께 고친다(`docs.test.ts`가 목록과 본문이 어긋나면 실패한다). 본문은 열 때 불러오므로(`import()`) 문서 칸이 있는 앱이 모든 문서를 한 번에 받지 않는다. 문서 앱 화면은 서버 컴포넌트 `DocBody`로 그려 본문이 브라우저 JS에 들어가지 않고, 칸 안에서 문서를 바꾸는 관련 문서 칸만 클라이언트에서 불러오는 `DocContent`(`DocView`)를 쓴다. 본문의 문서 링크(`/oauth/pkce`)는 `getDocHref`로 지금 앱의 문서 경로 아래로 바꿔 `Link`로 그린다(문서 앱은 그대로, client 콘솔은 `/docs` 아래).
-- **MDX 설정은 모든 앱 `next.config.ts`에 같게 둔다.** core의 .mdx를 컴파일하려면 그 앱에 `@next/mdx`·`@mdx-js/loader`가 있어야 한다. remark 플러그인은 .mdx 폴더에서 찾으므로 core 의존성(`remark-gfm`)이다. 요소 모양은 `DocBody`·`DocContent`가 components로 직접 넘기므로 `mdx-components.tsx`를 두지 않고 `providerImportSource: null`로 끈다(Turbopack 설정은 JSON이라 `undefined`는 빠진다). Vitest는 .mdx를 컴파일하지 못하므로 본문을 그리는 컴포넌트는 테스트에서 `DocBody`·`DocContent`(문서 앱은 `vitest.setup.tsx`에서 한 번에)나 `DocView`를 바꿔 둔다.
+- **core 문서 본문을 쓰는 앱(지금은 docs, client)은 `next.config.ts`의 MDX 설정을 같게 둔다.** core의 .mdx를 컴파일하려면 그 앱에 `@next/mdx`·`@mdx-js/loader`가 있어야 한다. 문서를 띄우지 않는 앱에는 넣지 않고, 관련 문서 칸 등으로 문서를 처음 쓰는 앱(예: admin)이 그때 넣는다. remark 플러그인은 .mdx 폴더에서 찾으므로 core 의존성(`remark-gfm`)이다. 요소 모양은 `DocBody`·`DocContent`가 components로 직접 넘기므로 `mdx-components.tsx`를 두지 않고 `providerImportSource: null`로 끈다(Turbopack 설정은 JSON이라 `undefined`는 빠진다). Vitest는 .mdx를 컴파일하지 못하므로 본문을 그리는 컴포넌트는 테스트에서 `DocBody`·`DocContent`(문서 앱은 `vitest.setup.tsx`에서 한 번에)나 `DocView`를 바꿔 둔다.
 - **문서 본문 절은 `##` 소제목 단위다.** `DocSections`가 그린 본문을 소제목마다 `<section id>`로 묶는다(id는 소제목 공백을 `-`로 바꾼 것). 관련 문서 칸은 `section`에 소제목 글자를 받아 그 절을 강조하고(`data-highlighted`), 본문 전체를 그린 채 칸을 그 절로 내린다. 소제목 글자를 바꾸면 그 절을 가리키는 기능 화면도 함께 고친다.
 
 ## 레이아웃과 앱 간 이동
@@ -141,7 +141,7 @@
 ## 보안 헤더와 배포
 
 - 모든 앱 `next.config.ts`의 `headers()`가 모든 경로에 기본 보안 헤더를 붙이고 `X-Powered-By`를 끈다. CSP는 아직 없다. 헤더를 바꾸거나 CSP를 더하면 모든 앱의 `e2e/security-headers.spec.ts`도 고친다.
-- 모든 앱의 `next.config.ts`는 같게 유지하고 공통 부분을 바꾸면 모든 앱에 똑같이 고친다. status만 `API_BASE_URL`을 쓰지 않아 `/backend` rewrite가 없다.
+- 모든 앱의 `next.config.ts`는 같게 유지하고 공통 부분을 바꾸면 모든 앱에 똑같이 고친다. status만 `API_BASE_URL`을 쓰지 않아 `/backend` rewrite가 없고, MDX 설정은 문서 본문을 쓰는 앱에만 있다.
 - 배포는 Vercel이다. 앱마다 프로젝트를 하나씩 두고 Root Directory를 `apps/<앱>`으로, 앱마다 서브도메인으로 배포한다. `API_BASE_URL`은 rewrite에 들어가 빌드 시 고정되므로 값을 바꾸면 다시 배포한다. Docker 설정은 두지 않는다.
 - 앱을 추가하거나 지우면 앱 폴더 밖의 앱 목록도 고친다: 루트 `package.json`의 `lint:fsd`, `.lintstagedrc.mjs`, `.prettierrc` overrides, 다른 앱이 그 주소로 링크하면 core `AppUrlsEnvSchema`와 쓰는 앱의 env·CI·Playwright의 `APP_*_URL`, 이 파일과 README. 새 앱은 기존 앱을 복제한 뒤 `package.json` 이름·포트, `playwright.config.ts` 포트, `layout.tsx` 메타, 홈 제목과 그 테스트를 바꾸고, 마지막에 복제한 앱 이름으로 `rg`해 빠진 곳을 찾는다.
 
