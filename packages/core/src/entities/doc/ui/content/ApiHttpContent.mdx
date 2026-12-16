@@ -1,6 +1,19 @@
-{/* Figma "Doc/HTTP API 개요"(1089:126816) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. Rate Limiting 문단의 ETag 안내는 서버가 ETag를 주지 않아 고쳤다. '공통 응답 구조'부터는 v1(api/http)을 서버 datagsm-openapi 코드에 맞춰 옮겼다. */}
+{/* Figma "Doc/HTTP API 개요"(1089:126816) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. Rate Limiting 문단의 ETag 안내는 서버가 ETag를 주지 않아 고쳤다. '공통 응답 구조'부터는 v1(api/http)을 서버 datagsm-openapi 코드에 맞춰 옮겼다. 첫 문단 뒤 쓰기·JSON 안내, 'HTTP API를 쓰면' 표, 인증 방식의 UUID·401 문장, Rate Limiting의 '한 번에 받기' 권장, '캐싱 전략', 마지막 SDK 안내는 v1에서 되살렸다. */}
 
 DataGSM HTTP OpenAPI는 학생, 동아리, 프로젝트, NEIS 데이터를 HTTP 요청으로 조회하는 RESTful API입니다.
+
+관리자 권한 범위가 있는 API 키로는 학생, 동아리, 프로젝트 데이터를 바꿀 수도 있습니다. 표준 HTTP를 쓰므로 어떤 언어나 플랫폼에서도 연동할 수 있고, 데이터는 JSON으로 주고받습니다.
+
+## HTTP API를 쓰면
+
+<DocsTable
+  columns={[{ label: '장점', width: 128 }, { label: '설명' }]}
+  rows={[
+    ['언어와 상관없음', 'HTTP 요청을 보낼 수 있는 언어라면 어디서든 쓸 수 있습니다'],
+    ['표준 프로토콜', 'REST 구조와 HTTP 표준을 따르므로 익숙하고 동작을 예상하기 쉽습니다'],
+    ['여러 환경에 연동', '웹, 모바일, 서버, IoT 등 다양한 환경에 붙일 수 있습니다'],
+  ]}
+/>
 
 ## 기본 URL
 
@@ -11,6 +24,8 @@ DataGSM HTTP OpenAPI는 학생, 동아리, 프로젝트, NEIS 데이터를 HTTP 
 모든 요청의 HTTP 헤더에 API 키를 넣으세요.
 
 <CodeBadges items={['X-API-KEY']} />
+
+API 키는 UUID 형식입니다. 키가 만료되었거나 유효하지 않으면 401 Unauthorized를 받습니다.
 
 ## 사용 가능한 엔드포인트
 
@@ -44,6 +59,12 @@ DataGSM HTTP OpenAPI는 학생, 동아리, 프로젝트, NEIS 데이터를 HTTP 
     ['Retry-After', '다시 요청할 수 있을 때까지 기다릴 초 (429 응답에만)'],
   ]}
 />
+
+여러 데이터가 필요하면 하나씩 요청하지 말고 필터와 `size`를 써서 한 번에 받으세요.
+
+## 캐싱 전략
+
+API를 효율적으로 쓰려면 캐싱이 중요합니다. 자주 바뀌지 않는 데이터는 클라이언트에 저장해 두고 다시 쓰세요. 불필요한 호출이 줄고 요청량 제한에도 덜 걸립니다.
 
 ## 공통 응답 구조
 
@@ -127,4 +148,4 @@ API 키는 UUID 형식입니다. 일반 계정의 키는 발급 후 30일, 관�
   ]}
 />
 
-각 API의 자세한 사용법은 [학생](/api/http/student), [동아리](/api/http/club), [프로젝트](/api/http/project), [NEIS](/api/http/neis) 문서를 보세요.
+각 API의 자세한 사용법은 [학생](/api/http/student), [동아리](/api/http/club), [프로젝트](/api/http/project), [NEIS](/api/http/neis) 문서를 보세요. 언어별 클라이언트로 더 편하게 호출하려면 [OpenAPI SDK](/api/sdk)를 보세요.

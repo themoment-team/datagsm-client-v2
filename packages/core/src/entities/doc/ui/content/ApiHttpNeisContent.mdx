@@ -1,4 +1,4 @@
-{/* Figma "Doc/NEIS 데이터 OpenAPI"(1089:127794) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 공통 오류 응답 표의 401 밖의 줄과 '날짜 파라미터 규칙', '데이터 범위' 소제목은 v1(api/http/neis)을 서버 datagsm-openapi 코드(Query*ReqDto, Search*ServiceImpl, Neis*SyncScheduler, AcademicYearCalculator)에 맞춰 더했다. */}
+{/* Figma "Doc/NEIS 데이터 OpenAPI"(1089:127794) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 공통 오류 응답 표의 401 밖의 줄과 '날짜 파라미터 규칙', '데이터 범위' 소제목은 v1(api/http/neis)을 서버 datagsm-openapi 코드(Query*ReqDto, Search*ServiceImpl, Neis*SyncScheduler, AcademicYearCalculator)에 맞춰 더했다. 제공하는 API 표 아래 문서 링크, 인증의 키 형식 문단, '권한 범위'·'응답 형식' 소제목, 날짜 형식 예시도 v1에서 옮겼다. neis:*가 관리자 전용이라는 문장은 서버 ApiKeyScope(NEIS_ALL의 AccountRole.ADMIN)를 보고 더했다. */}
 
 나이스(NEIS)의 급식, 학사일정, 시간표 데이터를 HTTP 요청으로 가져와 서비스에 넣을 수 있습니다.
 
@@ -17,15 +17,23 @@
   ]}
 />
 
+API마다 자세한 사용법은 [급식 데이터 API](/api/http/neis/meals), [학사일정 데이터 API](/api/http/neis/schedules), [시간표 데이터 API](/api/http/neis/timetables) 문서를 보세요.
+
 ## 인증
 
 모든 요청의 헤더에 API 키를 넣으세요.
 
 <CodeBadges items={['X-API-KEY', 'neis:read']} />
 
+API 키는 UUID 형식입니다. 만료되었거나 유효하지 않은 키로 요청하면 401을 받습니다.
+
+## 권한 범위
+
+`neis:read`나 `neis:*` 권한 범위가 필요합니다. `neis:*`는 관리자 계정만 발급받을 수 있습니다.
+
 ## 공통 사항
 
-모든 날짜 파라미터는 ISO 8601 형식(YYYY-MM-DD)을 따릅니다.
+모든 날짜 파라미터는 ISO 8601 형식(YYYY-MM-DD)을 따릅니다. 예: `2025-12-15`
 
 ## 공통 오류 응답
 
@@ -54,3 +62,21 @@
 ## 데이터 범위
 
 DataGSM은 NEIS 데이터를 매일 새벽 2시쯤 동기화하고, 현재 학년도(3월 1일부터 다음 해 2월 말까지)의 데이터만 제공합니다. 지난 학년도 날짜를 조회하면 빈 목록이 올 수 있습니다.
+
+## 응답 형식
+
+성공 응답은 모두 아래 공통 구조로 옵니다. `data` 안의 구조는 API마다 다릅니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 96, mono: true },
+    { label: '타입', width: 72 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['status', 'String', 'HTTP 상태 코드와 이름 (예: 200 OK)'],
+    ['code', 'Integer', 'HTTP 상태 코드 (예: 200)'],
+    ['message', 'String', '응답 메시지 (예: OK)'],
+    ['data', 'Object', 'API별 데이터 객체'],
+  ]}
+/>

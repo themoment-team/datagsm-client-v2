@@ -1,4 +1,4 @@
-{/* Figma "Doc/시간표 데이터 API"(1089:128491) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 응답 형식 문단의 data.timetables는 배지가 아닌 평문이다. 오류 응답 표의 401 밖의 줄과 '파라미터 규칙', '응답 필드' 소제목은 v1(api/http/neis/timetables)을 서버 datagsm-openapi 코드(QueryTimetableReqDto, TimetableInfoResDto, SyncTimetableServiceImpl)에 맞춰 더했다. */}
+{/* Figma "Doc/시간표 데이터 API"(1089:128491) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 응답 형식 문단의 data.timetables는 배지가 아닌 평문이다. 오류 응답 표의 401 밖의 줄과 '파라미터 규칙', '응답 필드' 소제목은 v1(api/http/neis/timetables)을 서버 datagsm-openapi 코드(QueryTimetableReqDto, TimetableInfoResDto, SyncTimetableServiceImpl)에 맞춰 더했다. 응답 형식의 공통 구조 표, 응답 필드 설명의 예시 값, '관련 문서' 소제목도 v1에서 옮겼다. */}
 
 학년·반별 교시와 과목 시간표를 조회합니다.
 
@@ -28,6 +28,20 @@
 ## 응답 형식
 
 성공 응답은 공통 응답 구조로 오고, data.timetables에 교시별 시간표 객체 배열이 담깁니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 96, mono: true },
+    { label: '타입', width: 72 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['status', 'String', 'HTTP 상태 코드와 이름 (예: 200 OK)'],
+    ['code', 'Integer', 'HTTP 상태 코드 (예: 200)'],
+    ['message', 'String', '응답 메시지 (예: OK)'],
+    ['data', 'Object', '시간표 응답 객체. timetables에 시간표 객체 배열이 담김'],
+  ]}
+/>
 
 ## 오류 응답
 
@@ -63,17 +77,23 @@
   rows={[
     ['timetableId', 'String', '시간표 ID. 학교코드_날짜_학년_반_교시 (예: 7380292_20251215_2_3_1)'],
     ['schoolCode', 'String', '학교 코드 (7380292)'],
-    ['schoolName', 'String', '학교 이름'],
+    ['schoolName', 'String', '학교 이름 (광주소프트웨어마이스터고등학교)'],
     ['officeCode', 'String', '시도교육청 코드 (F10)'],
-    ['officeName', 'String', '시도교육청 이름'],
-    ['timetableDate', 'Date', '시간표 날짜'],
+    ['officeName', 'String', '시도교육청 이름 (광주광역시교육청)'],
+    ['timetableDate', 'Date', '시간표 날짜 (예: 2025-12-15)'],
     ['academicYear', 'String', '학년도 (예: 2025)'],
     ['semester', 'String?', '학기 (예: 2)'],
-    ['grade', 'Integer', '학년'],
-    ['classNum', 'Integer', '반'],
-    ['period', 'Integer', '교시'],
-    ['subject', 'String?', '과목 이름. 수업이 없는 교시는 공강'],
+    ['grade', 'Integer', '학년 (예: 2)'],
+    ['classNum', 'Integer', '반 (예: 3)'],
+    ['period', 'Integer', '교시 (예: 1)'],
+    ['subject', 'String?', '과목 이름. 수업이 없는 교시는 공강 (예: 수학)'],
   ]}
 />
 
 시간표가 있는 날의 각 학급에는 1교시부터 7교시까지 모든 교시가 들어 있습니다. NEIS에 없는 교시는 `subject`가 `공강`으로 채워지므로, 교시가 빠졌는지로 공강을 판단하던 코드는 `subject` 값을 보도록 바꾸세요.
+
+## 관련 문서
+
+- [NEIS 데이터 OpenAPI 개요](/api/http/neis)
+- [급식 데이터 API](/api/http/neis/meals)
+- [학사일정 데이터 API](/api/http/neis/schedules)

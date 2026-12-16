@@ -1,6 +1,8 @@
-{/* Figma "Doc/동아리 데이터 OpenAPI"(1089:127295) 본문. 표의 설명 칸과 마지막 문단의 leader, null은 배지가 아닌 평문이다. 요청 파라미터 표에 빠진 줄과 '응답 필드'부터의 소제목은 v1(api/http/club)을 서버 datagsm-openapi 코드(QueryClubReqDto, ClubResDto, ParticipantInfoDto, ClubReqDto)에 맞춰 더했다. sortBy 설명은 서버 ClubSortBy 값 전체로 바꿨다. 긴 파라미터 이름이 들어가도록 첫 칸을 넓혔다. */}
+{/* Figma "Doc/동아리 데이터 OpenAPI"(1089:127295) 본문. 표의 설명 칸과 마지막 문단의 leader, null은 배지가 아닌 평문이다. 요청 파라미터 표에 빠진 줄과 '응답 필드'부터의 소제목은 v1(api/http/club)을 서버 datagsm-openapi 코드(QueryClubReqDto, ClubResDto, ParticipantInfoDto, ClubReqDto)에 맞춰 더했다. sortBy 설명은 서버 ClubSortBy 값 전체로 바꿨다. 긴 파라미터 이름이 들어가도록 첫 칸을 넓혔다. 첫 문단의 쓰기 안내, 인증의 UUID·401 문장, 엔드포인트의 club:* 안내, 생성의 '부장을 participantIds에 넣어도' 항목, 수정의 'leaderId 생략'·'ACTIVE로 바꾸면' 문장, 쓰기 API의 공통 오류 안내, '변경 이벤트'는 v1에서 되살렸다(서버 CreateClubServiceImpl, ModifyClubServiceImpl로 확인). */}
 
 재학생이 속한 동아리 데이터를 HTTP 요청으로 가져와 서비스에 넣을 수 있습니다.
+
+쓰기 권한 범위가 있는 API 키로는 동아리를 생성, 수정, 삭제할 수도 있습니다. 방법은 아래 '동아리 생성'부터의 소제목에 있습니다.
 
 ## 인증
 
@@ -8,9 +10,13 @@
 
 <CodeBadges items={['X-API-KEY']} />
 
+API 키는 UUID 형식입니다. 키가 만료되었거나 유효하지 않으면 401을 받습니다.
+
 ## 엔드포인트
 
 <CodeBadges items={['GET /v1/clubs', 'club:read']} />
+
+`club:read` 또는 `club:*` 권한 범위가 필요합니다.
 
 ## 요청 파라미터
 
@@ -136,20 +142,27 @@
 
 - `ACTIVE` 동아리는 `leaderId`나 `participantIds` 중 하나 이상이 있어야 합니다.
 - `participantIds`에 없는 학생 ID는 오류 없이 빠집니다. 응답의 `participants`로 결과를 확인하세요.
+- `leaderId`를 `participantIds`에 함께 넣어도 응답의 `participants`에는 부장이 들어가지 않습니다.
 - 지정한 학생의 같은 종류 동아리는 이 동아리로 바뀝니다. 그 학생이 같은 종류의 다른 동아리 부장이었다면 그 동아리의 부장은 비워집니다.
 
-오류: 400(검증 실패, 운영 상태 규칙 위반), 404(`leaderId`의 학생 없음), 409(이미 있는 동아리 이름).
+오류: 400(검증 실패, 운영 상태 규칙 위반), 404(`leaderId`의 학생 없음), 409(이미 있는 동아리 이름). 401, 403, 429는 조회와 같습니다.
 
 ## 동아리 수정
 
 <CodeBadges items={['PUT /v1/clubs/{clubId}', 'club:write']} />
 
-동아리 정보와 구성원을 통째로 바꿉니다. 본문과 규칙은 동아리 생성과 같습니다. 기존 구성원은 모두 풀리고 `leaderId`, `participantIds`로 다시 지정되므로 남길 구성원도 모두 보내야 합니다. `status`를 `ABOLISHED`로 바꿀 때는 `leaderId`를 비우고 `participantIds`를 빈 배열로 보내세요.
+동아리 정보와 구성원을 통째로 바꿉니다. 본문과 규칙은 동아리 생성과 같습니다. 기존 구성원은 모두 풀리고 `leaderId`, `participantIds`로 다시 지정되므로 남길 구성원도 모두 보내야 합니다. `leaderId`를 생략하면 부장이 비워집니다. 성공하면 `data`에 바뀐 동아리 객체를 돌려줍니다.
 
-오류: 400(검증 실패, 운영 상태 규칙 위반), 404(동아리 또는 `leaderId`의 학생 없음), 409(다른 동아리가 쓰는 이름).
+`status`를 `ABOLISHED`로 바꿀 때는 `leaderId`를 비우고 `participantIds`를 빈 배열로 보내세요. 그러면 구성원의 소속이 모두 풀립니다. `ACTIVE`로 바꾸면 `abolishedYear`는 비워집니다.
+
+오류: 400(검증 실패, 운영 상태 규칙 위반), 404(동아리 또는 `leaderId`의 학생 없음), 409(다른 동아리가 쓰는 이름). 401, 403, 429는 조회와 같습니다.
 
 ## 동아리 삭제
 
 <CodeBadges items={['DELETE /v1/clubs/{clubId}', 'club:write']} />
 
-동아리를 지우고 소속 학생의 동아리 정보를 비웁니다. 되돌릴 수 없으니 기록을 남기려면 `status`를 `ABOLISHED`로 수정하세요. 성공하면 본문 없이 204를 돌려줍니다. 동아리가 없으면 404입니다.
+동아리를 지우고 소속 학생의 동아리 정보를 비웁니다. 되돌릴 수 없으니 기록을 남기려면 `status`를 `ABOLISHED`로 수정하세요. 성공하면 본문 없이 204를 돌려줍니다. 동아리가 없으면 404이고, 401, 403, 429는 조회와 같습니다.
+
+## 변경 이벤트
+
+동아리를 생성, 수정, 삭제하면 `club.updated` 이벤트가 발송됩니다. 이벤트 내용은 [동아리 이벤트 페이로드](/event/payloads/club)를 보세요.
