@@ -28,9 +28,7 @@
     "react-hook-form": "catalog:",
     "server-only": "catalog:",
     "zod": "catalog:",
-    "@datagsm/core": "workspace:*",
-    "@mdx-js/loader": "catalog:",
-    "@next/mdx": "catalog:"
+    "@datagsm/core": "workspace:*"
   },
   "devDependencies": {
     "@playwright/test": "catalog:",
