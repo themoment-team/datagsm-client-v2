@@ -2,25 +2,26 @@
 {/* 문장 속 {applicationId}:{scopeName}, scopeName은 배지가 아닌 평문이다. MDX에서 중괄호는 식이 되므로 \로 막는다. */}
 {/* 표의 'DataGSM 기본' 예와 규칙·오류 표의 추가 줄, '인증 요청에서 쓰기' 뒤 문단, '등록 방법'·'동의 화면'·'Access Token의 권한 범위'·'삭제할 때 주의' 절은 Figma에 없다. */}
 {/* v1 문서(apps/docs/src/app/oauth/thirdparty-scope/page.mdx)를 서버 코드(AddOAuthScopeReqDto, ApplicationController, StartOauthAuthorizeFlowServiceImpl, JwtProvider)와 맞춰 더했다. */}
+{/* v1에서 되살린 것: 첫 문단의 Access Token 설명, 형식 표의 '용도' 열과 예시 설명, 허용 문자 정규식, '권한 범위 생명주기' 절, Client Credentials 토큰 클레임, 삭제 전 확인 당부. */}
+{/* v1의 '허용 목록에 없으면 400 invalid_scope'는 서버(StartOauthAuthorizeFlowServiceImpl)가 redirect_uri로 error=invalid_scope를 돌려주므로 되살리지 않았다. */}
 
 서드파티 애플리케이션이 자기만의 OAuth 권한 범위를 정의하는 기능입니다. 애플리케이션에서 만든 권한 범위를 OAuth 클라이언트가 요청할 수 있습니다.
+
+요청하려면 먼저 클라이언트의 권한 범위 목록에 등록해야 합니다. 발급된 Access Token(JWT)에 부여된 권한 범위가 담기므로, 외부 서비스는 토큰을 검증해 권한을 직접 판단할 수 있습니다.
 
 ## 권한 범위 형식
 
 모든 권한 범위는 \{applicationId\}:\{scopeName\} 형식입니다. DataGSM 기본 권한 범위도 같습니다.
 
 <DocsTable
-  columns={[
-    { label: '종류', width: 120 },
-    { label: '예', mono: true },
-  ]}
+  columns={[{ label: '종류', width: 120 }, { label: '예', mono: true }, { label: '용도' }]}
   rows={[
-    ['DataGSM 기본', 'datagsm:account_read'],
-    ['서드파티', '{applicationId}:{scopeName}'],
+    ['DataGSM 기본', 'datagsm:account_read', 'DataGSM 계정·학생·동아리·프로젝트 데이터 조회'],
+    ['서드파티', '{applicationId}:{scopeName}', '외부 애플리케이션이 직접 정의한 권한 범위 요청'],
   ]}
 />
 
-applicationId는 애플리케이션을 만들 때 발급되는 UUID입니다. DataGSM 기본 권한 범위의 applicationId는 `datagsm`이고, 프로토콜 지시자인 `openid`만 접두어가 없습니다. 기본 권한 범위는 [권한 범위](/oauth/scopes)를 참고하세요.
+applicationId는 애플리케이션을 만들 때 발급되는 UUID입니다. 예를 들어 `a1b2c3d4-e5f6-7890-abcd-ef1234567890:profile`에서 앞부분은 애플리케이션 ID이고, `profile`은 그 애플리케이션이 정한 scopeName입니다. DataGSM 기본 권한 범위의 applicationId는 `datagsm`이고, 프로토콜 지시자인 `openid`만 접두어가 없습니다. 기본 권한 범위는 [권한 범위](/oauth/scopes)를 참고하세요.
 
 ## 규칙
 
@@ -31,7 +32,7 @@ applicationId는 애플리케이션을 만들 때 발급되는 UUID입니다. Da
     ['유일성', '한 애플리케이션 안에서 scopeName은 겹칠 수 없습니다'],
     [
       '허용 문자',
-      '소문자 영문(a-z), 숫자(0-9), 밑줄(_), 하이픈(-)만 씁니다. 점(.)과 대문자도 쓸 수 없습니다',
+      '소문자 영문(a-z), 숫자(0-9), 밑줄(_), 하이픈(-)만 씁니다(^[a-z0-9_-]+$). 점(.)과 대문자도 쓸 수 없습니다',
     ],
     ['최대 길이', 'scopeName 100자, 설명 255자. 설명은 비울 수 없습니다'],
   ]}
@@ -45,6 +46,15 @@ applicationId는 애플리케이션을 만들 때 발급되는 UUID입니다. Da
 
 <CodeBadges items={['POST /v1/applications', 'POST /v1/applications/{id}/scopes']} />
 
+## 권한 범위 생명주기
+
+등록한 권한 범위는 다음 순서로 Access Token까지 이어집니다.
+
+1. 사용자가 인가 요청을 거쳐 로그인하고 권한 범위에 동의합니다. SSO 세션과 동의 기록이 있으면 이 화면은 건너뜁니다.
+2. 인가 서버가 Authorization Code를 발급하고, 부여한 권한 범위를 code와 함께 저장합니다.
+3. 클라이언트가 code를 Access Token으로 바꿉니다. 방법은 [토큰 교환](/oauth/http/token-exchange)을 보세요.
+4. Access Token의 `scopes` 클레임에 그 권한 범위가 들어갑니다.
+
 ## 인증 요청에서 쓰기
 
 scope 파라미터에 필요한 권한 범위를 공백으로 구분해 넣습니다(RFC 6749).
@@ -57,7 +67,7 @@ URL로 보낼 때 공백은 `%20`으로 인코딩합니다. 서드파티 권한 
 
 ## Access Token의 권한 범위
 
-발급된 Access Token(JWT)의 `scopes` 클레임에 부여된 권한 범위가 배열로 들어 있습니다. `openid`는 들어가지 않고, `kid`는 페이로드가 아니라 JWT 헤더에 있습니다. Access Token에는 `iss`, `aud`가 없으므로 발급 대상은 `clientId` 클레임으로 확인합니다.
+발급된 Access Token(JWT)의 `scopes` 클레임에 부여된 권한 범위가 배열로 들어 있습니다. `openid`는 들어가지 않고, `kid`는 페이로드가 아니라 JWT 헤더에 있습니다. Access Token에는 `iss`, `aud`가 없으므로 발급 대상은 `clientId` 클레임으로 확인합니다. [Client Credentials](/oauth/http/client-credentials)로 받은 토큰은 사용자가 없어서 `sub`가 clientId이고, `role` 대신 `grant_type` 클레임이 있습니다.
 
 외부 서비스는 `GET /v1/oauth/jwks`에서 공개 키를 받아 RS256 서명을 검증한 뒤 `scopes`로 접근 권한을 판단합니다. JWK 항목의 `use`, `alg`는 `null`이므로 `kid`로 키를 찾으세요. Refresh Token으로 갱신해도 처음 부여된 권한 범위가 이어집니다.
 
@@ -76,4 +86,4 @@ URL로 보낼 때 공백은 `%20`으로 인코딩합니다. 서드파티 권한 
 
 ## 삭제할 때 주의
 
-권한 범위를 삭제하면 그 값을 등록한 모든 OAuth 클라이언트에서도 빠집니다. 애플리케이션을 삭제하면 그 애플리케이션의 권한 범위가 모두 삭제되고 클라이언트에서도 빠집니다. 이미 발급된 토큰은 다음 갱신부터 그 권한 범위를 잃습니다.
+권한 범위를 삭제하면 그 값을 등록한 모든 OAuth 클라이언트에서도 빠집니다. 애플리케이션을 삭제하면 그 애플리케이션의 권한 범위가 모두 삭제되고 클라이언트에서도 빠집니다. 이미 발급된 토큰은 다음 갱신부터 그 권한 범위를 잃습니다. 삭제하기 전에 그 권한 범위를 쓰는 OAuth 클라이언트가 있는지 확인하세요.

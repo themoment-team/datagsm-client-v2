@@ -1,6 +1,9 @@
 {/* Figma "Doc/OAuth 구현 예제"(1089:129741) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 서버 코드와 달라 고친 곳: 인증 방식 칸 "client_secret (레거시)"를 "client_secret"으로(서버는 기밀 클라이언트의 정식 인증으로 받는다), React + Spring Boot (Kotlin) 권장 사례를 "백엔드가 있는 SPA"로(시크릿을 둘 백엔드가 필요하다). 표 아래 문단과 '공통 개념', '보안 권장사항' 아래 소제목은 v1 oauth/examples/page.mdx에서 더했다. */}
+{/* v1에서 더 되살린 곳: 첫 문단 다음 문장, '시나리오별 선택 가이드'·'예제 문서 구성'·'다음 단계' 절, 공통 개념의 'Client ID와 Client Secret', 콜백 처리의 error_description 문장(서버 CompleteOauthConsentServiceImpl은 거부에만 붙이고 OauthAuthorizeErrorRedirect.toClient는 붙이지 않는다), 보안 권장사항의 PKCE·state 목적과 .env.local. 예제 문서 구성은 v1 목록 대신 v2 예제 문서의 실제 절 이름으로 적었다. */}
 
 여러 프레임워크와 아키텍처 패턴으로 만든 OAuth 구현 예제입니다. 프로젝트에 맞는 예제를 골라 시작하세요.
+
+각 예제는 프론트엔드와 백엔드 구현을 모두 다룹니다.
 
 ## 사용 가능한 예제
 
@@ -40,9 +43,53 @@
 
 네 예제 모두 앱의 백엔드가 토큰을 교환합니다. 인가 서버의 CORS 허용 출처는 DataGSM 서비스로 제한되므로 브라우저에서 토큰 엔드포인트를 직접 부를 수 없습니다. client_secret은 백엔드가 있는 기밀 클라이언트의 정식 인증 방식이고, PKCE로 받은 코드는 client_secret 없이 code_verifier로 교환합니다. PKCE는 두 경우 모두에 권장합니다.
 
+## 시나리오별 선택 가이드
+
+### React + Spring Boot (BFF)
+
+BFF(Backend For Frontend) 패턴으로, 서버가 PKCE와 OAuth 흐름을 모두 맡고 토큰을 HttpOnly 쿠키에 담습니다. 네 예제 중 가장 안전한 방식입니다.
+
+- 프로덕션에서 가장 높은 보안이 필요할 때
+- PKCE로 인가 코드 탈취를 막고 싶을 때
+- 토큰을 브라우저에 드러내지 않고 HttpOnly 쿠키로 관리하고 싶을 때
+
+흐름: 사용자 → React(BFF 엔드포인트 호출) → Spring Boot(PKCE, OAuth 처리, HttpOnly 쿠키 설정) → 로그인 완료. 자세한 내용은 [React + Spring Boot (BFF) 예제](/oauth/examples/react-spring-boot)를 보세요.
+
+### Next.js + Spring Boot
+
+프론트엔드는 인가 코드만 받고, 서버가 code_verifier를 넘겨 토큰을 교환합니다.
+
+- Next.js의 SSR·SSG 기능을 쓸 때
+- 서버에서 OAuth 흐름 전체를 제어해야 할 때
+- PKCE로 보안을 강화하고 싶을 때
+
+흐름: 사용자 → Next.js(code 받기) → Spring Boot(code_verifier로 토큰 교환, JWT 발급) → 로그인 완료. 자세한 내용은 [Next.js + Spring Boot 예제](/oauth/examples/nextjs-spring-boot)를 보세요.
+
+### React + Spring Boot (Kotlin)
+
+프론트엔드는 인가 시작과 콜백 처리만 하고, 서버가 client_secret으로 토큰을 교환해 자체 JWT를 발급합니다. client_secret은 백엔드 환경 변수에만 둡니다.
+
+- 백엔드가 있어 client_secret을 안전하게 둘 수 있을 때
+- 자체 JWT로 앱 인증을 처리하는 SPA일 때
+
+흐름: 사용자 → React(code 받기) → Spring Boot(client_secret으로 토큰 교환, JWT 발급) → 로그인 완료. 자세한 내용은 [React + Spring Boot (Kotlin) 예제](/oauth/examples/react-spring-boot-kotlin)를 보세요.
+
+### Vanilla JS + NestJS
+
+프레임워크 없는 JavaScript로 만들고, client_secret 방식과 서버 세션 저장소를 씁니다.
+
+- 백엔드가 있어 client_secret을 안전하게 둘 수 있을 때
+- 프레임워크 없는 순수 JavaScript 프로젝트일 때
+
+흐름: 사용자 → Vanilla JS(code 받기) → NestJS(client_secret으로 토큰 교환, 세션 생성) → 로그인 완료. 자세한 내용은 [Vanilla JS + NestJS 예제](/oauth/examples/vanilla-nestjs)를 보세요.
+
 ## 공통 개념
 
 모든 예제는 인가 요청, 콜백에서 코드 교환, 토큰 보관과 갱신을 같은 순서로 다룹니다.
+
+### Client ID와 Client Secret
+
+DataGSM 콘솔에서 발급받는 클라이언트 인증 정보입니다. Client ID는 프론트엔드에서 써도 되지만, Client Secret은 서버에서만 쓰고 프론트엔드에 절대 드러내지 않습니다.
 
 ### 토큰 유효 기간
 
@@ -54,7 +101,7 @@
 
 ### 콜백 처리
 
-콜백에서는 state를 먼저 확인한 뒤 error를 봅니다. 사용자가 동의를 거부하면 code 없이 `error=access_denied`가, 요청 한도를 넘으면 `error=temporarily_unavailable`이 state와 함께 옵니다.
+콜백에서는 state를 먼저 확인한 뒤 error를 봅니다. 사용자가 동의를 거부하면 code 없이 `error=access_denied`가, 요청 한도를 넘으면 `error=temporarily_unavailable`이 state와 함께 옵니다. 동의 거부에는 `error_description`도 붙지만 다른 오류에는 없을 수 있으니, 분기는 `error` 값으로 합니다. code가 없는 경우를 꼭 처리하세요.
 
 ### 리다이렉트 URI
 
@@ -74,7 +121,7 @@ Client Secret과 토큰은 서버에 두고, 브라우저에는 HttpOnly 쿠키�
 
 ### PKCE와 state
 
-PKCE는 `code_challenge_method=S256`으로 씁니다. 자세한 구현은 [PKCE 가이드](/oauth/pkce)를 참고하세요. state는 요청마다 새로 만들고 콜백에서 한 번 확인한 뒤 지웁니다.
+PKCE는 `code_challenge_method=S256`으로 씁니다. 인가 코드를 가로채는 공격을 막아 주므로 공개 클라이언트와 기밀 클라이언트 모두에 권장합니다. 자세한 구현은 [PKCE 가이드](/oauth/pkce)를 참고하세요. state는 CSRF 공격을 막는 값으로, 요청마다 새로 만들고 콜백에서 한 번 확인한 뒤 지웁니다.
 
 ### 토큰 저장
 
@@ -82,8 +129,33 @@ PKCE는 `code_challenge_method=S256`으로 씁니다. 자세한 구현은 [PKCE 
 
 ### Client Secret 보호
 
-`client_secret`은 백엔드 환경 변수로만 관리합니다. `REACT_APP_*`, `NEXT_PUBLIC_*`처럼 프론트엔드 번들에 들어가는 변수에 넣지 않고, `.env` 파일은 Git에 올리지 않습니다.
+`client_secret`은 백엔드 환경 변수로만 관리합니다. `REACT_APP_*`, `NEXT_PUBLIC_*`처럼 프론트엔드 번들에 들어가는 변수에 넣지 않고, `.env`와 `.env.local` 파일은 `.gitignore`에 넣어 Git에 올리지 않습니다.
 
 ### 오류 응답
 
 인가 서버의 오류 본문이나 서버 예외 문구를 브라우저에 그대로 넘기지 않습니다. 원인은 서버 로그에만 남기고, 브라우저에는 정해 둔 오류 코드나 문구만 보냅니다. 토큰 값은 로그에도 남기지 않습니다.
+
+## 예제 문서 구성
+
+각 예제 문서는 같은 순서로 되어 있고, 코드는 오른쪽 예시 칸에 있습니다.
+
+1. **구성**: 프론트엔드와 백엔드가 맡는 일
+2. **흐름**: 로그인부터 사용자 데이터 조회까지의 단계
+3. **준비물**: 콘솔에 등록할 값과 필요한 도구
+4. **환경 변수**: 프론트엔드와 백엔드에 넣을 값
+5. **실행 순서**: 로컬에서 띄우는 방법
+6. **보안 주의 사항**: 그 예제에서 지킬 것
+
+## 다음 단계
+
+PKCE를 쓰는 예제:
+
+- [React + Spring Boot (BFF) 예제](/oauth/examples/react-spring-boot)
+- [Next.js + Spring Boot 예제](/oauth/examples/nextjs-spring-boot)
+
+client_secret을 쓰는 예제:
+
+- [React + Spring Boot (Kotlin) 예제](/oauth/examples/react-spring-boot-kotlin)
+- [Vanilla JS + NestJS 예제](/oauth/examples/vanilla-nestjs)
+
+PKCE 구현 방법은 [PKCE 가이드](/oauth/pkce)를, HTTP API 자세한 내용은 [OAuth HTTP API](/oauth/http)를 참고하세요.

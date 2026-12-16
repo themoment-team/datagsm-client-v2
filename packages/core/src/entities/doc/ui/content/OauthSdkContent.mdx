@@ -1,6 +1,9 @@
 {/* Figma "Doc/OAuth SDK"(1089:129941) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. Figma에 없는 Go 줄과 '기능별 지원'·'앱이 직접 할 일'·'Go SDK' 절은 v1 문서(apps/docs/src/app/oauth/sdk/page.mdx)에서 더했다. */}
+{/* v1에서 되살린 곳: 첫 문단 다음 문단, 'SDK를 쓰면'의 이점 목록과 언어별 설명(v1 '상세 비교'), 지원하는 SDK 표 아래 Kotlin 문장, 'SDK와 직접 구현 비교'·'시작하기'·'추가 리소스' 절, 앱이 직접 할 일의 VerifyIDToken 인자. 예외 이름은 v2 Java SDK 문서(OauthSdkJavaContent)와 맞췄다. */}
 
 DataGSM OAuth 인증을 더 쉽고 안전하게 붙이는 공식 클라이언트 SDK입니다.
+
+React, Java / Kotlin용 공식 SDK와 Go 파트너 SDK가 있습니다. OAuth 2.0과 OpenID Connect의 인가 코드 흐름을 직접 구현하는 대신 SDK를 쓰면 보안, 개발 속도, 유지보수 모두 수월해집니다.
 
 ## 지원하는 SDK
 
@@ -31,9 +34,47 @@ DataGSM OAuth 인증을 더 쉽고 안전하게 붙이는 공식 클라이언트
   ]}
 />
 
+Kotlin은 Java SDK를 그대로 씁니다.
+
 ## SDK를 쓰면
 
 토큰 교환·갱신·만료 처리를 직접 짜지 않아도 되고, 타입이 맞지 않는 호출은 컴파일할 때 알 수 있습니다.
+
+- **인증 흐름 추상화**: 리다이렉트 처리, 코드 교환, 토큰 관리 로직이 단순해집니다.
+- **타입 안전성**: 응답 구조를 클래스로 받으므로 오타나 구조 변경을 컴파일할 때 잡습니다.
+- **오류 처리**: HTTP 오류를 의미 있는 예외나 상태로 바꿔 줍니다.
+- **반복 코드 제거**: HTTP 클라이언트 설정, 헤더 관리, JSON 파싱을 SDK가 맡습니다.
+- **검증된 보안**: 보안 모범 사례를 반영한 코드로 인증을 붙입니다.
+- **IDE 지원**: 자동 완성과 인라인 문서를 씁니다.
+
+Java / Kotlin SDK는 사용자 데이터를 `UserInfo` 같은 클래스로 주므로, 문자열 키로 값을 꺼내고 형변환하지 않아도 됩니다. 응답 구조가 바뀌어도 런타임이 아니라 컴파일할 때 알 수 있습니다.
+
+React SDK는 `OAuthProvider`로 앱을 감싸고 `OAuthLoginButton`을 두면 로그인이 붙습니다. 인가 URL을 만들고 state를 검증하는 코드를 직접 쓰지 않아도 됩니다.
+
+Java / Kotlin SDK는 오류를 `BadRequestException`(400, `getErrorCode()`로 `invalid_grant` 등 확인), `UnauthorizedException`(401, `invalid_client` 등) 같은 예외로 나눠 던집니다. 모든 예외는 `DataGsmException`을 상속합니다. 자세한 목록은 [Java / Kotlin SDK](/oauth/sdk/java)를 보세요.
+
+## SDK와 직접 구현 비교
+
+<DocsTable
+  columns={[
+    { label: '항목', width: 120 },
+    { label: 'SDK 사용' },
+    { label: '직접 구현 (HTTP API)' },
+  ]}
+  rows={[
+    ['구현 속도', '빠릅니다. 몇 분 안에 연동합니다', '느립니다. 흐름을 직접 구현해야 합니다'],
+    ['보안', '검증된 SDK를 씁니다', '구현 실수가 보안 취약점이 될 수 있습니다'],
+    ['유지보수', '패키지만 올리면 됩니다', '스펙이 바뀌면 코드를 직접 고칩니다'],
+    [
+      '학습 부담',
+      '낮습니다. 함수와 컴포넌트만 알면 됩니다',
+      '높습니다. OAuth 프로토콜을 알아야 합니다',
+    ],
+    ['코드 가독성', '의도가 드러나는 코드입니다', 'HTTP와 상태 관리 코드가 섞입니다'],
+  ]}
+/>
+
+SDK 없이 연동하려면 [OAuth HTTP API](/oauth/http)를 보세요.
 
 ## 버저닝
 
@@ -64,8 +105,25 @@ SDK 버전은 SDK 버저닝 컨벤션 문서를 따릅니다.
 
 React SDK에는 토큰 교환 함수가 없습니다. 인가 서버의 CORS 허용 출처가 DataGSM 자사 서비스로 제한되어 있어, 토큰 교환은 앱의 백엔드가 합니다.
 
-SDK는 토큰을 저장하거나 자동으로 갱신하지 않습니다. 토큰 저장, 만료 확인, 갱신 시점은 앱이 관리합니다. Java / Kotlin SDK는 id_token 서명을 검증하지 않으므로 앱에서 검증하고, Go SDK는 VerifyIDToken으로 검증합니다.
+SDK는 토큰을 저장하거나 자동으로 갱신하지 않습니다. 토큰 저장, 만료 확인, 갱신 시점은 앱이 관리합니다. Java / Kotlin SDK는 id_token 서명을 검증하지 않으므로 앱에서 검증하고, Go SDK는 VerifyIDToken으로 검증합니다. VerifyIDToken에는 앱이 기대하는 issuer, Client ID, nonce를 넘깁니다.
 
 ## Go SDK
 
 Go SDK는 더모먼트팀이 아닌 파트너가 만든 SDK입니다. 관련 문의는 파트너에게 하세요.
+
+## 시작하기
+
+쓰는 기술 스택에 맞는 SDK 문서부터 보세요.
+
+1. **프론트엔드 (React)**: [React SDK](/oauth/sdk/react)에서 설치와 로그인 버튼 연동 방법을 봅니다.
+2. **백엔드 (Java / Kotlin)**: [Java / Kotlin SDK](/oauth/sdk/java)에서 서버의 토큰 처리와 데이터 조회 방법을 봅니다.
+3. **백엔드 (Go)**: [Go SDK](/oauth/sdk/go)에서 PKCE 로그인, 콜백·토큰 검증, 갱신 방법을 봅니다.
+
+## 추가 리소스
+
+- **OAuth 개념**: SDK를 쓰기 전에 흐름이 궁금하면 [OAuth 개요](/oauth)를 읽어 보세요.
+- **HTTP API**: SDK 없이 직접 연동하려면 [OAuth HTTP API](/oauth/http)를 보세요.
+- **권한 범위**: 요청할 값은 [권한 범위](/oauth/scopes)를 보세요.
+- **OIDC**: `id_token` 검증 방법은 [OIDC 가이드](/oauth/oidc)를 보세요.
+- **버전 변경**: SDK를 올릴 때 할 일은 [변경 사항 및 마이그레이션](/migration)을 보세요.
+- **GitHub 저장소**: [React SDK](https://github.com/themoment-team/datagsm-oauth-sdk-react), [Java SDK](https://github.com/themoment-team/datagsm-oauth-sdk-java), [Go SDK](https://github.com/tmp-it-play/datagsm-sdk-go)
