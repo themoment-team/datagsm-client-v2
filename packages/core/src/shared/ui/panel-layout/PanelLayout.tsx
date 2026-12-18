@@ -67,7 +67,10 @@ interface PanelBaseProps {
   // 본문이 남은 높이를 모두 차지하게 한다. 그러면 바닥은 본문 길이와 상관없이 칸 끝에 고정된다.
   // 관련 문서 칸('문서 사이트에서 열기'), 높이를 재서 행 수를 정하는 관리자 목록 표(안에서 flex-1)가 쓴다.
   fill?: boolean;
-  // 칸 바깥(section)에 붙는다.
+  // 칸 바깥 요소. 화면의 주 본문 칸 하나만 main으로 바꿔 보조기기가 본문으로 바로 건너뛰게 한다.
+  // 한 화면에 main은 하나뿐이어야 하므로 페이지가 이미 main을 두었으면 쓰지 않는다.
+  as?: 'section' | 'main';
+  // 칸 바깥(section 또는 main)에 붙는다.
   className?: string;
 }
 
@@ -89,10 +92,11 @@ export const Panel = ({
   header,
   footer,
   fill = false,
+  as: Tag = 'section',
   className,
   ...labelProps
 }: PanelProps) => (
-  <section className={cn('flex min-h-0 min-w-0 flex-col gap-8 py-6', className)} {...labelProps}>
+  <Tag className={cn('flex min-h-0 min-w-0 flex-col gap-8 py-6', className)} {...labelProps}>
     {header && <div className="flex shrink-0 flex-col gap-8 px-6">{header}</div>}
     <ScrollArea
       scrollbarInset="panel"
@@ -103,5 +107,5 @@ export const Panel = ({
       {children}
     </ScrollArea>
     {footer && <div className="shrink-0 px-6">{footer}</div>}
-  </section>
+  </Tag>
 );
