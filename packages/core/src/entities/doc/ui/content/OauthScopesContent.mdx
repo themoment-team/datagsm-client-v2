@@ -72,7 +72,7 @@
   ]}
 />
 
-인가 요청의 `invalid_scope`는 JSON 응답이 아니라 `redirect_uri`로 `error=invalid_scope`와 `state`를 붙여 돌려보냅니다. 서드파티 권한 범위는 명시하지 않아도 등록되어 있으면 함께 부여됩니다.
+인가 요청의 `invalid_scope`는 JSON 응답이 아니라 `redirect_uri`로 `error=invalid_scope`와 `state`를 붙여 돌려보냅니다. `scope`를 생략하면 클라이언트에 등록한 서드파티 권한 범위도 함께 부여됩니다. `scope`를 적었다면 적은 값만 부여되므로 서드파티 권한 범위도 함께 적어야 합니다.
 
 토큰 교환과 갱신(`POST /v1/oauth/token`)의 `scope`는 받은 범위를 좁히는 데만 씁니다. 받은 범위를 넘으면 `400 invalid_scope`입니다. 갱신에서 좁힌 범위는 그 Access Token에만 적용되고 Refresh Token은 원래 범위를 유지합니다. [Client Credentials](/oauth/http/client-credentials)는 클라이언트에 등록한 범위와 겹치는 값만 부여하고, 생략하면 등록한 범위 전체를 부여합니다.
 
