@@ -115,9 +115,17 @@ export const startIridescence = (canvas: HTMLCanvasElement): (() => void) | null
     frame = requestAnimationFrame(draw);
   };
 
+  // canvas 크기를 바꾸면 그려 둔 장면이 지워진다. 다음 프레임까지 미루면 그 사이 지워진(검은) canvas가
+  // 화면에 나가 창 크기를 바꾸는 동안 깜박이므로, 예약된 프레임을 취소하고 그 자리에서 다시 그린다.
+  // ResizeObserver 콜백은 페인트 전에 실행된다. 그래서 창 크기를 바꾸는 동안에는 프레임 앞의 rAF 그리기와
+  // 여기서 다시 그리기가 겹쳐 프레임당 두 번 그린다. 깜박임을 없애려면 피할 수 없어 받아들인 부담이다.
+  // 크기만 바뀐 것이라 시간은 흘리지 않고 마지막 시각(last)으로 다시 그린다. performance.now()를 넘기면
+  // 다음 rAF 타임스탬프(프레임 시작 시각)가 last보다 앞서 장면이 뒤로 튈 수 있다.
   const resizeObserver = new ResizeObserver(() => {
+    if (lost) return;
     resize();
-    requestDraw();
+    cancelAnimationFrame(frame);
+    draw(last);
   });
   resizeObserver.observe(canvas);
 
