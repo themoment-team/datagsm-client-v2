@@ -15,7 +15,10 @@ it.each(['triple', 'main-side', 'docs-example'] as const)(
       </PanelLayout>,
     );
     const gridClass = container.firstElementChild!.className;
-    const columns = [...gridClass.matchAll(/minmax\(0,(\d+)fr\)/g)].map(([, fr]) => Number(fr));
+    // triple은 접힌 구성과 폭이 이어서 바뀌도록 비율을 fr 대신 calc(100%*544/1648) 백분율로 적는다.
+    const columns = [...gridClass.matchAll(/minmax\(0,(\d+)fr\)|calc\(100%\*(\d+)\/\d+\)/g)].map(
+      ([, fr, percent]) => Number(fr ?? percent),
+    );
     const minWidth = gridClass.match(/min-w-\[(\d+)px\]/)?.[1];
 
     render(

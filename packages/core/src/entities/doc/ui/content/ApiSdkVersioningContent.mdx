@@ -1,0 +1,66 @@
+{/* v1 apps/docs/src/app/api/sdk/versioning/page.mdx를 옮겼다. */}
+
+DataGSM OpenAPI SDK는 시맨틱 버저닝(Semantic Versioning)을 바탕으로 한 `X.Y.Z` 형식의 버전을 씁니다. 각 숫자는 변경의 성격과 하위 호환성을 나타내므로, 업데이트할 때 어떤 영향이 있는지 미리 알 수 있습니다.
+
+## 버전 구성
+
+<DocsTable
+  columns={[
+    { label: '구분', width: 64 },
+    { label: '표기', width: 40, mono: true },
+    { label: '설명' },
+    { label: '하위 호환성', width: 96 },
+  ]}
+  rows={[
+    ['Major', 'X', '아키텍처 변경, 주요 기능의 큰 변경', '보장하지 않음'],
+    ['Minor', 'Y', '기능 추가·변경으로 API 명세가 바뀜', '보장하지 않음'],
+    ['Patch', 'Z', '버그 수정, 리팩터링, 성능 개선 등 API 명세 변경 없음', '보장함'],
+  ]}
+/>
+
+## Major (X)
+
+아키텍처를 바꾸거나 주요 기능을 크게 바꿀 때 올립니다. **하위 호환성을 보장하지 않으므로** 기존 코드가 동작하지 않을 수 있습니다. Major 버전을 올릴 때는 마이그레이션 안내를 꼭 확인하세요.
+
+- SDK 전체 구조 변경
+- 기존 공개 API 삭제나 시그니처 변경
+- 의존 라이브러리의 주요 버전 업그레이드로 인한 호환성 변경
+
+## Minor (Y)
+
+기능을 추가하거나 바꿔서 API 명세가 바뀔 때 올립니다. **하위 호환성을 보장하지 않습니다.** 새 API가 생기거나 기존 API의 동작이 바뀔 수 있습니다.
+
+- 새 엔드포인트나 기능 지원 추가
+- 요청·응답 모델의 필드 추가나 변경
+- 기존 기능의 동작 변경
+
+## Patch (Z)
+
+버그 수정, 리팩터링, 성능 개선처럼 API 명세가 바뀌지 않을 때 올립니다. **하위 호환성을 보장하므로** 기존 코드를 고치지 않아도 동작합니다.
+
+- 버그 수정
+- 내부 코드 리팩터링
+- 성능 개선
+- 문서나 주석 수정
+- 배포 저장소 이전 (코드 변경 없음, 의존성 좌표 변경 필요)
+
+배포 저장소가 바뀌면 Patch 버전에서도 의존성 좌표가 바뀔 수 있습니다. OpenAPI Java SDK 3.0.1은 코드 변경 없이 GitHub Packages에서 Maven Central로 옮기면서 좌표가 `team.themoment.datagsm.sdk:openapi`에서 `io.github.themoment-team:datagsm-openapi-sdk-java`로 바뀌었습니다. 이때는 코드는 그대로 두고 빌드 설정의 의존성 좌표만 바꾸세요.
+
+## 버전 예시
+
+<DocsTable
+  columns={[
+    { label: 'SDK', width: 56 },
+    { label: '이전', width: 48, mono: true },
+    { label: '이후', width: 48, mono: true },
+    { label: '변경 내용' },
+  ]}
+  rows={[
+    ['Java', '2.0.0', '3.0.0', '쓰기 API 추가, 목록 응답을 배열에서 List로 변경'],
+    ['JS', '1.1.0', '2.0.0', '쓰기 API 추가, 없는 값을 null로 나타내도록 응답 타입 변경'],
+    ['Python', '1.2.0', '2.0.0', '쓰기 API 추가, 학번·학과 등 응답 필드를 Optional로 변경'],
+    ['Java', '3.0.0', '3.0.1', 'Maven Central로 이전, 의존성 좌표 변경 (코드 변경 없음)'],
+  ]}
+/>
+
+버전별 수정 방법은 [Java / Kotlin SDK](/api/sdk/java), [JavaScript / TypeScript SDK](/api/sdk/javascript), [Python SDK](/api/sdk/python) 문서의 마이그레이션 절을 보세요.

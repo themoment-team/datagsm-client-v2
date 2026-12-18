@@ -1,18 +1,18 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { cn } from '@datagsm/core/shared/lib';
-import { fieldBoxVariants } from '@datagsm/core/shared/ui/form-field';
 import { HelpTitle } from '@datagsm/core/shared/ui/help-title';
-import { ChevronLeftIcon, FileTextIcon, SearchIcon } from '@datagsm/core/shared/ui/icon';
+import { ChevronLeftIcon, FileTextIcon } from '@datagsm/core/shared/ui/icon';
 import { IconButton } from '@datagsm/core/shared/ui/icon-button';
 import { Panel } from '@datagsm/core/shared/ui/panel-layout';
+import { SearchField } from '@datagsm/core/shared/ui/search-field';
 import { TextAnchor, TextLink } from '@datagsm/core/shared/ui/text-button';
 
 interface HelpPanelProps {
   // 접힘 여부. 저장하지 않으므로 화면을 옮기거나 새로고침하면 다시 펼쳐진다(이슈 #54).
-  // 페이지가 useState(false)로 들고 PanelLayout의 layout('triple' ↔ 'triple-collapsed')도 같은 값으로 바꾼다.
+  // 기능 화면은 core widgets/related-docs의 RelatedDocsLayout이 이 값과 칸 폭을 함께 들고 바꾼다.
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   // 제목(HelpTitle)의 연동 상태. 칸 안에서 따로 조작하면 쓰는 쪽이 끄고, 제목을 누르면 onSync로 다시 켠다.
@@ -28,6 +28,15 @@ interface HelpPanelProps {
   className?: string;
 }
 
+// 접거나 펼친 뒤 새로 그려진 내용에 붙인다. 폭이 바뀌는 동안 글자가 좁은 칸에서 줄바꿈되며 움직이는 모습이
+// 보이지 않도록 폭 전환(300ms)이 끝난 뒤 나타난다. 처음 그려질 때(@starting-style)만 투명에서 시작하고,
+// 움직임 줄이기 설정이면 기다리지 않고 바로 보인다.
+const fadeInClassName =
+  'transition-opacity delay-300 duration-150 starting:opacity-0 motion-reduce:transition-none';
+// 펼침은 칸(section)이 유리 바탕이라 그대로 두고 머리·본문·바닥만 나타나게 한다.
+const childrenFadeInClassName =
+  '*:transition-opacity *:delay-300 *:duration-150 *:starting:opacity-0 motion-reduce:*:transition-none';
+
 // Figma DataGSMv2 "WF/Help panel"(970:390)을 옮겼다. 화면 왼쪽의 관련 문서 칸이다.
 // - 바탕: 펼침·접힘 모두 wf/glass-fill 칠, 오른쪽 1px wf/glass-line 선, WF/Glass(36) 블러(backdrop-blur-glass).
 // - 펼침(745:2038, 544): Panel fill 위에 제목 줄(HelpTitle + 접기 버튼)·문서 검색·본문·'문서 사이트에서 열기'.
@@ -36,6 +45,9 @@ interface HelpPanelProps {
 //   PanelLayout 'triple-collapsed'의 첫 칸(72px)에 그대로 들어간다.
 // - 접힘 Hover(970:383): glass-fill 위에 wf/hover를 한 겹 더 칠한다. Figma처럼 배경색(glass-fill) 위에
 //   배경 이미지로 hover 색을 얹어 두 칠이 겹치게 한다.
+// - 접기·펼치기 애니메이션: 칸 폭은 PanelLayout이 300ms 동안 이어서 바꾼다(triple ↔ triple-collapsed).
+//   새로 그려진 내용(펼침의 머리·본문·바닥, 접힘의 아이콘)은 폭이 다 바뀐 뒤 150ms 동안 나타난다.
+//   페이지를 처음 열 때는 기다리지 않고 바로 보이도록, 칸 안의 버튼으로 접거나 펼친 뒤에만 나타나게 한다.
 // 접힘 상태는 controlled로만 받는다. 저장(쿠키·localStorage)하지 않는 것이 요구 사항이라 내부 상태도 두지 않는다.
 export const HelpPanel = ({
   collapsed,
@@ -55,9 +67,11 @@ export const HelpPanel = ({
   // 반영되지 않았으면(부모가 값을 바꾸지 않음) 그 렌더에서 기억을 지워, 나중에 다른 이유로
   // collapsed가 바뀔 때 엉뚱하게 포커스를 가져가지 않게 한다.
   const focusTargetRef = useRef<boolean | null>(null);
+  const [toggled, setToggled] = useState(false);
 
   const toggle = (next: boolean) => {
     focusTargetRef.current = next;
+    setToggled(true);
     onCollapsedChange(next);
   };
 
@@ -81,7 +95,7 @@ export const HelpPanel = ({
           className,
         )}
       >
-        <FileTextIcon />
+        <FileTextIcon className={cn(toggled && fadeInClassName)} />
       </button>
     );
   }
@@ -90,7 +104,11 @@ export const HelpPanel = ({
     <Panel
       aria-label="관련 문서"
       fill
-      className={cn('border-r border-glass-line bg-glass-fill backdrop-blur-glass', className)}
+      className={cn(
+        'border-r border-glass-line bg-glass-fill backdrop-blur-glass',
+        toggled && childrenFadeInClassName,
+        className,
+      )}
       header={
         <>
           <div className="flex items-center justify-between gap-2">
@@ -104,24 +122,7 @@ export const HelpPanel = ({
               <ChevronLeftIcon />
             </IconButton>
           </div>
-          {/* Figma "doc search": 높이 48, 좌우 16, 1px line 선, 모서리 4, 왼쪽 search 아이콘(wf/text-muted)과 간격 8.
-              TextField에는 입력칸 안 왼쪽 자리가 없어 선·포커스 표시만 fieldBoxVariants로 같이 쓴다. */}
-          <label
-            className={cn(
-              fieldBoxVariants(),
-              'flex h-12 cursor-text items-center gap-2 px-4 text-foreground-muted',
-            )}
-          >
-            <SearchIcon />
-            <input
-              type="search"
-              aria-label="문서 검색"
-              placeholder="문서 검색"
-              value={searchValue}
-              onChange={(event) => onSearchChange(event.target.value)}
-              className="h-full min-w-0 flex-1 text-body-16-regular text-foreground outline-none placeholder:text-foreground-muted [&::-webkit-search-cancel-button]:appearance-none"
-            />
-          </label>
+          <SearchField label="문서 검색" value={searchValue} onChange={onSearchChange} />
         </>
       }
       // 콘솔에서는 같은 앱의 /docs로 가므로(디자이너 확인) next/link(TextLink)로 앱 안에서 이동한다.

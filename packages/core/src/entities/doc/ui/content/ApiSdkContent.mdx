@@ -1,0 +1,143 @@
+{/* Figma "Doc/OpenAPI SDK"(1089:128743) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 최소 버전과 '같은 기능' 문장은 v1 apps/docs/src/app/api/sdk/page.mdx(최신)에 맞춰 고쳤고, '최신 버전' 칸과 '주요 기능' 아래는 v1에서 더했다. 둘째 문단, 'SDK를 쓰면'의 장점 표(v1 'SDK 사용의 이점'과 '상세 비교' 설명), '직접 HTTP 호출과 비교', 주요 기능의 '페이지 나누기'·'필터링' 줄, 시작하기의 언어별 문서 링크와 4단계, '추가 리소스'의 GitHub 저장소는 v1에서 되살렸다. 주요 기능의 '자율 동아리'는 서버 ClubType(창체동아리)과 v1에 맞춰 '창체 동아리'로 고쳤다. */}
+
+DataGSM REST API를 더 쉽고 안전하게 쓰도록 만든 공식 클라이언트 SDK입니다. 공식 SDK(Java / Kotlin, Python, JavaScript / TypeScript)와 파트너 Go SDK는 같은 기능을 제공하고, .NET은 비공식 패키지입니다.
+
+HTTP 요청을 직접 짜는 대신 SDK를 쓰면 타입 검사, 간단한 오류 처리, 빠른 개발 같은 이점이 있습니다.
+
+## 지원하는 SDK
+
+<DocsTable
+  columns={[
+    { label: '언어', width: 200 },
+    { label: '최신 버전', width: 72, mono: true },
+    { label: '최소 버전', width: 176 },
+    { label: '빌드 도구', width: 144 },
+    { label: '주요 특징' },
+  ]}
+  rows={[
+    [
+      'Java / Kotlin',
+      '3.0.1',
+      'JDK 17+ · Kotlin 2.3+',
+      'Gradle, Maven',
+      '타입 안전성, 빌더 패턴, AutoCloseable 리소스 관리',
+    ],
+    [
+      'Python',
+      '2.0.0',
+      '3.9+',
+      'pip, uv, Poetry',
+      '타입 힌팅, Pydantic 모델, 컨텍스트 매니저 (동기 API)',
+    ],
+    [
+      'JavaScript / TypeScript',
+      '2.0.0',
+      'Node.js 20+',
+      'npm, yarn, pnpm',
+      '완전한 TypeScript 지원, Promise 기반',
+    ],
+    ['.NET', '비공식', '.NET 8.0+', 'NuGet', '타입 안전성, IDisposable, async/await 지원'],
+    ['Go', '0.3.0', 'Go 1.25+', 'go get', '파트너 SDK, 타입 안전성, context 지원'],
+  ]}
+/>
+
+## SDK를 쓰면
+
+언어별 관습을 따르는 타입 있는 클라이언트로 API를 씁니다. 직접 HTTP를 호출하려면 [HTTP API 개요](/api/http)를 보세요.
+
+<DocsTable
+  columns={[{ label: '장점', width: 144 }, { label: '설명' }]}
+  rows={[
+    [
+      '타입 검사',
+      '응답 구조가 타입으로 정해져 있어 오타나 잘못된 필드를 컴파일할 때 잡습니다. IDE 자동 완성도 쓸 수 있습니다',
+    ],
+    [
+      '간단한 오류 처리',
+      'HTTP 상태 코드를 401, 409, 429 같은 상황별 예외로 바꿔 주므로 상태 코드를 직접 읽지 않아도 됩니다',
+    ],
+    [
+      '반복 코드 제거',
+      'HTTP 클라이언트 설정, 헤더 관리, JSON 변환 같은 반복 작업을 SDK가 처리합니다',
+    ],
+    [
+      '같은 모양의 인터페이스',
+      '학생, 동아리, 프로젝트, NEIS를 모두 같은 패턴으로 호출하므로 익히기 쉽습니다',
+    ],
+    ['자동 리소스 관리', '연결 같은 리소스가 새지 않도록 정리하는 방법을 제공합니다'],
+    ['IDE 지원', '자동 완성, 타입 검사, 인라인 문서를 쓸 수 있습니다'],
+  ]}
+/>
+
+## 직접 HTTP 호출과 비교
+
+<DocsTable
+  columns={[{ label: '항목', width: 120 }, { label: 'SDK' }, { label: '직접 HTTP 호출' }]}
+  rows={[
+    ['타입 검사', '컴파일할 때 타입을 검사합니다', '실행해야 오류를 알 수 있습니다'],
+    ['오류 처리', '상황별 예외 타입을 줍니다', '상태 코드를 직접 읽어야 합니다'],
+    ['코드 양', '짧고 읽기 쉽습니다', '반복 코드가 많습니다'],
+    ['유지보수', 'SDK를 올리면 API 변경이 반영됩니다', 'API가 바뀌면 직접 고쳐야 합니다'],
+    ['익히기', '문서화된 인터페이스와 IDE 지원이 있습니다', 'API 명세를 직접 익혀야 합니다'],
+    ['리소스 관리', '자동으로 정리합니다', '직접 관리해야 합니다'],
+    ['개발 속도', '빠르게 만들고 시험해 볼 수 있습니다', '설정과 구현에 시간이 듭니다'],
+    ['디버깅', '오류 메시지와 스택 트레이스가 분명합니다', 'HTTP 응답을 직접 분석해야 합니다'],
+  ]}
+/>
+
+## 버저닝
+
+SDK 버전은 [SDK 버저닝 컨벤션](/api/sdk/versioning) 문서를 따릅니다.
+
+## 주요 기능
+
+공식 SDK와 Go SDK는 OpenAPI의 조회와 쓰기를 모두 지원합니다. 아래 이름은 Java, JavaScript 기준이고, Python은 `client.students`, Go는 `client.Students`처럼 필드로 씁니다.
+
+<DocsTable
+  columns={[
+    { label: '기능', width: 120 },
+    { label: '설명' },
+    { label: '클라이언트', width: 152, mono: true },
+  ]}
+  rows={[
+    ['학생 데이터', '학년, 반, 번호, 학과 등으로 조회, 생성, 수정', 'client.students()'],
+    ['동아리 데이터', '전공 동아리, 창체 동아리 조회, 생성, 수정, 삭제', 'client.clubs()'],
+    ['프로젝트 데이터', '프로젝트 조회, 생성, 수정, 삭제, 종료, 재개', 'client.projects()'],
+    ['NEIS 데이터', '급식, 학사일정, 시간표 조회', 'client.neis()'],
+    ['페이지 나누기', '많은 데이터를 페이지 단위로 나눠 받기', '학생, 동아리, 프로젝트'],
+    ['필터링', '여러 조건으로 데이터 거르기', '모든 조회 API'],
+  ]}
+/>
+
+쓰기 API를 쓰려면 API 키에 `student:write`, `club:write`, `project:write` 같은 권한 범위가 있어야 합니다. 이 범위는 관리자 계정만 발급할 수 있습니다.
+
+## .NET SDK
+
+.NET SDK는 커뮤니티가 관리하는 비공식 패키지이고 최신 서버 명세가 반영되어 있지 않습니다. 조회 API만 있으니 쓰기 API는 HTTP로 호출하세요.
+
+## 시작하기
+
+언어별 설치, 설정, 사용법은 각 SDK 문서에 있습니다.
+
+- Java / Kotlin: [Java / Kotlin SDK](/api/sdk/java)
+- Python: [Python SDK](/api/sdk/python)
+- JavaScript / TypeScript: [JavaScript / TypeScript SDK](/api/sdk/javascript)
+- .NET: [.NET SDK](/api/sdk/dotnet)
+- Go: [Go SDK](/api/sdk/go)
+
+1. 쓸 언어의 SDK 문서에서 설치 방법대로 의존성을 추가하세요.
+2. [API 키](/api-key)를 발급해 환경 변수에 넣으세요.
+3. 문서의 예시로 첫 API를 호출해 보세요.
+4. 필요한 기능은 SDK 문서의 API 설명을 보고 만드세요.
+
+SDK를 올릴 때 필요한 작업은 [변경 사항 및 마이그레이션](/migration)에 있습니다. 버그 제보와 기능 요청은 각 SDK의 GitHub Issues에 남기세요.
+
+## 추가 리소스
+
+SDK별 GitHub 저장소입니다.
+
+- [Java SDK](https://github.com/themoment-team/datagsm-openapi-sdk-java)
+- [Python SDK](https://github.com/themoment-team/datagsm-openapi-sdk-python)
+- [JavaScript SDK](https://github.com/themoment-team/datagsm-openapi-sdk-javascript)
+- [.NET SDK](https://github.com/Sean-mn/datagsm-openapi-sdk-dotnet)
+- [Go SDK](https://github.com/tmp-it-play/datagsm-sdk-go)

@@ -1,0 +1,106 @@
+{/* v1 문서 "event/payloads/student/page.mdx"를 옮겼다. Figma에 이 화면이 없다. */}
+{/* 필드·enum은 서버 datagsm-common의 StudentEventObject·Sex·Major·StudentRole, 보내는 때는 student.updated를 발행하는 서비스(datagsm-web·openapi·oauth-authorization)로 확인했다. */}
+{/* v1의 JSON 예시 A·B·C는 예시 칸(config)으로 옮겼다. */}
+
+`student.updated`는 학생이 생성되거나 학생 정보가 바뀌면 보냅니다. 생성, 정보 수정, 졸업, 자퇴, 역할 변경 등 모든 학생 변경이 이 이벤트 하나로 옵니다.
+
+봉투(`id`, `event`, `timestamp`, `data`)와 `old`·`new` 목록 구조는 [이벤트 페이로드 명세](/event/payloads)를 보세요. 이 문서는 `object`에 담기는 학생 필드만 다룹니다.
+
+## object 필드
+
+`old[i].object`와 `new[i].object`는 그 시점의 학생 **전체 정보**를 담습니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 160, mono: true },
+    { label: '타입', width: 64 },
+    { label: 'null', width: 40 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['student_id', 'integer', 'X', 'DataGSM 내부 학생 ID. 같은 학생의 old·new는 값이 같습니다'],
+    ['name', 'string', 'X', '이름'],
+    ['email', 'string', 'X', '이메일'],
+    ['sex', 'string', 'X', '성별 (아래 enum)'],
+    ['grade', 'integer', 'O', '학년'],
+    ['class_num', 'integer', 'O', '반'],
+    ['number', 'integer', 'O', '번호'],
+    ['student_number', 'integer', 'O', '학번 (학년·반·번호, 예: 2105)'],
+    ['major', 'string', 'O', '학과 (아래 enum)'],
+    ['specialty', 'string', 'O', '전공 분야'],
+    ['role', 'string', 'X', '소속·상태 (아래 enum)'],
+    ['dormitory_floor', 'integer', 'O', '기숙사 층'],
+    ['dormitory_room', 'integer', 'O', '기숙사 호실'],
+    ['major_club_name', 'string', 'O', '전공동아리 이름'],
+    ['autonomous_club_name', 'string', 'O', '창체동아리 이름'],
+    ['github_id', 'string', 'O', 'GitHub ID'],
+  ]}
+/>
+
+## enum 값
+
+### sex
+
+<DocsTable
+  columns={[{ label: '값', width: 160, mono: true }, { label: '뜻' }]}
+  rows={[
+    ['MAN', '남자'],
+    ['WOMAN', '여자'],
+  ]}
+/>
+
+### major
+
+<DocsTable
+  columns={[{ label: '값', width: 160, mono: true }, { label: '뜻' }]}
+  rows={[
+    ['SW_DEVELOPMENT', 'SW개발과'],
+    ['SMART_IOT', '스마트IoT과'],
+    ['AI', '인공지능과'],
+  ]}
+/>
+
+### role
+
+졸업과 자퇴는 따로 된 이벤트가 없고 이 값이 바뀌는 것으로 알 수 있습니다.
+
+<DocsTable
+  columns={[{ label: '값', width: 160, mono: true }, { label: '뜻' }]}
+  rows={[
+    ['STUDENT_COUNCIL', '학생회'],
+    ['DORMITORY_MANAGER', '기숙사자치위원회'],
+    ['GENERAL_STUDENT', '일반학생'],
+    ['GRADUATE', '졸업생'],
+    ['WITHDRAWN', '자퇴생'],
+  ]}
+/>
+
+enum에는 새 값이 더해질 수 있습니다. 모르는 값을 받아도 오류 없이 처리하세요.
+
+## 보내는 때
+
+<DocsTable
+  columns={[
+    { label: '작업', width: 240 },
+    { label: '목록 길이', width: 96 },
+    { label: '바뀌는 값' },
+  ]}
+  rows={[
+    ['학생 생성', '1', 'old[0].object가 빈 객체'],
+    ['학생 정보 수정 (관리자)', '1', '수정한 필드'],
+    ['GitHub ID·전공 분야 수정 (학생 본인)', '1', 'github_id 또는 specialty'],
+    ['상태 변경', '1', 'role (예: GENERAL_STUDENT → STUDENT_COUNCIL)'],
+    ['졸업 처리', '1', 'role → GRADUATE'],
+    ['자퇴 처리', '1', 'role → WITHDRAWN'],
+    ['3학년 일괄 졸업', '학생 수', '모든 학생의 role → GRADUATE'],
+    ['엑셀 일괄 수정', '바뀐 학생 수', '엑셀로 바뀐 필드'],
+    ['정보 재입력 요청 (관리자)', '학생 수', '요청한 필드(학번, 기숙사, 동아리)가 null'],
+    ['요청받은 정보 재입력 (학생 로그인 때)', '1', '다시 입력한 필드'],
+  ]}
+/>
+
+학생 도메인은 생성과 수정만 보냅니다. 졸업·자퇴해도 학생 데이터가 남으므로 삭제(`new[i].object`가 빈 객체)가 아니라 `role` 변화로 표현합니다. 졸업·자퇴하면 학년·반·번호·학번, 학과, 기숙사, 동아리 이름이 `null`이 되고, 처리 방법에 따라 `specialty`도 `null`이 됩니다.
+
+엑셀 일괄 수정은 실제로 값이 바뀐 학생만 담고, 그 학생들에게 `index`를 0부터 다시 매깁니다(DB 행 번호가 아닙니다).
+
+동아리를 수정·삭제해 학생의 동아리 이름이 바뀌어도 `student.updated`는 오지 않습니다. 이때는 [club.updated](/event/payloads/club)로 확인하세요.

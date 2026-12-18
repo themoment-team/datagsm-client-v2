@@ -4,18 +4,29 @@ import { expect, it } from 'vitest';
 import { Panel, PanelLayout } from './PanelLayout';
 
 it.each([
-  ['triple', 'grid-cols-[minmax(0,544fr)_minmax(0,544fr)_minmax(0,560fr)]'],
-  ['triple-collapsed', 'grid-cols-[72px_minmax(0,1fr)_minmax(0,1fr)]'],
+  ['triple', 'grid-cols-[calc(100%*544/1648)_calc(100%*544/1648)_calc(100%*560/1648)]'],
+  ['triple-collapsed', 'grid-cols-[72px_calc(50%_-_36px)_calc(50%_-_36px)]'],
   ['main-side', 'grid-cols-[minmax(0,1088fr)_minmax(0,560fr)]'],
   ['half', 'grid-cols-2'],
   ['half-collapsed', 'grid-cols-[72px_minmax(0,1fr)]'],
   ['single', 'grid-cols-1'],
   ['docs-toc', 'grid-cols-[minmax(0,320fr)_minmax(0,1088fr)_minmax(0,240fr)]'],
   ['docs-example', 'grid-cols-[minmax(0,320fr)_minmax(0,768fr)_minmax(0,560fr)]'],
+  ['docs-single', 'grid-cols-[minmax(0,320fr)_minmax(0,1328fr)]'],
 ] as const)('%s 구성은 Figma 칸 폭의 비율로 나뉜다', (layout, columns) => {
   const { container } = render(<PanelLayout layout={layout}>칸</PanelLayout>);
 
   expect(container.firstChild).toHaveClass(columns);
+});
+
+it('구성을 바꾸면 칸 폭이 이어서 바뀌고, 움직임 줄이기 설정이면 바로 바뀐다', () => {
+  const { container } = render(<PanelLayout layout="triple">칸</PanelLayout>);
+
+  expect(container.firstChild).toHaveClass(
+    'transition-[grid-template-columns]',
+    'duration-300',
+    'motion-reduce:transition-none',
+  );
 });
 
 it('화면 높이로 고정되고, 지원하는 가장 좁은 화면(1536)의 본문 폭보다 줄지 않는다', () => {
@@ -83,6 +94,20 @@ it('fill이면 본문이 남은 높이를 채워서 바닥이 칸 끝에 고정�
 
   expect(scrollRootOf(screen.getByText('목록'))).toHaveClass('min-h-0', 'flex-1');
   expect(screen.getByText('목록').parentElement).toHaveClass('min-h-full', 'flex', 'flex-col');
+});
+
+it('기본 칸은 이름 있는 region이고, as="main"이면 본문 랜드마크가 된다', () => {
+  render(
+    <PanelLayout layout="half">
+      <Panel aria-label="목록">목록</Panel>
+      <Panel as="main" aria-label="본문">
+        본문
+      </Panel>
+    </PanelLayout>,
+  );
+
+  expect(screen.getByRole('region', { name: '목록' })).toBeInTheDocument();
+  expect(screen.getByRole('main', { name: '본문' })).toHaveTextContent('본문');
 });
 
 it('칸 이름이 없으면 타입 검사에서 막힌다', () => {

@@ -1,0 +1,81 @@
+{/* v1 문서 "event/payloads/project/page.mdx"를 옮겼다. Figma에 이 화면이 없다. */}
+{/* 필드·enum은 서버 datagsm-common의 ProjectEventObject·EventClubRef·EventStudentRef·ProjectStatus·ProjectCategory, 보내는 때는 project.updated를 발행하는 서비스(datagsm-web·openapi)로 확인했다. */}
+{/* v1의 JSON 예시 A·B는 예시 칸(config)으로 옮겼다. */}
+
+`project.updated`는 프로젝트가 생성·수정·삭제되면 보냅니다. 세 가지 모두 이 이벤트 하나로 오고, `old`·`new`의 `object` 중 어느 쪽이 빈 객체인지로 구분합니다. 프로젝트 종료와 재개는 `status`와 `end_year`가 바뀌는 수정으로 옵니다.
+
+봉투(`id`, `event`, `timestamp`, `data`)와 `old`·`new` 목록 구조는 [이벤트 페이로드 명세](/event/payloads)를 보세요. 이 문서는 `object`에 담기는 프로젝트 필드만 다룹니다.
+
+## object 필드
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 120, mono: true },
+    { label: '타입', width: 64 },
+    { label: 'null', width: 40 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['project_id', 'integer', 'X', 'DataGSM 내부 프로젝트 ID'],
+    ['name', 'string', 'X', '프로젝트 이름'],
+    ['description', 'string', 'X', '프로젝트 설명'],
+    ['start_year', 'integer', 'X', '시작 연도'],
+    ['end_year', 'integer', 'O', '종료 연도. 운영 중이면 null'],
+    ['status', 'string', 'X', '상태 (아래 enum)'],
+    ['categories', 'array', 'X', '카테고리 목록 (아래 enum). 없으면 빈 배열'],
+    ['deployment_url', 'string', 'O', '배포 URL. 없으면 null'],
+    ['club', 'object', 'O', '소속 동아리. 없으면 null'],
+    ['participants', 'array', 'X', '참여자 목록'],
+    ['repositories', 'array', 'X', '저장소 URL 목록. 없으면 빈 배열'],
+    ['tech_stacks', 'array', 'X', '기술 스택 목록. 없으면 빈 배열'],
+  ]}
+/>
+
+`club`은 `club_id`와 `name`만, `participants`의 학생은 `student_number`(학번)와 `name`(이름)만 담습니다. 학번이 없는 학생은 `student_number`가 `null`입니다. `categories`, `repositories`, `tech_stacks`는 문자열 배열입니다.
+
+## enum 값
+
+### status
+
+<DocsTable
+  columns={[{ label: '값', width: 160, mono: true }, { label: '뜻' }]}
+  rows={[
+    ['ACTIVE', '운영 중'],
+    ['ENDED', '종료'],
+  ]}
+/>
+
+### categories
+
+<DocsTable
+  columns={[{ label: '값', width: 160, mono: true }, { label: '뜻' }]}
+  rows={[
+    ['TOY_PROJECT', '토이 프로젝트'],
+    ['TEAM', '팀 프로젝트'],
+    ['CLUB', '동아리 프로젝트'],
+    ['IDEA_FESTIVAL', '아이디어페스티벌'],
+    ['NOT_DEPLOYED', '미배포'],
+  ]}
+/>
+
+한 프로젝트가 카테고리를 여러 개 가질 수 있어 배열로 옵니다. 값은 늘 위 표 순서로 정렬되므로 `old`와 `new`의 배열을 순서대로 비교할 수 있습니다.
+
+## 생성·수정·삭제 판별
+
+<DocsTable
+  columns={[{ label: '종류', width: 64 }, { label: 'old[i].object' }, { label: 'new[i].object' }]}
+  rows={[
+    ['수정', '변경 전 프로젝트 정보', '변경 후 프로젝트 정보'],
+    ['생성', '빈 객체', '생성된 프로젝트 정보'],
+    ['삭제', '삭제 전 프로젝트 정보', '빈 객체'],
+  ]}
+/>
+
+## 보내는 때
+
+목록 길이는 늘 1입니다.
+
+- 프로젝트 생성, 수정, 삭제
+- 프로젝트 종료: `status`가 `ENDED`, `end_year`에 종료 연도가 들어갑니다.
+- 프로젝트 재개: `status`가 `ACTIVE`, `end_year`가 `null`이 됩니다.
+- 프로젝트 등록·수정 신청 승인: 새 프로젝트면 생성, 기존 프로젝트면 수정으로 옵니다.

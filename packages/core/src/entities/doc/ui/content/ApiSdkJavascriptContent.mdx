@@ -1,0 +1,308 @@
+{/* v1 apps/docs/src/app/api/sdk/javascript/page.mdx를 옮겼다. 설치·호출 코드는 오른쪽 예시 칸(config/sdkJavascriptExamples.ts)에 있다. SDK 메서드 이름은 v1을 따르고, 엔드포인트·쿼리 이름·기본값·응답 필드는 서버 datagsm-openapi 컨트롤러와 datagsm-common DTO로 확인했다. */}
+
+DataGSM OpenAPI를 Node.js와 브라우저 환경에서 쓰는 공식 SDK입니다. TypeScript 타입이 있는 Promise 기반 클라이언트로 학생, 동아리, 프로젝트, NEIS(급식, 학사일정, 시간표) 데이터를 조회하고, 학생, 동아리, 프로젝트 데이터를 생성하고 수정합니다.
+
+## 주요 특징
+
+- **TypeScript 지원**: 모든 요청과 응답에 타입이 있어 자동 완성과 컴파일 단계 오류 검출을 씁니다.
+- **비동기 API**: 모든 메서드가 `Promise`를 돌려줍니다.
+- **상태 코드별 에러**: HTTP 상태 코드마다 전용 에러 클래스를 던집니다.
+- **유연한 설정**: 타임아웃, 공통 헤더, Base URL을 바꿀 수 있습니다.
+- **가벼운 구성**: 외부 의존성을 줄이고 표준 `fetch`를 씁니다.
+
+## 시스템 요구사항
+
+<DocsTable
+  columns={[{ label: '항목', width: 96 }, { label: '최소 버전' }, { label: '권장 버전' }]}
+  rows={[
+    ['Node.js', '20.x', '22.x 이상'],
+    ['TypeScript', '5.0', '최신 버전'],
+  ]}
+/>
+
+## 설치
+
+npm, pnpm, yarn으로 설치합니다. 현재 버전은 `2.0.0`입니다.
+
+<CodeBadges items={['@themoment-team/datagsm-openapi']} />
+
+## 클라이언트 생성
+
+`new DataGsmClient({ apiKey })`로 만듭니다. API 키는 필수입니다. `baseUrl`을 지정하지 않으면 `https://openapi.datagsm.kr`을, `timeout`을 지정하지 않으면 30초를 씁니다. `headers`에 넣은 헤더는 모든 요청에 붙습니다.
+
+모든 메서드는 서버 공통 응답(`status`, `code`, `message`, `data`)을 그대로 돌려줍니다. 값이 없는 필드는 키가 빠지지 않고 `null`로 오므로, 응답 타입의 선택 값은 `T | null`입니다.
+
+## API 레퍼런스
+
+쓰기 메서드를 쓰려면 API 키에 `student:write`, `club:write`, `project:write` 같은 쓰기 권한 범위가 있어야 합니다. 이 범위는 관리자 계정만 발급할 수 있습니다. 삭제, 종료, 재개는 응답 본문이 없어 `Promise<void>`를 돌려줍니다.
+
+### 학생 API
+
+`client.students()`로 씁니다.
+
+<DocsTable
+  columns={[
+    { label: '메서드', width: 200, mono: true },
+    { label: '요청', width: 176, mono: true },
+    { label: '반환 타입', mono: true },
+  ]}
+  rows={[
+    ['getStudents(request?)', 'GET /v1/students', 'Promise<GetStudentsResponse>'],
+    ['createStudent(request)', 'POST /v1/students', 'Promise<StudentResponse>'],
+    ['updateStudent(id, request)', 'PUT /v1/students/{id}', 'Promise<StudentResponse>'],
+  ]}
+/>
+
+<DocsTable
+  columns={[
+    { label: '파라미터', width: 144, mono: true },
+    { label: '타입', width: 144, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['studentId', 'number', '학생 ID'],
+    ['name, email', 'string', '이름, 이메일'],
+    ['grade', 'number', '학년 (1~3)'],
+    ['classNum', 'number', '반 (1~4)'],
+    ['number', 'number', '번호 (1~18)'],
+    ['sex', "'MAN' | 'WOMAN'", '성별'],
+    ['role', 'Role', '학생 역할'],
+    ['dormitoryRoom', 'number', '기숙사 호실'],
+    ['specialty', 'string', '전공'],
+    ['major', 'Major', '학과'],
+    ['githubId', 'string', 'GitHub 아이디 (부분 일치)'],
+    ['includeGraduates', 'boolean', '졸업생 포함 여부 (기본값 false)'],
+    ['includeWithdrawn', 'boolean', '자퇴생 포함 여부 (기본값 false)'],
+    ['onlyEnrolled', 'boolean', '재학생만 조회. true면 두 포함 조건을 무시합니다'],
+    ['page, size', 'number', '페이지 번호 (기본값 0), 페이지 크기 (기본값 300, 최대 1000)'],
+    ['sortBy', 'StudentSortBy', '정렬 기준'],
+    ['sortDirection', "'ASC' | 'DESC'", '정렬 방향 (기본값 ASC)'],
+  ]}
+/>
+
+`CreateStudentRequest`는 `name`, `sex`, `email`이 필수입니다. 재학생은 `grade`, `classNum`, `number`도 필요하고, `role`을 생략하면 `GENERAL_STUDENT`입니다. 졸업생은 학번, 기숙사, 동아리 정보를 가질 수 없고, 자퇴생은 기숙사, 동아리 정보를 가질 수 없습니다.
+
+`UpdateStudentRequest`는 전체 교체 방식입니다. `name`, `sex`, `email`, `grade`, `classNum`, `number`, `role`이 필수이고, 생략한 선택 필드(`dormitoryRoomNumber`, `majorClubId`, `autonomousClubId`, `specialty`, `githubId`)는 비워집니다. `role`에 `GRADUATE`, `WITHDRAWN`은 쓸 수 없고, 졸업생과 자퇴생은 이 API로 수정할 수 없습니다.
+
+### 동아리 API
+
+`client.clubs()`로 씁니다.
+
+<DocsTable
+  columns={[
+    { label: '메서드', width: 200, mono: true },
+    { label: '요청', width: 176, mono: true },
+    { label: '반환 타입', mono: true },
+  ]}
+  rows={[
+    ['getClubs(request?)', 'GET /v1/clubs', 'Promise<GetClubsResponse>'],
+    ['createClub(request)', 'POST /v1/clubs', 'Promise<ClubResponse>'],
+    ['updateClub(id, request)', 'PUT /v1/clubs/{id}', 'Promise<ClubResponse>'],
+    ['deleteClub(id)', 'DELETE /v1/clubs/{id}', 'Promise<void>'],
+  ]}
+/>
+
+<DocsTable
+  columns={[
+    { label: '파라미터', width: 200, mono: true },
+    { label: '타입', width: 200, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['clubId', 'number', '동아리 ID'],
+    ['clubName', 'string', '동아리 이름'],
+    ['clubType', "'MAJOR_CLUB' | 'AUTONOMOUS_CLUB'", '동아리 종류'],
+    ['clubStatus', "'ACTIVE' | 'ABOLISHED'", '운영 상태'],
+    ['foundedYear', 'number', '창설 연도'],
+    ['page, size', 'number', '페이지 번호 (기본값 0), 페이지 크기 (기본값 100, 최대 1000)'],
+    ['includeLeaderInParticipants', 'boolean', '부원 목록에 부장 포함 (기본값 false)'],
+    ['sortBy', 'ClubSortBy', '정렬 기준'],
+    ['sortDirection', "'ASC' | 'DESC'", '정렬 방향 (기본값 ASC)'],
+  ]}
+/>
+
+`ClubRequest`는 생성과 수정에 함께 쓰고, 수정은 전체 교체 방식입니다. `name`, `type`, `participantIds`, `foundedYear`, `status`가 필수입니다. 폐지(`ABOLISHED`) 동아리는 `leaderId`를 비우고 `participantIds`를 빈 배열로 보내며 `abolishedYear`를 함께 보냅니다.
+
+### 프로젝트 API
+
+`client.projects()`로 씁니다.
+
+<DocsTable
+  columns={[
+    { label: '메서드', width: 200, mono: true },
+    { label: '요청', width: 176, mono: true },
+    { label: '반환 타입', mono: true },
+  ]}
+  rows={[
+    ['getProjects(request?)', 'GET /v1/projects', 'Promise<GetProjectsResponse>'],
+    ['createProject(request)', 'POST /v1/projects', 'Promise<ProjectResponse>'],
+    ['updateProject(id, request)', 'PUT /v1/projects/{id}', 'Promise<ProjectResponse>'],
+    ['deleteProject(id)', 'DELETE /v1/projects/{id}', 'Promise<void>'],
+    ['endProject(id, request)', 'POST /v1/projects/{id}/end', 'Promise<void>'],
+    ['reactivateProject(id)', 'POST /v1/projects/{id}/reactivate', 'Promise<void>'],
+  ]}
+/>
+
+<DocsTable
+  columns={[
+    { label: '파라미터', width: 144, mono: true },
+    { label: '타입', width: 168, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['projectId', 'number', '프로젝트 ID'],
+    [
+      'projectName',
+      'string',
+      '프로젝트 이름. 앞부분 일치로 찾고, 결과가 없으면 부분 일치로 다시 찾습니다',
+    ],
+    ['clubId', 'number', '동아리 ID'],
+    ['status', "'ACTIVE' | 'ENDED'", '운영 상태. 생략하면 ACTIVE만 조회합니다'],
+    ['category', 'KnownProjectCategory', '그 카테고리를 포함하는 프로젝트만 조회합니다'],
+    ['page, size', 'number', '페이지 번호 (기본값 0), 페이지 크기 (기본값 100, 최대 1000)'],
+    ['sortBy', 'ProjectSortBy', '정렬 기준 (ID, NAME). 생략하면 순서를 보장하지 않습니다'],
+    ['sortDirection', "'ASC' | 'DESC'", '정렬 방향 (기본값 ASC)'],
+  ]}
+/>
+
+프로젝트 카테고리는 `TOY_PROJECT`, `TEAM`, `CLUB`, `IDEA_FESTIVAL`, `NOT_DEPLOYED` 중 여러 개를 고를 수 있습니다.
+
+- 응답의 `Project.categories`는 늘 배열이고, 미분류면 빈 배열입니다.
+- 응답 타입 `ProjectCategory`는 서버에 새 값이 생겨도 깨지지 않도록 모르는 문자열도 받습니다. `switch`로 나눌 때는 `default`를 두세요.
+- 요청(조건, 생성, 수정)에는 `KnownProjectCategory`만 쓸 수 있습니다.
+
+`CreateProjectRequest`는 `name`, `description`, `startYear`, `participantIds`가 필수입니다. `status`를 생략하면 `ACTIVE`로 만들고, `ENDED`로 만들려면 `endYear`가 필요합니다. `UpdateProjectRequest`의 필수 값은 생성과 같고, 나머지는 필드마다 동작이 다릅니다. `status`, `endYear`는 바꿀 수 없으니 `endProject`, `reactivateProject`를 쓰세요.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 200, mono: true },
+    { label: '생략하면' },
+    { label: '비우는 방법', width: 160 },
+  ]}
+  rows={[
+    ['clubId', '무소속으로 바뀝니다. 유지하려면 기존 값을 다시 보내야 합니다', '생략하거나 0'],
+    [
+      'repositories, techStacks',
+      '빈 목록으로 덮어씁니다. 유지하려면 기존 값을 다시 보내야 합니다',
+      '생략하거나 빈 배열',
+    ],
+    ['categories', '기존 값을 유지합니다', '빈 배열'],
+    ['iconKey, deploymentUrl', '기존 값을 유지합니다', '빈 문자열'],
+  ]}
+/>
+
+### NEIS API
+
+`client.neis()`로 씁니다.
+
+<DocsTable
+  columns={[
+    { label: '메서드', width: 200, mono: true },
+    { label: '요청', width: 176, mono: true },
+    { label: '반환 타입', mono: true },
+  ]}
+  rows={[
+    ['getMeals(request?)', 'GET /v1/neis/meals', 'Promise<GetMealsResponse>'],
+    ['getSchedules(request?)', 'GET /v1/neis/schedules', 'Promise<GetSchedulesResponse>'],
+    ['getTimetables(request)', 'GET /v1/neis/timetables', 'Promise<GetTimetablesResponse>'],
+  ]}
+/>
+
+- 날짜는 `YYYY-MM-DD` 문자열이고 `date` 또는 `fromDate`, `toDate`로 지정합니다. 둘은 함께 쓸 수 없고 TypeScript에서는 컴파일 오류가 납니다. 기간은 최대 365일입니다.
+- `getTimetables`는 `grade`, `classNum`이 필수이고 날짜 조건도 하나 이상 있어야 합니다. `fromDate`만 지정하면 그 날짜부터 1년 뒤까지, `toDate`만 지정하면 그 날짜의 1년 전부터 조회합니다.
+- `getMeals`, `getSchedules`에서 날짜 조건을 모두 생략하면 서버에 저장된 전체 데이터를 조회합니다.
+- 목록은 `response.data.meals`, `response.data.schedules`, `response.data.timetables`에 있습니다.
+- 학사일정의 `scheduleId` 형식이 바뀌어 이전에 저장한 ID로는 찾을 수 없습니다. 자세한 내용은 [변경 사항 및 마이그레이션](/migration)을 보세요.
+
+### 상태 확인 API
+
+`client.health().check()`는 `GET /v1/health`를 불러 서버 상태를 확인합니다. 반환 타입은 `Promise<HealthCheckResponse>`입니다.
+
+### 타입
+
+요청과 응답 타입은 패키지에서 `import type`으로 가져옵니다.
+
+<DocsTable
+  columns={[
+    { label: '영역', width: 72 },
+    { label: '타입', mono: true },
+  ]}
+  rows={[
+    [
+      '공통',
+      'ApiResponse, PageRequest, SortDirection, Sex, Major, ClubType, ClubSummary, ParticipantInfo',
+    ],
+    [
+      '학생',
+      'Student, Role, EnrolledRole, StudentSortBy, GetStudentsRequest, GetStudentsResponse, CreateStudentRequest, UpdateStudentRequest, StudentResponse',
+    ],
+    [
+      '동아리',
+      'Club, ClubSortBy, ClubStatus, GetClubsRequest, GetClubsResponse, ClubRequest, ClubResponse',
+    ],
+    [
+      '프로젝트',
+      'Project, ProjectCategory, KnownProjectCategory, ProjectSortBy, ProjectStatus, GetProjectsRequest, GetProjectsResponse, CreateProjectRequest, UpdateProjectRequest, EndProjectRequest, ProjectResponse',
+    ],
+    [
+      'NEIS',
+      'NeisDateFilter, RequiredNeisDateFilter, Timetable, GetTimetablesRequest, GetTimetablesResponse, Meal, MealType, GetMealsRequest, GetMealsResponse, Schedule, GetSchedulesRequest, GetSchedulesResponse',
+    ],
+    ['상태 확인', 'HealthCheckResponse'],
+  ]}
+/>
+
+## 예외 처리
+
+모든 에러는 `DataGsmError`를 상속하고 `statusCode`와 `response`(서버 응답 본문)를 가집니다. `RateLimitError`는 `retryAfter`(초)를, `NetworkError`는 `cause`(원인 에러)를 더 가집니다. 경로의 ID가 양의 정수가 아니면 요청 전에 `TypeError`가 발생합니다.
+
+<DocsTable
+  columns={[
+    { label: '에러 클래스', width: 160, mono: true },
+    { label: '상태', width: 48, mono: true },
+    { label: '상황' },
+  ]}
+  rows={[
+    ['BadRequestError', '400', '요청 파라미터나 본문이 잘못됨'],
+    ['UnauthorizedError', '401', 'API 키가 유효하지 않거나 만료됨'],
+    ['ForbiddenError', '403', '권한 범위가 부족함'],
+    ['NotFoundError', '404', '대상을 찾을 수 없음'],
+    ['ConflictError', '409', '이름, 이메일, 학번 등이 중복됨'],
+    ['RateLimitError', '429', '요청량 제한을 넘음'],
+    ['ServerError', '5xx', '서버 내부 오류'],
+    ['NetworkError', '-', '네트워크 연결 실패나 타임아웃'],
+    ['DataGsmError', '그 밖', '위에 해당하지 않는 오류. 모든 에러의 부모 클래스'],
+  ]}
+/>
+
+## 보안
+
+API 키를 브라우저 JavaScript 코드에 넣지 마세요. 서버 쪽 코드에서 `DATAGSM_API_KEY` 같은 환경 변수로 읽어 쓰세요.
+
+## 문제 해결
+
+- **401 Unauthorized**: API 키가 올바르게 들어갔는지, 만료되지 않았는지 확인하세요. 필요하면 새로 발급하세요.
+- **403 Forbidden**: 키의 권한 범위를 확인하세요. 쓰기 권한 범위는 관리자 계정만 발급할 수 있습니다.
+- **타임아웃**: 네트워크 상태와 서버 상태를 확인하고, `timeout`(기본값 30초)을 늘려 다시 시도하세요.
+
+## 마이그레이션
+
+JavaScript SDK에는 Deprecated API가 없고 2.0.0의 변경만 있습니다. 서버 쪽 변경은 [변경 사항 및 마이그레이션](/migration)을 보세요.
+
+### 1.x → 2.0.0
+
+1.1.0과 2.0.0을 비교한 내용입니다.
+
+- **Breaking**: 응답의 선택 값이 `grade?: number` 같은 선택 속성에서 `grade: number | null`로 바뀌었습니다. 실제 값은 이전에도 `null`이었고 타입만 맞췄습니다. `== null`이나 `??`로 확인하세요. 대상은 `Student`, `Club`, `Project`, `ParticipantInfo`, `Meal`, `Schedule`입니다.
+- **Breaking**: `GetMealsResponse`, `GetSchedulesResponse`의 `data`가 배열에서 `data.meals`, `data.schedules`로 바뀌었습니다.
+- **Breaking**: `GetMealsRequest`, `GetSchedulesRequest`의 `isValidDateCombination`, `isValidDateRange`, `isValidDateRangePeriod`가 없어졌습니다.
+- **Breaking**: `date`와 `fromDate`, `toDate`를 유니언 타입 `NeisDateFilter`로 함께 쓸 수 없게 했습니다. 서버는 원래 400으로 거절했습니다.
+- **Breaking**: `PageInfo`, `PagedResponse` 타입이 없어졌습니다. 응답의 `totalPages`, `totalElements`를 쓰세요.
+- **동작 변경**: 성공 응답의 JSON이 깨지면 `undefined` 대신 `DataGsmError`를 던집니다.
+- **동작 변경**: 409가 `ConflictError`로 옵니다. `DataGsmError`를 상속하므로 기존 처리는 그대로 동작합니다.
+- **추가**: 쓰기 API, `neis().getTimetables()`, 프로젝트 `status`, `category` 조건, `Project`의 `startYear`, `endYear`, `status`, `categories`, `iconUrl`, `iconKey`, `deploymentUrl`, `repositories`, `techStacks`
+
+## 추가 리소스
+
+- [GitHub 저장소](https://github.com/themoment-team/datagsm-openapi-sdk-javascript)
+- [GitHub Issues](https://github.com/themoment-team/datagsm-openapi-sdk-javascript/issues): 버그 제보와 기능 요청

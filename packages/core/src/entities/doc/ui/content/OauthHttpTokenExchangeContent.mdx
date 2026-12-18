@@ -1,0 +1,112 @@
+{/* v1 apps/docs/src/app/oauth/http/token-exchange/page.mdx를 옮겼다. 파라미터·오류는 서버 datagsm-oauth-authorization의 Oauth2TokenServiceImpl·Oauth2TokenRequestReader로 확인했다. */}
+
+Authorization Code를 Access Token과 Refresh Token으로 바꿉니다. 이 요청은 앱의 백엔드에서 보냅니다. 인가 서버의 CORS 허용 출처는 DataGSM 서비스로 제한되어 있어 외부 서비스의 브라우저에서는 바로 호출할 수 없습니다.
+
+## 엔드포인트
+
+<CodeBadges items={['POST /v1/oauth/token', 'grant_type=authorization_code']} />
+
+토큰 갱신, Client Credentials와 같은 주소이고 `grant_type`으로 구분합니다. 요청 본문은 `application/x-www-form-urlencoded` 또는 `application/json`입니다. 클라이언트 인증 방식은 [OAuth HTTP API](/oauth/http)를 보세요.
+
+## 발급되는 토큰
+
+<DocsTable
+  columns={[{ label: '토큰', width: 120 }, { label: '용도' }, { label: '유효 기간', width: 72 }]}
+  rows={[
+    ['Access Token', '사용자 리소스 접근', '1시간'],
+    ['Refresh Token', 'Access Token 갱신', '30일'],
+    ['ID Token', 'openid로 인가된 경우 로그인한 사용자 확인 (OIDC 가이드)', '-'],
+  ]}
+/>
+
+## 요청 파라미터
+
+필요한 값은 인가 요청에서 PKCE를 썼는지에 따라 다릅니다. 백엔드가 있는 기밀 클라이언트는 `client_secret`을 정식 인증 수단으로 쓸 수 있고, PKCE는 공개·기밀 클라이언트 모두에 권장합니다. 둘을 함께 보내면 서버가 둘 다 확인합니다.
+
+<DocsTable
+  columns={[
+    { label: '파라미터', width: 120, mono: true },
+    { label: '필수 여부', width: 120 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['grant_type', '필수', 'authorization_code 고정'],
+    ['code', '필수', '인증 흐름 시작에서 받은 Authorization Code'],
+    ['client_id', '필수', '클라이언트 ID. Basic 헤더로 보낼 수 있습니다'],
+    ['redirect_uri', '필수', '인가 요청에 쓴 값과 같은 주소'],
+    ['code_verifier', 'PKCE 코드면 필수', '인가 요청 전에 만든 원본 code_verifier'],
+    [
+      'client_secret',
+      'PKCE 없는 코드면 필수',
+      '클라이언트 시크릿. Basic 헤더로 보낼 수 있습니다. PKCE 코드에서는 생략할 수 있습니다',
+    ],
+    ['scope', '선택', '인가된 범위 안에서 좁힐 때 씁니다 (공백으로 구분)'],
+  ]}
+/>
+
+`scope`를 생략하거나 빈 값으로 보내면 인가된 범위 전체가 발급됩니다. 인가된 범위를 넘으면 `invalid_scope`입니다. 범위를 좁히면서 `openid`를 빼면 `id_token`이 발급되지 않습니다.
+
+Authorization Code는 5분 동안 한 번만 쓸 수 있습니다. 이미 쓴 코드를 다시 보내면 `invalid_grant`로 거부되고 코드도 지워집니다. 파라미터 오류로 거부된 요청은 코드를 쓰지 않으므로 같은 코드로 다시 시도할 수 있습니다.
+
+## 응답
+
+200과 함께 래퍼 없는 JSON을 돌려줍니다. 응답에는 `Cache-Control: no-store`, `Pragma: no-cache` 헤더가 붙습니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 120, mono: true },
+    { label: '타입', width: 64 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['access_token', 'String', 'JWT 형식의 Access Token (1시간 유효)'],
+    ['token_type', 'String', 'Bearer 고정'],
+    ['expires_in', 'Long', 'Access Token 만료까지 남은 초 (3600)'],
+    ['refresh_token', 'String', 'Refresh Token (30일 유효)'],
+    ['scope', 'String', '발급된 권한 범위 (공백으로 구분)'],
+    ['id_token', 'String?', 'openid가 포함되면 발급되는 ID Token. 아니면 null'],
+  ]}
+/>
+
+## 오류
+
+<DocsTable
+  columns={[
+    { label: '상태 코드', width: 72, mono: true },
+    { label: '오류', width: 168, mono: true },
+    { label: '원인' },
+  ]}
+  rows={[
+    [
+      '400',
+      'invalid_request',
+      'grant_type, code, client_id, redirect_uri 누락, PKCE 코드의 code_verifier 누락, PKCE 없는 코드의 client_secret 누락, 등록되지 않은 redirect_uri, 클라이언트 인증 방식 중복, form 파라미터 중복',
+    ],
+    [
+      '400',
+      'invalid_grant',
+      '코드가 없거나 만료됨, 이미 쓴 코드, 다른 클라이언트의 코드, redirect_uri 불일치, PKCE 검증 실패, 클라이언트의 권한 범위가 모두 빠짐',
+    ],
+    ['400', 'invalid_scope', '요청한 scope가 인가된 범위를 넘음'],
+    ['400', 'unsupported_grant_type', '지원하지 않는 grant_type'],
+    ['401', 'invalid_client', '없는 클라이언트, client_secret 불일치, 해석할 수 없는 Basic 헤더'],
+    ['404', '-', '코드의 사용자 계정을 찾을 수 없음'],
+    ['429', '-', '클라이언트 요청 한도(분당 300회) 초과'],
+  ]}
+/>
+
+OAuth 오류는 `error`, `error_description` 필드를 가진 JSON입니다. 오류 코드가 없는 `404`, `429`와 JSON 형식이 잘못된 요청(`400`)은 `status`, `code`, `message` 필드를 가진 공통 응답 형식입니다.
+
+## 보안 주의 사항
+
+- `code_verifier`는 httpOnly 쿠키나 서버 세션에 두고, 토큰 교환이 끝나면 바로 지우세요. localStorage에는 두지 마세요.
+- 브라우저에서 만든 `code_verifier`도 콜백에서 `code`와 함께 앱의 백엔드로 보내 백엔드가 교환하게 하세요.
+- `client_secret`은 백엔드의 환경 변수나 보안 볼트에만 두세요. 프런트엔드 코드, 브라우저 저장소, Git 저장소에 넣지 마세요.
+- Refresh Token은 httpOnly 쿠키나 서버 세션에 저장하세요.
+- 모든 OAuth 통신은 HTTPS로 하세요.
+
+## 다음 단계
+
+- [사용자 데이터 조회](/oauth/http/userinfo): Access Token으로 사용자 데이터를 가져옵니다.
+- [토큰 갱신](/oauth/http/token-refresh): Refresh Token으로 새 Access Token을 받습니다.
+- [Examples](/oauth/examples): 실제 구현 예제를 봅니다.

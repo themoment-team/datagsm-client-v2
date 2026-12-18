@@ -1,0 +1,11 @@
+import { DocsPage } from '@/widgets/docs-page';
+
+import { OAUTH_SDK_JAVA_EXAMPLES } from '../config/oauthSdkJavaExamples';
+
+// 문서 'OAuth > SDK > Java / Kotlin' 화면이다. Figma에 화면이 없어 v1 문서(/oauth/sdk/java)를 옮겼다.
+export const OauthSdkJavaPage = () => (
+  <DocsPage
+    path="/oauth/sdk/java"
+    aside={{ type: 'examples', examples: OAUTH_SDK_JAVA_EXAMPLES }}
+  />
+);

@@ -1,0 +1,102 @@
+{/* Figma "Doc/학사일정 데이터 API"(1089:128247) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 응답 형식 문단의 data.schedules는 배지가 아닌 평문이다. 오류 응답 표의 401 밖의 줄과 '날짜 규칙과 정렬', '응답 필드' 소제목은 v1(api/http/neis/schedules)을 서버 datagsm-openapi 코드(QueryScheduleReqDto, ScheduleInfoResDto, SearchScheduleServiceImpl)에 맞춰 더했다. 응답 형식의 공통 구조 표, 응답 필드 설명의 예시 값, scheduleId 형식 변경 안내의 할 일과 마이그레이션 링크, '관련 문서' 소제목도 v1에서 옮겼다(예시 값은 ScheduleInfoResDto의 Schema example에 맞췄다). */}
+
+학교의 학사일정과 행사 데이터를 조회합니다.
+
+## 엔드포인트
+
+<CodeBadges items={['GET /v1/neis/schedules', 'neis:read']} />
+
+## 요청 파라미터
+
+<DocsTable
+  columns={[
+    { label: '파라미터', width: 112, mono: true },
+    { label: '타입', width: 72 },
+    { label: '필수 여부', width: 72 },
+    { label: '설명' },
+    { label: '예시', width: 120, mono: true },
+  ]}
+  rows={[
+    ['date', 'Date', '선택', '이 날짜의 학사일정 (ISO 8601)', '2025-12-15'],
+    ['fromDate', 'Date', '선택', '조회 시작 날짜 (ISO 8601)', '2025-12-01'],
+    ['toDate', 'Date', '선택', '조회 종료 날짜 (ISO 8601)', '2025-12-31'],
+  ]}
+/>
+
+## 응답 형식
+
+성공 응답은 공통 응답 구조로 오고, data.schedules에 학사일정 객체 배열이 담깁니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 96, mono: true },
+    { label: '타입', width: 72 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['status', 'String', 'HTTP 상태 코드와 이름 (예: 200 OK)'],
+    ['code', 'Integer', 'HTTP 상태 코드 (예: 200)'],
+    ['message', 'String', '응답 메시지 (예: OK)'],
+    ['data', 'Object', '학사일정 응답 객체. schedules에 학사일정 객체 배열이 담김'],
+  ]}
+/>
+
+## 오류 응답
+
+<DocsTable
+  columns={[{ label: '코드', width: 64, mono: true }, { label: '뜻' }]}
+  rows={[
+    ['400', '날짜 형식이 틀렸거나 날짜 파라미터 규칙에 맞지 않습니다'],
+    ['401', 'API 키가 유효하지 않거나 만료되었습니다'],
+    ['403', '키에 neis:read 권한 범위가 없습니다'],
+    ['429', '요청량 제한을 넘었습니다'],
+  ]}
+/>
+
+## 날짜 규칙과 정렬
+
+- `date`와 `fromDate`·`toDate`는 함께 쓸 수 없습니다.
+- `fromDate`와 `toDate`를 함께 보내면 `fromDate`가 더 늦을 수 없고, 기간은 365일 이하여야 합니다.
+- `fromDate`만 보내면 그 날짜 이후, `toDate`만 보내면 그 날짜 이전의 일정을 모두 돌려줍니다.
+- 날짜를 모두 생략하면 저장된 전체 학사일정을 돌려줍니다.
+- 같은 날 일정이 여러 건이면 모두 옵니다. 날짜 하나로 일정 하나만 찾지 말고 배열 전체를 처리하세요.
+- 결과는 날짜, 행사명, `scheduleId` 순으로 정렬되어 옵니다.
+
+## 응답 필드
+
+학사일정 객체는 아래 필드를 가집니다. 타입 뒤의 `?`는 값이 null일 수 있다는 뜻입니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 136, mono: true },
+    { label: '타입', width: 72 },
+    { label: '설명' },
+  ]}
+  rows={[
+    [
+      'scheduleId',
+      'String',
+      '학사일정 ID. 학교코드_날짜_해시 16자리 (예: 7380292_20251215_3f9a1c2b7e4d8a06)',
+    ],
+    ['schoolCode', 'String', '학교 코드 (7380292)'],
+    ['schoolName', 'String', '학교 이름 (광주소프트웨어마이스터고등학교)'],
+    ['officeCode', 'String', '시도교육청 코드 (F10)'],
+    ['officeName', 'String', '시도교육청 이름 (광주광역시교육청)'],
+    ['scheduleDate', 'Date', '일정 날짜 (예: 2025-12-15)'],
+    ['academicYear', 'String', '학년도 (예: 2025)'],
+    ['eventName', 'String', '행사 이름 (예: 기말고사)'],
+    ['eventContent', 'String?', '행사 내용 (예: 2025학년도 2학기 기말고사)'],
+    ['dayCategory', 'String?', '수업공제일 이름 (공휴일, 휴업일 등)'],
+    ['schoolCourseType', 'String?', '학교 과정 이름 (예: 고등학교)'],
+    ['dayNightType', 'String?', '주야 과정 이름 (예: 주간)'],
+    ['targetGrades', 'Integer[]', '해당 학년 배열. 없으면 빈 배열 (예: [1, 2, 3])'],
+  ]}
+/>
+
+`scheduleId`는 예전에 학교코드\_날짜 형식이었습니다. 저장해 둔 예전 ID는 지금 조회 결과와 맞지 않으니 다시 받아 바꾸세요. 하루에 일정이 여러 건 오는 경우도 함께 처리하세요. 자세한 내용은 [변경 사항 및 마이그레이션](/migration)을 보세요.
+
+## 관련 문서
+
+- [NEIS 데이터 OpenAPI 개요](/api/http/neis)
+- [급식 데이터 API](/api/http/neis/meals)
+- [시간표 데이터 API](/api/http/neis/timetables)

@@ -1,0 +1,91 @@
+{/* v1 apps/docs/src/app/oauth/examples/react-spring-boot-kotlin/page.mdx를 옮겼다. 예제 코드는 오른쪽 예시 칸(config/reactSpringBootKotlinExamples.ts)에 있다. v1은 자체 JWT를 sessionStorage에 두었으나 HttpOnly 쿠키로 바꿨다. */}
+
+React는 인가 요청과 콜백 처리만 하고, Spring Boot(Kotlin)가 client_secret으로 토큰을 교환해 사용자 데이터를 자체 DB에 맞춘 뒤 자체 JWT를 발급하는 예제입니다. client_secret은 백엔드가 있는 기밀 클라이언트의 정식 인증 방식이며, 시크릿은 백엔드 환경 변수에만 둡니다.
+
+## 구성
+
+<DocsTable
+  columns={[{ label: '구성 요소', width: 180 }, { label: '하는 일' }]}
+  rows={[
+    [
+      'React',
+      'state를 만들어 인가 서버로 보내고, 콜백에서 state를 확인한 뒤 code를 백엔드에 넘깁니다',
+    ],
+    [
+      'Spring Boot (Kotlin)',
+      'client_secret으로 토큰을 교환하고 /userinfo를 조회해 DB에 맞춘 뒤, 자체 JWT를 HttpOnly 쿠키로 심습니다',
+    ],
+    ['DataGSM 인가 서버', '로그인과 동의를 받고 인가 코드와 토큰을 발급합니다'],
+  ]}
+/>
+
+토큰 교환은 서버가 맡습니다. 프론트엔드 번들에 들어간 값은 누구나 볼 수 있고, 인가 서버의 CORS 허용 출처가 DataGSM 서비스로 제한되어 브라우저에서 토큰 엔드포인트를 부를 수도 없습니다. DataGSM 토큰은 브라우저에 넘기지 않고 앱 전용 JWT만 씁니다. PKCE를 함께 쓰려면 [React + Spring Boot (BFF)](/oauth/examples/react-spring-boot) 예제를 참고하세요.
+
+## 흐름
+
+1. 로그인 버튼을 누르면 React가 state를 sessionStorage에 두고 `GET /v1/oauth/authorize`로 보냅니다.
+2. 로그인과 동의가 끝나면 인가 서버가 `/callback`으로 code와 state를 돌려줍니다.
+3. 콜백 페이지가 state를 확인하고 지운 뒤 code를 `POST /api/auth/callback`으로 백엔드에 보냅니다.
+4. 백엔드가 code, client_id, client_secret, redirect_uri로 `POST /v1/oauth/token`을 부르고, 받은 Access Token으로 `GET /userinfo`를 조회합니다.
+5. 백엔드가 사용자 데이터를 DB에 맞추고 자체 JWT를 `app_token` HttpOnly 쿠키로 심은 뒤 사용자 데이터를 돌려줍니다.
+6. 이후 React는 `credentials: 'include'`로 쿠키를 실어 `GET /api/auth/me` 같은 API를 부릅니다.
+
+## 준비물
+
+- DataGSM 콘솔에 등록한 OAuth 클라이언트의 client_id와 client_secret
+- 클라이언트 리다이렉트 URI에 `http://localhost:3000/callback` 등록
+- 클라이언트 권한 범위에 `datagsm:account_read`, `datagsm:student_read` 등록. 등록하지 않은 scope를 요청하면 콜백에 `error=invalid_scope`가 옵니다.
+- Node.js 18 이상, JDK 17 이상, MySQL
+
+## 환경 변수
+
+<DocsTable
+  columns={[
+    { label: '변수', width: 240, mono: true },
+    { label: '위치', width: 100 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['REACT_APP_DATAGSM_CLIENT_ID', 'React', 'client_id. 빌드 결과에 공개되는 값입니다'],
+    ['REACT_APP_REDIRECT_URI', 'React', '콘솔에 등록한 리다이렉트 URI'],
+    ['REACT_APP_BACKEND_URL', 'React', 'Spring Boot 주소'],
+    ['DATAGSM_CLIENT_ID', 'Spring Boot', 'client_id'],
+    ['DATAGSM_CLIENT_SECRET', 'Spring Boot', 'client_secret. 서버 환경 변수로만 넣습니다'],
+    [
+      'DATAGSM_REDIRECT_URI',
+      'Spring Boot',
+      'REACT_APP_REDIRECT_URI와 같은 값. 토큰 교환에 인가 요청과 같은 redirect_uri를 보냅니다',
+    ],
+    ['JWT_SECRET', 'Spring Boot', '자체 JWT 서명 키. 32바이트 이상, 기본값 없이 넣습니다'],
+    ['FRONTEND_URL', 'Spring Boot', 'CORS에서 허용할 유일한 출처'],
+    ['COOKIE_SECURE', 'Spring Boot', '쿠키 Secure 속성. 로컬 HTTP 개발에서만 false로 둡니다'],
+    ['DB_USERNAME, DB_PASSWORD', 'Spring Boot', '사용자 DB 접속 정보'],
+  ]}
+/>
+
+## 실행 순서
+
+1. MySQL에 `myapp` 데이터베이스를 만듭니다.
+2. 서버 환경 변수를 넣고 `./gradlew bootRun`으로 Spring Boot를 8080 포트에 띄웁니다.
+3. React 폴더에 `.env`를 만들고 `npm install` 뒤 `npm start`로 3000 포트에 띄웁니다. `/login`과 `/callback` 경로를 react-router-dom에 연결합니다.
+4. `http://localhost:3000/login`에서 로그인 버튼을 누릅니다.
+
+## 보안 주의 사항
+
+- `client_secret`은 백엔드 환경 변수로만 관리합니다. `REACT_APP_*`처럼 빌드 결과에 들어가는 변수나 프론트엔드 코드에 넣지 않고, `.env` 파일은 Git에 올리지 않습니다.
+- 자체 JWT는 `app_token` HttpOnly, SameSite=Lax 쿠키에만 둡니다. localStorage나 sessionStorage에 넣지 않습니다. 배포에서는 `COOKIE_SECURE=true`로 HTTPS에서만 보냅니다.
+- 콜백에서는 state를 error보다 먼저 확인하고 바로 지웁니다. 동의를 거부하면 code 없이 `error=access_denied`, 요청 한도를 넘으면 `error=temporarily_unavailable`이 옵니다.
+- DataGSM의 오류 본문은 서버 로그에만 남기고, 프론트엔드에는 `rate_limited`, `auth_failed` 같은 정해진 값만 보냅니다. 429는 로그인 실패와 구분해 잠시 뒤 다시 시도하게 안내합니다.
+- 쿠키를 실은 요청을 받으므로 CORS 허용 출처를 `FRONTEND_URL` 하나로 정하고 `*`를 쓰지 않습니다. 프론트엔드와 백엔드는 같은 사이트(예: `app.example.com`, `api.example.com`)에 두어야 SameSite=Lax 쿠키가 실립니다.
+- `JWT_SECRET`에 기본값을 두지 않습니다. 값이 없으면 서버가 뜨지 않게 해서 예시 키로 서명되는 일을 막습니다.
+
+## DataGSM 토큰 관리
+
+이 예제는 사용자 데이터를 조회한 뒤 DataGSM 토큰을 버립니다. 자체 JWT(1시간)가 만료되면 다시 로그인하고, DataGSM SSO 세션(8시간)이 남아 있으면 로그인 화면 없이 바로 콜백으로 돌아옵니다. Refresh Token을 저장해 쓰려면 다음을 지킵니다.
+
+- 서버의 DB나 세션에 두고 브라우저로 보내지 않습니다.
+- 갱신할 때마다 새 Refresh Token이 오므로(회전) 응답의 새 값으로 바꿔 저장합니다.
+- 같은 토큰으로 동시에 갱신하지 않습니다. 이미 바뀐 토큰을 다시 쓰면 저장된 토큰까지 지워지고 `invalid_grant`가 옵니다.
+- `invalid_grant`면 다시 로그인하게 하고, 429면 토큰을 지우지 않고 잠시 뒤 다시 시도합니다.
+
+자세한 요청과 오류는 [토큰 교환](/oauth/http/token-exchange), [토큰 갱신](/oauth/http/token-refresh), [사용자 데이터 조회](/oauth/http/userinfo)를 참고하세요.

@@ -144,6 +144,25 @@ describe('HelpPanel', () => {
     expect(screen.getByRole('button', { name: '관련 문서 접기' })).not.toHaveFocus();
   });
 
+  // 폭 전환(PanelLayout 300ms) 동안 좁은 칸에서 글자가 줄바꿈되며 움직이지 않도록 내용은 그 뒤에 나타난다.
+  it('처음 그릴 때는 바로 보이고, 접거나 펼친 뒤 새로 그려진 내용만 폭 전환 뒤에 나타난다', () => {
+    render(<StatefulPanel />);
+
+    const panel = screen.getByRole('region', { name: '관련 문서' });
+    expect(panel).not.toHaveClass('*:starting:opacity-0');
+
+    fireEvent.click(screen.getByRole('button', { name: '관련 문서 접기' }));
+    const icon = screen.getByRole('button', { name: '관련 문서 펼치기' }).querySelector('svg');
+    expect(icon).toHaveClass('starting:opacity-0', 'delay-300', 'motion-reduce:transition-none');
+
+    fireEvent.click(screen.getByRole('button', { name: '관련 문서 펼치기' }));
+    expect(screen.getByRole('region', { name: '관련 문서' })).toHaveClass(
+      '*:starting:opacity-0',
+      '*:delay-300',
+      'motion-reduce:*:transition-none',
+    );
+  });
+
   it('처음 그릴 때는 포커스를 가져가지 않는다', () => {
     renderPanel({ collapsed: true });
 

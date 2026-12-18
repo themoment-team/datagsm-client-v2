@@ -1,19 +1,19 @@
-import { buttonVariants } from '@datagsm/core/shared/ui/button';
-import { NotFoundCard, NotFoundLink } from '@datagsm/core/shared/ui/not-found';
+import { NotFoundPane } from '@datagsm/core/shared/ui/not-found';
+import { PanelLayout } from '@datagsm/core/shared/ui/panel-layout';
 
-interface NotFoundPageProps {
-  // client 앱 주소(APP_CLIENT_URL). 서버의 app/not-found.tsx가 env에서 꺼내 넘긴다.
-  clientUrl: string;
-}
+import { DocsSidebar } from '@/widgets/docs-page';
 
-// 사이드바 없는 카드 404다. client의 콘솔 밖 404(Figma 1760:46829 모양, 디자이너 확인)와 같은 문구로 랜딩에 보낸다.
-export const NotFoundPage = ({ clientUrl }: NotFoundPageProps) => (
-  <NotFoundCard
-    title="페이지를 찾을 수 없습니다"
-    description="주소가 바뀌었거나 삭제된 페이지입니다. 주소를 확인하세요."
-  >
-    <NotFoundLink href={clientUrl} className={buttonVariants({ variant: 'secondary' })}>
-      DataGSM으로 이동
-    </NotFoundLink>
-  </NotFoundCard>
+// Figma "문서 / 없는 문서 (404)"(1761:46945). 문서 목록을 그대로 두고 나머지 칸 하나에 안내를 둔다.
+// 다른 앱 404와 달리 이전 페이지 버튼이 없고, 문서 안에서 다시 찾도록 문서 개요로 보낸다.
+export const NotFoundPage = () => (
+  <PanelLayout layout="docs-single">
+    <DocsSidebar />
+    <NotFoundPane
+      title="문서를 찾을 수 없습니다"
+      description="주소가 바뀌었거나 삭제된 문서입니다. 문서 목록이나 문서 검색에서 찾으세요."
+      homeLabel="문서 개요로 이동"
+      homeHref="/"
+      showBack={false}
+    />
+  </PanelLayout>
 );

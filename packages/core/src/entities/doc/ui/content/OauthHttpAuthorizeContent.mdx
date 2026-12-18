@@ -1,0 +1,118 @@
+{/* v1 apps/docs/src/app/oauth/http/authorize/page.mdx를 옮겼다. 오류 이동은 서버 datagsm-oauth-authorization의 StartOauthAuthorizeFlowServiceImpl·OauthAuthorizeErrorRedirect를 따랐다(v1과 다름). */}
+
+OAuth 인증 흐름의 시작점입니다. 사용자를 이 주소로 보내면 DataGSM이 요청을 확인한 뒤, SSO 세션과 동의 기록에 따라 로그인 화면, 동의 화면, 코드 발급 중 하나로 이어집니다. 인가가 끝나면 redirect_uri로 Authorization Code가 전달됩니다.
+
+## 엔드포인트
+
+<CodeBadges items={['GET /v1/oauth/authorize', 'https://oauth.authorization.datagsm.kr']} />
+
+`code_challenge`와 `code_challenge_method`를 함께 보내세요. 인가 코드를 가로채도 토큰으로 바꿀 수 없게 됩니다. 자세한 내용은 [PKCE 가이드](/oauth/pkce)를 보세요.
+
+## 요청 파라미터
+
+모든 파라미터는 쿼리 문자열로 보냅니다.
+
+<DocsTable
+  columns={[
+    { label: '파라미터', width: 168, mono: true },
+    { label: '필수 여부', width: 72 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['client_id', '필수', 'DataGSM에서 발급받은 클라이언트 ID'],
+    ['redirect_uri', '필수', '코드를 받을 주소. 등록한 값과 정확히 같아야 합니다'],
+    ['response_type', '선택', 'code만 받습니다. 생략하면 code로 봅니다'],
+    ['state', '권장', 'CSRF를 막는 임의 문자열. 콜백에 그대로 돌아옵니다'],
+    ['code_challenge', '권장', 'code_verifier를 SHA-256으로 해시해 Base64URL로 인코딩한 값'],
+    ['code_challenge_method', '조건부', 'code_challenge를 보내면 필수입니다. S256을 쓰세요'],
+    ['scope', '권장', '요청할 권한 범위. 여러 개는 공백으로 구분합니다'],
+    ['nonce', '선택', 'id_token에 그대로 담기는 재전송 방지 값. openid를 요청할 때 권장합니다'],
+  ]}
+/>
+
+`code_challenge_method`를 빼거나 지원하지 않는 값을 보내면 `invalid_request`입니다. `plain`은 기존 연동 호환용으로만 받으므로 새 연동은 `S256`을 쓰세요.
+
+## 권한 범위 정하기
+
+필요한 권한 범위를 **명시**하세요. 권한 범위는 `{applicationId}:{scopeName}` 형식이고, DataGSM 기본 권한 범위의 Application ID는 `datagsm`입니다. `openid`만 접두어가 없습니다. 각 범위의 뜻은 [권한 범위](/oauth/scopes)를 보세요.
+
+<DocsTable
+  columns={[{ label: '요청', width: 120 }, { label: '서버가 정하는 범위' }]}
+  rows={[
+    ['명시', '요청한 값 그대로. openid는 등록 검사에서 뺍니다'],
+    [
+      '생략 또는 빈 값',
+      '클라이언트 권한 범위 전체에서 club_read, project_read를 뺀 값. 남는 값이 없으면 invalid_scope',
+    ],
+    [
+      'openid만 요청',
+      'account_read, student_read 중 클라이언트가 가진 값. 둘 다 없으면 self_read, 그것도 없으면 invalid_scope',
+    ],
+  ]}
+/>
+
+요청한 값 중 클라이언트에 등록되지 않은 값이 있으면 `invalid_scope`로 거부됩니다. 여러 값은 공백으로 구분하고, URL에서는 공백을 `%20`으로 인코딩합니다.
+
+## 응답
+
+요청 상태에 따라 302로 다음 중 한 곳으로 이동합니다. 로그인 화면과 동의 화면에서 처리할 수 있는 시간은 10분입니다.
+
+<DocsTable
+  columns={[{ label: '상태', width: 280 }, { label: '동작' }]}
+  rows={[
+    ['SSO 세션이 있고 요청 범위 전체에 동의함', '화면 없이 바로 redirect_uri로 코드 발급'],
+    ['SSO 세션은 있지만 동의 기록이 없거나 새 범위가 있음', '동의 화면'],
+    ['SSO 세션이 없음', '로그인 화면. 로그인에 성공하면 요청 범위 동의도 함께 기록합니다'],
+    [
+      '관리자가 정보 수정을 요청한 학생',
+      'SSO 세션이 있어도 로그인 화면. 요청된 정보를 입력해야 코드를 받습니다',
+    ],
+  ]}
+/>
+
+SSO 세션은 쿠키로 8시간 유지됩니다. `@gsm.hs.kr` 이메일만 로그인할 수 있고, 승인 대기 중인 선생님처럼 `ACTIVE`가 아닌 계정은 로그인이 거부됩니다.
+
+인가가 끝나면 redirect_uri에 `code`와 `state`가 붙어 돌아옵니다. 코드는 5분 동안 한 번만 쓸 수 있고, `state`는 요청에 보냈을 때만 붙습니다.
+
+## 동의 거부
+
+사용자가 동의를 거부하면 `code` 없이 `error=access_denied`와 `error_description`, `state`가 붙어 돌아옵니다. 콜백은 `code`가 없는 경우를 꼭 처리하세요.
+
+## 오류
+
+오류는 redirect_uri를 믿을 수 있는지에 따라 가는 곳이 다릅니다. 둘 다 302 이동이고 JSON 오류 응답은 없습니다.
+
+### client_id나 redirect_uri를 확인할 수 없을 때
+
+redirect_uri로 돌아가지 않고 DataGSM 로그인 화면의 오류 페이지(`/oauth/error?error=…`)에서 끝납니다. 앱의 콜백에는 아무것도 오지 않으므로, 연동 중에는 이 두 값을 먼저 확인하세요.
+
+<DocsTable
+  columns={[{ label: '오류', width: 168, mono: true }, { label: '원인' }]}
+  rows={[
+    ['invalid_request', 'client_id 또는 redirect_uri 누락, 등록되지 않은 redirect_uri'],
+    ['invalid_client', '존재하지 않는 client_id'],
+  ]}
+/>
+
+### 그 밖의 오류
+
+redirect_uri에 `error`와 `state`를 붙여 돌려보냅니다. `error_description`은 붙지 않습니다.
+
+<DocsTable
+  columns={[{ label: '오류', width: 168, mono: true }, { label: '원인' }]}
+  rows={[
+    ['unsupported_response_type', 'response_type이 code가 아님'],
+    [
+      'invalid_request',
+      'code_challenge와 함께 보낸 code_challenge_method가 없거나 지원하지 않는 값',
+    ],
+    ['invalid_scope', '클라이언트에 등록되지 않은 scope 요청, 또는 기본으로 줄 scope가 없음'],
+    ['temporarily_unavailable', '클라이언트 요청 한도(분당 300회) 초과'],
+  ]}
+/>
+
+콜백에서는 `error`부터 확인하고, 오류 응답에서도 `state`가 보낸 값과 같은지 확인하세요.
+
+## 다음 단계
+
+Authorization Code를 받았다면 [토큰 교환](/oauth/http/token-exchange)으로 Access Token을 발급받으세요.

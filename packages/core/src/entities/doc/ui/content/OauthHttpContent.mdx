@@ -1,0 +1,169 @@
+{/* Figma "Doc/OAuth HTTP API"(1089:129528) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 문장 속 application/json, access_token 같은 낱말은 배지가 아닌 평문이다. 요청 형식, 엔드포인트 표, 토큰 응답 문장은 서버(datagsm-oauth-authorization OauthController)에 맞춰 Figma 문구에서 고쳤고, 기본 주소 아래 절은 v1 oauth/http/page.mdx에서 더했다. */}
+{/* v1에서 되살린 곳: 첫 문단 다음 문단, '기본 흐름'·'HTTP 상태 코드'·'다음 단계' 절, 토큰 응답의 필드 표와 캐시 헤더, 보안의 목록, 클라이언트 인증의 form 문장, 오류 형식의 HTML 오류 화면 문장, 요청 한도의 로그인 한도. 캐시 헤더·HTML 오류·로그인 한도는 서버(OauthController preventTokenCaching, GlobalExceptionHandler, application.yml password-reset-rate-limit.login)와 맞췄다. */}
+
+HTTP 요청으로 OAuth 인증 흐름을 직접 구현합니다. 토큰 요청 본문은 application/x-www-form-urlencoded 또는 application/json입니다.
+
+SDK 없이 REST API를 직접 부르므로 흐름을 더 세밀하게 다뤄야 할 때 맞습니다. 이 문서는 DataGSM OAuth의 모든 HTTP 엔드포인트를 정리합니다.
+
+## 사용 가능한 엔드포인트
+
+<DocsTable
+  columns={[{ label: '엔드포인트', width: 216, mono: true }, { label: '하는 일' }]}
+  rows={[
+    ['GET /v1/oauth/authorize', '인증 흐름 시작'],
+    ['POST /v1/oauth/token', '인가 코드를 토큰으로 교환'],
+    ['POST /v1/oauth/token', 'Refresh Token으로 새 토큰'],
+    ['POST /v1/oauth/token', 'Client Credentials로 토큰 발급'],
+    ['GET /userinfo', '사용자 데이터 조회 (사용자 정보 서버)'],
+    ['GET /v1/oauth/jwks', '토큰 서명 검증용 공개 키 조회'],
+    ['GET /.well-known/openid-configuration', 'OIDC Discovery 문서 조회'],
+    ['POST /v1/oauth/logout', 'SSO 세션 종료'],
+  ]}
+/>
+
+엔드포인트마다 자세한 내용은 이 문서 끝의 '다음 단계'에 있는 문서를 보세요. JWKS, Discovery, 로그아웃은 [OIDC 가이드](/oauth/oidc)에 있습니다.
+
+## 기본 흐름
+
+1. 브라우저를 `GET /v1/oauth/authorize`로 보냅니다. `client_id`, `redirect_uri`, `response_type=code`, `state`, `scope`를 쿼리로 넣습니다. 사용자가 로그인하고 동의하면 `redirect_uri`로 인가 코드가 옵니다. 동의를 거부하면 `code` 대신 `error=access_denied`가 옵니다.
+2. 앱의 서버가 받은 코드를 `POST /v1/oauth/token`으로 보내 토큰으로 바꿉니다.
+3. 받은 Access Token을 `Authorization: Bearer` 헤더에 넣어 `GET /userinfo`로 사용자 데이터를 조회합니다.
+
+## 토큰 응답
+
+access_token, token_type, refresh_token, expires_in과 공백으로 구분한 scope를 돌려줍니다. openid로 인가된 코드를 교환할 때만 id_token도 값이 있습니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 120, mono: true },
+    { label: '타입', width: 72, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['access_token', 'String', 'JWT 형식의 Access Token (1시간 유효)'],
+    ['token_type', 'String', '토큰 종류. 늘 Bearer'],
+    ['expires_in', 'Int', 'Access Token 만료까지 남은 초 (3600 = 1시간)'],
+    ['refresh_token', 'String?', 'Refresh Token (30일 유효). Client Credentials에서는 null'],
+    ['scope', 'String', '발급된 권한 범위. 공백으로 구분'],
+    ['id_token', 'String?', 'openid로 인가된 코드를 교환할 때만 값이 있고, 그 밖에는 null'],
+  ]}
+/>
+
+토큰 응답에는 `Cache-Control: no-store`, `Pragma: no-cache` 헤더가 붙습니다.
+
+## 보안
+
+Client Secret은 서버에만 두세요. 브라우저에서 바로 인증하면 PKCE를 쓰세요.
+
+- Client Secret은 브라우저나 모바일 앱에 넣지 않습니다. 환경 변수나 비밀 저장소(vault)에 둡니다.
+- 토큰 교환은 앱의 서버에서 합니다. 인가 서버의 CORS 허용 출처는 DataGSM 서비스로 제한되어 있어 브라우저에서 토큰 엔드포인트를 부를 수 없습니다.
+- 배포 환경에서는 모든 OAuth 요청에 HTTPS를 씁니다. HTTP는 토큰과 비밀번호가 평문으로 오가므로 로컬 개발(localhost)에서만 씁니다.
+- Access Token이 만료되면 Refresh Token으로 새로 받습니다. Refresh Token도 만료되면 사용자가 다시 로그인해야 합니다.
+
+## 기본 주소
+
+`/userinfo`만 사용자 정보 서버에 있고, 나머지는 모두 인가 서버에 있습니다.
+
+<DocsTable
+  columns={[
+    { label: '서버', width: 120 },
+    { label: '주소', mono: true },
+  ]}
+  rows={[
+    ['인가 서버', 'https://oauth.authorization.datagsm.kr'],
+    ['사용자 정보 서버', 'https://oauth.resource.datagsm.kr'],
+  ]}
+/>
+
+## 클라이언트 인증
+
+<DocsTable
+  columns={[
+    { label: '방식', width: 120 },
+    { label: 'Discovery 값', width: 168, mono: true },
+    { label: '쓰는 법' },
+  ]}
+  rows={[
+    ['본문 전달', 'client_secret_post', '본문에 client_secret을 넣습니다'],
+    ['HTTP Basic', 'client_secret_basic', 'Authorization: Basic 헤더를 씁니다'],
+    ['시크릿 없음', 'none', 'PKCE 코드 교환과 토큰 갱신에서 client_secret을 생략합니다'],
+  ]}
+/>
+
+Basic 헤더와 본문 `client_secret`을 함께 보내거나, 본문 `client_id`가 헤더와 다르거나, form에서 같은 파라미터를 두 번 보내면 `invalid_request`입니다. 해석할 수 없는 Basic 헤더는 `401 invalid_client`입니다.
+
+표준 OAuth 라이브러리는 form 형식으로 보내고, 응답은 형식과 상관없이 JSON입니다. JSON 본문은 호환용으로 camelCase 이름(`clientId` 등)과 `scope` 배열도 받지만, 새 연동은 snake_case 이름과 공백으로 구분한 문자열을 쓰세요. form 요청에는 이 별칭이 적용되지 않습니다.
+
+## 오류 형식
+
+토큰 발급 오류는 `error`, `error_description` 필드를 가진 OAuth 표준 형식입니다.
+
+<DocsTable
+  columns={[
+    { label: 'error', width: 168, mono: true },
+    { label: '상태 코드', width: 72, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['invalid_request', '400', '필수 파라미터 누락, 중복 파라미터, 잘못된 요청 형식'],
+    ['invalid_client', '401', '없는 클라이언트 또는 클라이언트 인증 실패'],
+    ['invalid_grant', '400', '코드나 Refresh Token이 유효하지 않음'],
+    ['invalid_scope', '400', '허용 범위를 넘는 scope'],
+    ['unsupported_grant_type', '400', '지원하지 않는 grant_type'],
+  ]}
+/>
+
+인증 흐름 시작의 오류는 JSON이 아니라 redirect_uri나 DataGSM 오류 화면으로 이동하는 302입니다. 자세한 내용은 [인증 흐름 시작](/oauth/http/authorize)을 보세요.
+
+`/v1/oauth/token`을 뺀 엔드포인트는 `Accept` 헤더에 `text/html`이 있으면 OAuth 오류를 JSON 대신 HTML 오류 화면으로 돌려줍니다.
+
+`/userinfo` 인증 실패, 사용자 계정 없음(`404`), 요청 한도 초과(`429`)처럼 OAuth 오류가 아닌 경우는 `status`, `code`, `message` 필드를 가진 공통 응답 형식입니다.
+
+## HTTP 상태 코드
+
+<DocsTable
+  columns={[
+    { label: '상태 코드', width: 72, mono: true },
+    { label: '뜻', width: 216 },
+    { label: '확인할 것' },
+  ]}
+  rows={[
+    [
+      '400',
+      '잘못된 요청 파라미터, 필수 파라미터 누락',
+      '필수 필드가 모두 들어갔는지 요청 파라미터를 확인합니다',
+    ],
+    [
+      '401',
+      '인증 실패 (잘못된 Client ID·Secret, 만료된 토큰 등)',
+      'Client ID와 Secret이 맞는지, 토큰이 유효한지 확인합니다',
+    ],
+    ['403', '권한 범위 부족', '토큰의 scope에 필요한 권한 범위가 있는지 확인합니다'],
+    ['429', '요청 한도 초과', '잠시 뒤 다시 시도합니다'],
+    ['500', '서버 내부 오류', '잠시 뒤 다시 시도하고, 계속되면 지원팀에 문의합니다'],
+  ]}
+/>
+
+필요한 권한 범위는 [권한 범위](/oauth/scopes)를 참고하세요.
+
+## 요청 한도
+
+OAuth 클라이언트마다 분당 300회입니다. 넘으면 `429`로 응답합니다. `/userinfo`는 `X-RateLimit-Limit`, `X-RateLimit-Remaining` 헤더를 함께 보내고, 한도를 넘으면 `Retry-After` 헤더도 보냅니다.
+
+DataGSM 로그인 화면의 로그인 시도는 계정마다 10분에 10회입니다. 넘으면 잠시 뒤 다시 로그인해야 합니다.
+
+## 토큰 유효 기간
+
+Access Token은 1시간, Refresh Token은 30일, Authorization Code는 5분입니다. Refresh Token이 만료되면 사용자가 다시 로그인해야 합니다.
+
+## 다음 단계
+
+- [인증 흐름 시작](/oauth/http/authorize): 사용자 인증과 인가 코드 받기
+- [토큰 교환](/oauth/http/token-exchange): 인가 코드를 Access Token으로 교환
+- [토큰 갱신](/oauth/http/token-refresh): Refresh Token으로 새 Access Token 받기
+- [Client Credentials](/oauth/http/client-credentials): 사용자 없이 클라이언트 자격으로 토큰 받기
+- [사용자 데이터 조회](/oauth/http/userinfo): Access Token으로 사용자 데이터 조회
+- [권한 범위](/oauth/scopes): scope별 응답 범위와 `self_read` 전환 방법
+- [OIDC 가이드](/oauth/oidc): Discovery, `id_token`, 표준 라이브러리 연동
+
+실제 구현은 [OAuth 구현 예제](/oauth/examples)를 참고하세요.

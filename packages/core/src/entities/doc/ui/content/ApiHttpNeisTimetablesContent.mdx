@@ -1,0 +1,99 @@
+{/* Figma "Doc/시간표 데이터 API"(1089:128491) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 응답 형식 문단의 data.timetables는 배지가 아닌 평문이다. 오류 응답 표의 401 밖의 줄과 '파라미터 규칙', '응답 필드' 소제목은 v1(api/http/neis/timetables)을 서버 datagsm-openapi 코드(QueryTimetableReqDto, TimetableInfoResDto, SyncTimetableServiceImpl)에 맞춰 더했다. 응답 형식의 공통 구조 표, 응답 필드 설명의 예시 값, '관련 문서' 소제목도 v1에서 옮겼다. */}
+
+학년·반별 교시와 과목 시간표를 조회합니다.
+
+## 엔드포인트
+
+<CodeBadges items={['GET /v1/neis/timetables', 'neis:read']} />
+
+## 요청 파라미터
+
+<DocsTable
+  columns={[
+    { label: '파라미터', width: 112, mono: true },
+    { label: '타입', width: 72 },
+    { label: '필수 여부', width: 72 },
+    { label: '설명' },
+    { label: '예시', width: 120, mono: true },
+  ]}
+  rows={[
+    ['grade', 'Integer', '필수', '학년 (1~3)', '2'],
+    ['classNum', 'Integer', '필수', '반 (1~4)', '3'],
+    ['date', 'Date', '선택', '이 날짜의 시간표 (ISO 8601)', '2025-12-15'],
+    ['fromDate', 'Date', '선택', '조회 시작 날짜 (ISO 8601)', '2025-12-01'],
+    ['toDate', 'Date', '선택', '조회 종료 날짜 (ISO 8601)', '2025-12-31'],
+  ]}
+/>
+
+## 응답 형식
+
+성공 응답은 공통 응답 구조로 오고, data.timetables에 교시별 시간표 객체 배열이 담깁니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 96, mono: true },
+    { label: '타입', width: 72 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['status', 'String', 'HTTP 상태 코드와 이름 (예: 200 OK)'],
+    ['code', 'Integer', 'HTTP 상태 코드 (예: 200)'],
+    ['message', 'String', '응답 메시지 (예: OK)'],
+    ['data', 'Object', '시간표 응답 객체. timetables에 시간표 객체 배열이 담김'],
+  ]}
+/>
+
+## 오류 응답
+
+<DocsTable
+  columns={[{ label: '코드', width: 64, mono: true }, { label: '뜻' }]}
+  rows={[
+    ['400', 'grade·classNum이 없거나, 날짜가 없거나, 날짜 형식·규칙이 틀렸습니다'],
+    ['401', 'API 키가 유효하지 않거나 만료되었습니다'],
+    ['403', '키에 neis:read 권한 범위가 없습니다'],
+    ['429', '요청량 제한을 넘었습니다'],
+  ]}
+/>
+
+## 파라미터 규칙
+
+- `date`, `fromDate`, `toDate` 중 하나 이상을 꼭 보내야 합니다.
+- `date`와 `fromDate`·`toDate`는 함께 쓸 수 없습니다.
+- `fromDate`와 `toDate`를 함께 보내면 `fromDate`가 더 늦을 수 없고, 기간은 365일 이하여야 합니다.
+- `fromDate`만 보내면 그 날짜 이후, `toDate`만 보내면 그 날짜 이전의 시간표를 모두 돌려줍니다.
+- `grade`와 `classNum`은 범위를 검사하지 않습니다. 맞는 데이터가 없으면 빈 배열이 옵니다.
+- 결과 순서는 정해져 있지 않으니 필요하면 `timetableDate`와 `period`로 정렬하세요.
+
+## 응답 필드
+
+시간표 객체는 아래 필드를 가집니다. 타입 뒤의 `?`는 값이 null일 수 있다는 뜻입니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 136, mono: true },
+    { label: '타입', width: 72 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['timetableId', 'String', '시간표 ID. 학교코드_날짜_학년_반_교시 (예: 7380292_20251215_2_3_1)'],
+    ['schoolCode', 'String', '학교 코드 (7380292)'],
+    ['schoolName', 'String', '학교 이름 (광주소프트웨어마이스터고등학교)'],
+    ['officeCode', 'String', '시도교육청 코드 (F10)'],
+    ['officeName', 'String', '시도교육청 이름 (광주광역시교육청)'],
+    ['timetableDate', 'Date', '시간표 날짜 (예: 2025-12-15)'],
+    ['academicYear', 'String', '학년도 (예: 2025)'],
+    ['semester', 'String?', '학기 (예: 2)'],
+    ['grade', 'Integer', '학년 (예: 2)'],
+    ['classNum', 'Integer', '반 (예: 3)'],
+    ['period', 'Integer', '교시 (예: 1)'],
+    ['subject', 'String?', '과목 이름. 수업이 없는 교시는 공강 (예: 수학)'],
+  ]}
+/>
+
+시간표가 있는 날의 각 학급에는 1교시부터 7교시까지 모든 교시가 들어 있습니다. NEIS에 없는 교시는 `subject`가 `공강`으로 채워지므로, 교시가 빠졌는지로 공강을 판단하던 코드는 `subject` 값을 보도록 바꾸세요.
+
+## 관련 문서
+
+- [NEIS 데이터 OpenAPI 개요](/api/http/neis)
+- [급식 데이터 API](/api/http/neis/meals)
+- [학사일정 데이터 API](/api/http/neis/schedules)

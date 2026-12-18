@@ -1,0 +1,184 @@
+{/* Figma "Doc/학생 데이터 OpenAPI"(1089:127053) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 요청 파라미터 표에 빠진 줄과 '졸업생·자퇴생 조회'부터의 소제목은 v1(api/http/student)을 서버 datagsm-openapi 코드(QueryStudentReqDto, StudentResDto, CreateStudentReqDto, UpdateStudentReqDto)에 맞춰 더했다. 긴 파라미터 이름이 한 줄에 들어가도록 첫 칸을 넓혔다. 첫 문단의 쓰기 안내, 인증의 UUID 문장, 엔드포인트의 student:* 안내, 응답 필드의 specialty·githubId 설명과 '정보 수정 요청' 문단, 수정의 '반을 바꾸면 학과도 바뀜', 쓰기 API의 공통 오류 안내, '변경 이벤트'는 v1에서 되살렸다(서버 StudentResDto, RequestStudentDataEditServiceImpl, ModifyStudentServiceImpl로 확인). 이름·이메일 길이는 v1(10자·25자)이 아니라 서버 CreateStudentReqDto(30자·50자)를 따른다. */}
+
+학생 데이터를 HTTP 요청으로 가져옵니다. 회원가입하고 개인정보 처리방침에 동의한 학생의 데이터만 제공합니다.
+
+쓰기 권한 범위가 있는 API 키로는 학생을 생성하거나 수정할 수도 있습니다. 방법은 아래 '학생 생성', '학생 수정'에 있습니다.
+
+## 인증
+
+모든 요청의 헤더에 API 키를 넣으세요. 만료되었거나 잘못된 키는 401을 받습니다.
+
+<CodeBadges items={['X-API-KEY']} />
+
+API 키는 UUID 형식입니다.
+
+## 엔드포인트
+
+<CodeBadges items={['GET /v1/students', 'student:read']} />
+
+`student:read` 또는 `student:*` 권한 범위가 필요합니다.
+
+## 요청 파라미터
+
+<DocsTable
+  columns={[
+    { label: '파라미터', width: 136, mono: true },
+    { label: '타입', width: 72 },
+    { label: '필수 여부', width: 72 },
+    { label: '설명' },
+    { label: '예시', width: 120, mono: true },
+  ]}
+  rows={[
+    ['studentId', 'Long', '선택', '학생 ID', '1'],
+    ['name', 'String', '선택', '이름 (부분 일치)', '홍길동'],
+    ['email', 'String', '선택', '이메일 (부분 일치)', 'student@gsm.hs.kr'],
+    ['grade', 'Integer', '선택', '학년 (1~3)', '1'],
+    ['classNum', 'Integer', '선택', '반 (1~4)', '1'],
+    ['number', 'Integer', '선택', '번호 (1~18)', '1'],
+    ['sex', 'String', '선택', '성별 (MAN · WOMAN)', 'MAN'],
+    ['role', 'String', '선택', '역할 (아래 역할 표 참고)', 'GENERAL_STUDENT'],
+    ['dormitoryRoom', 'Integer', '선택', '기숙사 호실', '301'],
+    ['specialty', 'String', '선택', '전공 (부분 일치)', '백엔드'],
+    ['major', 'String', '선택', '학과 (SW_DEVELOPMENT · SMART_IOT · AI)', 'SW_DEVELOPMENT'],
+    ['githubId', 'String', '선택', 'GitHub 아이디 (부분 일치)', 'octocat'],
+    ['includeGraduates', 'Boolean', '선택', '졸업생 포함 여부 (기본값 false)', 'false'],
+    ['includeWithdrawn', 'Boolean', '선택', '자퇴생 포함 여부 (기본값 false)', 'false'],
+    ['onlyEnrolled', 'Boolean', '선택', '재학생만 조회 (기본값 false)', 'false'],
+    ['page', 'Integer', '선택', '페이지 번호 (기본값 0)', '0'],
+    ['size', 'Integer', '선택', '페이지 크기 (1~1000, 기본값 300)', '50'],
+    [
+      'sortBy',
+      'String',
+      '선택',
+      '정렬 기준 (ID · NAME · EMAIL · STUDENT_NUMBER · GRADE · CLASS_NUM · NUMBER · MAJOR · ROLE · SEX · DORMITORY_ROOM)',
+      'STUDENT_NUMBER',
+    ],
+    ['sortDirection', 'String', '선택', '정렬 방향 (ASC · DESC, 기본값 ASC)', 'ASC'],
+  ]}
+/>
+
+범위를 벗어난 값(예: `grade=4`, `size=0`)은 400을 받습니다. `sortBy`를 보내지 않으면 순서가 정해지지 않으므로 페이지를 넘겨 가며 읽을 때는 `sortBy`를 함께 보내세요.
+
+## 졸업생·자퇴생 조회
+
+기본값으로 부르면 졸업생과 자퇴생을 뺀 재학생만 옵니다.
+
+- `includeGraduates=true`면 졸업생을, `includeWithdrawn=true`면 자퇴생을 함께 받습니다.
+- `onlyEnrolled=true`면 두 값과 상관없이 재학생만 받습니다.
+- `role=GRADUATE`로 졸업생만 받으려면 `includeGraduates=true`도 보내야 합니다. 자퇴생은 `role=WITHDRAWN`과 `includeWithdrawn=true`를 함께 보냅니다.
+
+조회 결과에는 DataGSM 계정이 연결된 학생만 들어 있습니다.
+
+## 응답 필드
+
+`data`에는 `totalPages`(전체 페이지 수), `totalElements`(전체 학생 수), `students`(학생 배열)가 담깁니다. 학생 객체의 필드는 아래와 같고, 타입 뒤의 `?`는 값이 null일 수 있다는 뜻입니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 136, mono: true },
+    { label: '타입', width: 72 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['id', 'Long', '학생 ID'],
+    ['name', 'String', '이름'],
+    ['sex', 'String', '성별 (MAN · WOMAN)'],
+    ['email', 'String', '이메일'],
+    ['grade', 'Integer?', '학년. 졸업생·자퇴생은 null'],
+    ['classNum', 'Integer?', '반. 졸업생·자퇴생은 null'],
+    ['number', 'Integer?', '번호. 졸업생·자퇴생은 null'],
+    ['studentNumber', 'Integer?', '학번 (예: 1101). 졸업생·자퇴생은 null'],
+    ['major', 'String?', '학과 (SW_DEVELOPMENT · SMART_IOT · AI). 졸업생·자퇴생은 null'],
+    ['specialty', 'String?', '전공. 설정하지 않았거나 졸업생·자퇴생이면 null'],
+    ['role', 'String', '역할 (아래 역할 표 참고)'],
+    ['dormitoryFloor', 'Integer?', '기숙사 층. 기숙사생이 아니면 null'],
+    ['dormitoryRoom', 'Integer?', '기숙사 호실. 기숙사생이 아니면 null'],
+    ['majorClub', 'Object?', '전공 동아리 (id, name, type). 없으면 null'],
+    ['autonomousClub', 'Object?', '창체 동아리 (id, name, type). 없으면 null'],
+    ['githubId', 'String?', 'GitHub 아이디. 설정하지 않았으면 null'],
+    ['githubUrl', 'String?', 'GitHub 프로필 주소. 설정하지 않았으면 null'],
+  ]}
+/>
+
+동아리 객체의 `type`은 `MAJOR_CLUB`(전공동아리) 또는 `AUTONOMOUS_CLUB`(창체동아리)입니다.
+
+관리자가 학생에게 정보 수정을 요청하면 재학생이어도 그 값은 학생이 다시 입력할 때까지 null입니다. 대상은 학번(`grade`, `classNum`, `number`, `studentNumber`), 기숙사(`dormitoryFloor`, `dormitoryRoom`), `majorClub`, `autonomousClub`입니다.
+
+## 역할
+
+<DocsTable
+  columns={[{ label: '값', width: 176, mono: true }, { label: '뜻' }]}
+  rows={[
+    ['GENERAL_STUDENT', '일반학생'],
+    ['STUDENT_COUNCIL', '학생회'],
+    ['DORMITORY_MANAGER', '기숙사자치위원회'],
+    ['GRADUATE', '졸업생'],
+    ['WITHDRAWN', '자퇴생'],
+  ]}
+/>
+
+## 오류 응답
+
+<DocsTable
+  columns={[{ label: '코드', width: 64, mono: true }, { label: '뜻' }]}
+  rows={[
+    ['400', '파라미터 값이 범위를 벗어났거나 형식이 틀렸습니다'],
+    ['401', 'API 키가 없거나 유효하지 않거나 만료되었습니다'],
+    ['403', '키에 student:read 권한 범위가 없습니다'],
+    ['429', '요청량 제한을 넘었습니다'],
+  ]}
+/>
+
+## 학생 생성
+
+<CodeBadges items={['POST /v1/students', 'student:write']} />
+
+`student:write` 또는 `student:*` 권한 범위가 필요하고, 이 권한 범위는 관리자 계정만 발급받을 수 있습니다. 성공하면 `data`에 만든 학생 객체를 돌려줍니다.
+
+<DocsTable
+  columns={[
+    { label: '필드', width: 136, mono: true },
+    { label: '타입', width: 72 },
+    { label: '필수 여부', width: 72 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['name', 'String', '필수', '이름. 30자 이하'],
+    ['sex', 'String', '필수', '성별 (MAN · WOMAN)'],
+    ['email', 'String', '필수', '이메일 형식, 50자 이하'],
+    ['grade', 'Integer', '조건부', '학년 (1~3). 재학생은 필수'],
+    ['classNum', 'Integer', '조건부', '반 (1~4). 재학생은 필수'],
+    ['number', 'Integer', '조건부', '번호 (1~18). 재학생은 필수'],
+    ['role', 'String', '선택', '역할 (기본값 GENERAL_STUDENT)'],
+    ['dormitoryRoomNumber', 'Integer', '선택', '기숙사 호실 (201~518)'],
+    ['majorClubId', 'Long', '선택', '전공 동아리 ID'],
+    ['autonomousClubId', 'Long', '선택', '창체 동아리 ID'],
+    ['specialty', 'String', '선택', '전공. 50자 이하'],
+  ]}
+/>
+
+- 졸업생(`GRADUATE`)은 학번, 기숙사, 동아리 필드를, 자퇴생(`WITHDRAWN`)은 기숙사, 동아리 필드를 보낼 수 없습니다.
+- 학과는 요청으로 받지 않고 반으로 정해집니다. 1·2반은 `SW_DEVELOPMENT`, 3반은 `SMART_IOT`, 4반은 `AI`입니다.
+- `githubId`는 생성할 때 정할 수 없어 학생 수정으로 넣습니다.
+- 만든 학생은 DataGSM 계정이 연결되기 전까지 조회 결과에 나오지 않습니다.
+
+오류: 400(검증 실패, 재학생의 학년·반·번호 누락, 졸업생·자퇴생이 보낼 수 없는 필드), 404(동아리 없음), 409(이미 있는 이메일 또는 학번). 401, 403, 429는 조회와 같습니다.
+
+## 학생 수정
+
+<CodeBadges items={['PUT /v1/students/{studentId}', 'student:write']} />
+
+재학생 정보를 통째로 바꿉니다. 보내지 않은 선택 필드는 기존 값이 남지 않고 null이 되므로, 유지할 값은 조회한 값을 함께 보내세요. 성공하면 `data`에 바뀐 학생 객체를 돌려줍니다.
+
+본문은 학생 생성과 같고 아래만 다릅니다.
+
+- `grade`, `classNum`, `number`, `role`은 필수입니다. `role`은 `GENERAL_STUDENT`, `STUDENT_COUNCIL`, `DORMITORY_MANAGER`만 됩니다.
+- `classNum`을 바꾸면 학과도 그 반에 맞게 바뀝니다.
+- `githubId`(39자 이하, 영문·숫자·하이픈, 하이픈으로 시작하거나 끝날 수 없음)를 넣을 수 있습니다. 보내지 않으면 지워집니다.
+- 졸업생과 자퇴생은 수정할 수 없습니다.
+
+오류: 400(검증 실패, 대상이 졸업생·자퇴생, `role`이 `GRADUATE`·`WITHDRAWN`), 404(학생 또는 동아리 없음), 409(다른 학생이 쓰는 이메일 또는 학번). 401, 403, 429는 조회와 같습니다.
+
+## 변경 이벤트
+
+학생을 생성하거나 수정하면 `student.updated` 이벤트가 발송됩니다. 이벤트 내용은 [학생 이벤트 페이로드](/event/payloads/student)를 보세요.

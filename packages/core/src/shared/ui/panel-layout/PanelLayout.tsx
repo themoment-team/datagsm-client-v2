@@ -6,42 +6,55 @@ import { cva, type VariantProps } from 'class-variance-authority';
 // minmax(0, …)는 긴 글자가 칸을 넓히지 못하게 한다.
 // 최소 폭 1264는 지원하는 가장 좁은 화면 1536(15.6인치 FHD, 125% 배율)에서 사이드바 272를 뺀 본문 폭이다.
 // 그보다 좁으면 AppShell 본문이 가로로 스크롤된다.
-const panelLayoutVariants = cva('grid h-dvh min-w-[1264px] grid-rows-1', {
-  variants: {
-    layout: {
-      // 관련 문서 · 목록 · 상세
-      triple: 'grid-cols-[minmax(0,544fr)_minmax(0,544fr)_minmax(0,560fr)]',
-      // triple에서 관련 문서 칸을 접은 상태 (Figma 970:25486, 72 / 788.5 / 787.5).
-      // 접힌 칸은 72로 고정되고 나머지 두 칸이 남은 폭을 반씩 나눈다. 첫 칸에는 Panel 대신 접힌 Help panel이 들어간다.
-      'triple-collapsed': 'grid-cols-[72px_minmax(0,1fr)_minmax(0,1fr)]',
-      // 넓은 본문 · 오른쪽 상세 (관리자 화면 등)
-      'main-side': 'grid-cols-[minmax(0,1088fr)_minmax(0,560fr)]',
-      // 상태, 내 정보 등
-      half: 'grid-cols-2',
-      // half에서 관련 문서 칸을 접은 상태. 목록만 있는 화면(AI 하네스 저장소 목록 선택 전 등)의 첫 칸이 관련 문서일 때 쓴다.
-      // triple-collapsed와 같이 접힌 칸은 72로 고정되고 나머지 칸이 남은 폭을 모두 쓴다.
-      'half-collapsed': 'grid-cols-[72px_minmax(0,1fr)]',
-      // 불러오기 실패 등
-      single: 'grid-cols-1',
-      // 문서 목록 · 본문 · 관련 문서
-      'docs-toc': 'grid-cols-[minmax(0,320fr)_minmax(0,1088fr)_minmax(0,240fr)]',
-      // 문서 목록 · 본문 · 예시 코드
-      'docs-example': 'grid-cols-[minmax(0,320fr)_minmax(0,768fr)_minmax(0,560fr)]',
+// 구성을 바꾸면 칸 폭이 300ms 동안 이어서 바뀐다(관련 문서 접기·펼치기). 움직임 줄이기 설정이면 바로 바뀐다.
+const panelLayoutVariants = cva(
+  'grid h-dvh min-w-[1264px] grid-rows-1 transition-[grid-template-columns] duration-300 ease-in-out motion-reduce:transition-none',
+  {
+    variants: {
+      layout: {
+        // 관련 문서 · 목록 · 상세
+        // 접힌 구성과 칸 폭이 이어서 바뀌도록 fr 대신 백분율(544 : 544 : 560)로 적는다.
+        // 브라우저는 fr과 px 사이를 이어 주지 못하고, 길이·백분율끼리만 이어 준다. 칸 사이 간격이 없어 fr과 결과가 같다.
+        triple: 'grid-cols-[calc(100%*544/1648)_calc(100%*544/1648)_calc(100%*560/1648)]',
+        // triple에서 관련 문서 칸을 접은 상태 (Figma 970:25486, 72 / 788.5 / 787.5).
+        // 접힌 칸은 72로 고정되고 나머지 두 칸이 남은 폭을 반씩 나눈다. 첫 칸에는 Panel 대신 접힌 Help panel이 들어간다.
+        'triple-collapsed': 'grid-cols-[72px_calc(50%_-_36px)_calc(50%_-_36px)]',
+        // 넓은 본문 · 오른쪽 상세 (관리자 화면 등)
+        'main-side': 'grid-cols-[minmax(0,1088fr)_minmax(0,560fr)]',
+        // 상태, 내 정보 등
+        half: 'grid-cols-2',
+        // half에서 관련 문서 칸을 접은 상태. 목록만 있는 화면(AI 하네스 저장소 목록 선택 전 등)의 첫 칸이 관련 문서일 때 쓴다.
+        // triple-collapsed와 같이 접힌 칸은 72로 고정되고 나머지 칸이 남은 폭을 모두 쓴다.
+        'half-collapsed': 'grid-cols-[72px_minmax(0,1fr)]',
+        // 불러오기 실패 등
+        single: 'grid-cols-1',
+        // 문서 목록 · 본문 · 관련 문서
+        'docs-toc': 'grid-cols-[minmax(0,320fr)_minmax(0,1088fr)_minmax(0,240fr)]',
+        // 문서 목록 · 본문 · 예시 코드
+        'docs-example': 'grid-cols-[minmax(0,320fr)_minmax(0,768fr)_minmax(0,560fr)]',
+        // 문서 목록 · 한 칸 (없는 문서 404, Figma 1761:46945)
+        'docs-single': 'grid-cols-[minmax(0,320fr)_minmax(0,1328fr)]',
+      },
     },
   },
-});
+);
 
 interface PanelLayoutProps {
   // 기본값 없이 화면마다 고른다. Figma 화면마다 구성이 다르기 때문이다.
   layout: NonNullable<VariantProps<typeof panelLayoutVariants>['layout']>;
   children: React.ReactNode;
   className?: string;
+  // 칸 폭을 layout 대신 직접 정할 때 gridTemplateColumns를 넘긴다. 관련 문서 칸 폭 조절(RelatedDocsLayout)이 쓴다.
+  style?: React.CSSProperties;
+  ref?: React.Ref<HTMLDivElement>;
 }
 
 // 사이드바 오른쪽 본문을 칸(Panel)으로 나눈다. 페이지 높이는 화면 높이로 고정되고, 칸마다 따로 스크롤된다.
 // 칸 사이 간격은 없다(Figma 화면 398개 모두 칸이 맞붙어 있다).
-export const PanelLayout = ({ layout, children, className }: PanelLayoutProps) => (
-  <div className={cn(panelLayoutVariants({ layout }), className)}>{children}</div>
+export const PanelLayout = ({ layout, children, className, style, ref }: PanelLayoutProps) => (
+  <div ref={ref} className={cn(panelLayoutVariants({ layout }), className)} style={style}>
+    {children}
+  </div>
 );
 
 interface PanelBaseProps {
@@ -54,7 +67,10 @@ interface PanelBaseProps {
   // 본문이 남은 높이를 모두 차지하게 한다. 그러면 바닥은 본문 길이와 상관없이 칸 끝에 고정된다.
   // 관련 문서 칸('문서 사이트에서 열기'), 높이를 재서 행 수를 정하는 관리자 목록 표(안에서 flex-1)가 쓴다.
   fill?: boolean;
-  // 칸 바깥(section)에 붙는다.
+  // 칸 바깥 요소. 화면의 주 본문 칸 하나만 main으로 바꿔 보조기기가 본문으로 바로 건너뛰게 한다.
+  // 한 화면에 main은 하나뿐이어야 하므로 페이지가 이미 main을 두었으면 쓰지 않는다.
+  as?: 'section' | 'main';
+  // 칸 바깥(section 또는 main)에 붙는다.
   className?: string;
 }
 
@@ -76,10 +92,11 @@ export const Panel = ({
   header,
   footer,
   fill = false,
+  as: Tag = 'section',
   className,
   ...labelProps
 }: PanelProps) => (
-  <section className={cn('flex min-h-0 min-w-0 flex-col gap-8 py-6', className)} {...labelProps}>
+  <Tag className={cn('flex min-h-0 min-w-0 flex-col gap-8 py-6', className)} {...labelProps}>
     {header && <div className="flex shrink-0 flex-col gap-8 px-6">{header}</div>}
     <ScrollArea
       scrollbarInset="panel"
@@ -90,5 +107,5 @@ export const Panel = ({
       {children}
     </ScrollArea>
     {footer && <div className="shrink-0 px-6">{footer}</div>}
-  </section>
+  </Tag>
 );

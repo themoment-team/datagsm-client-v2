@@ -1,0 +1,222 @@
+{/* v1 문서 apps/docs/src/app/oauth/sdk/react/page.mdx를 옮겼다. 컴포넌트·훅·옵션 이름은 datagsm-oauth-sdk-react origin/main(2.0.0)의 src로 확인했다. 코드는 예시 칸(config/oauthSdkReactExamples.ts)에 있다. */}
+
+`@themoment-team/datagsm-oauth-react`는 React 앱에서 DataGSM OAuth 로그인을 붙이는 공식 SDK입니다. 로그인 요청을 만들고 콜백을 검증하는 일은 SDK가 하고, 인가 코드를 토큰으로 바꾸는 일은 앱의 백엔드가 합니다.
+
+## PKCE 기본 적용
+
+별도 설정 없이 PKCE(S256)를 씁니다. 인가 요청에 `code_challenge`와 `code_challenge_method=S256`을 보내 인가 코드를 가로채는 공격을 막습니다. 자세한 내용은 [PKCE 가이드](/oauth/pkce)를 보세요.
+
+## 주요 특징
+
+<DocsTable
+  columns={[{ label: '특징', width: 160 }, { label: '설명' }]}
+  rows={[
+    ['간편한 연동', 'OAuthProvider와 OAuthLoginButton만으로 로그인 버튼을 만듭니다.'],
+    ['PKCE 기본 적용', '설정 없이 PKCE(S256)를 씁니다.'],
+    ['콜백 검증', 'handleOAuthCallback이 state 검증과 저장값 정리를 한 번에 합니다.'],
+    ['OIDC 지원', 'openid를 요청하면 nonce를 만들어 함께 보내고 콜백에서 돌려줍니다.'],
+    ['React Hook', 'useOAuth로 직접 만든 버튼이나 다른 동작에 로그인을 붙입니다.'],
+    ['TypeScript', '모든 컴포넌트와 Hook의 타입을 제공합니다.'],
+  ]}
+/>
+
+## 시스템 요구사항
+
+React 18 이상이 필요하고 19 이상을 권장합니다. 현재 버전은 `2.0.0`이며 npm, yarn, pnpm으로 설치합니다.
+
+PKCE는 Web Crypto(`crypto.subtle`)를 쓰므로 HTTPS 또는 localhost에서만 동작합니다. 로그인 요청 값을 `sessionStorage`에 저장하므로 사이트 데이터가 차단된 브라우저나 스토리지가 막힌 서드파티 iframe에서는 `login()`이 실패합니다.
+
+## 동작 흐름
+
+1. `login()`이 `state`, PKCE `code_verifier`, `openid`를 요청했다면 `nonce`까지 만들어 `sessionStorage`에 저장하고 DataGSM 인가 페이지로 이동합니다.
+2. 사용자가 로그인하고 동의하면 서버가 `redirectUri?code=...&state=...`로 돌려보냅니다. 동의를 거부하면 `redirectUri?error=access_denied&error_description=...&state=...`로 돌려보냅니다.
+3. 콜백 페이지에서 `handleOAuthCallback()`으로 `state`를 검증하고 저장해 둔 `code_verifier`와 `nonce`를 꺼냅니다.
+4. 앱의 백엔드가 `code`와 `code_verifier`로 토큰을 발급받습니다.
+
+## OAuthProvider 설정
+
+앱의 최상단을 `OAuthProvider`로 감싸고 DataGSM 콘솔에서 발급받은 Client ID, 로그인 뒤 돌아올 Redirect URI, 필요한 권한 범위를 넘깁니다.
+
+<DocsTable
+  columns={[
+    { label: 'Prop', width: 144, mono: true },
+    { label: '타입', width: 176, mono: true },
+    { label: '필수', width: 40 },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['clientId', 'string', '필수', 'DataGSM에서 발급받은 Client ID'],
+    [
+      'redirectUri',
+      'string',
+      '필수',
+      '클라이언트에 등록한 Redirect URI 중 하나. 정확히 같아야 합니다.',
+    ],
+    [
+      'authMode',
+      "'PKCE' | 'STANDARD'",
+      '선택',
+      "인가 코드 흐름 방식. 기본값 'PKCE'. 'STANDARD'는 client_secret을 가진 백엔드가 code를 교환할 때만 씁니다.",
+    ],
+    [
+      'scope',
+      'readonly string[]',
+      '선택',
+      '요청할 권한 범위 목록. 값이 같으면 인라인 배열을 넘겨도 login을 다시 만들지 않습니다.',
+    ],
+    [
+      'useNonce',
+      'boolean',
+      '선택',
+      'openid를 요청할 때 nonce를 만들어 함께 보냅니다. 기본값 true.',
+    ],
+    ['issuer', 'string', '선택', '인가 서버 주소. 기본값 https://oauth.authorization.datagsm.kr'],
+    ['authorizationUrl', 'string', '선택', '인가 엔드포인트 전체 주소. issuer보다 우선합니다.'],
+    ['children', 'ReactNode', '필수', 'OAuthProvider 아래에 그릴 컴포넌트'],
+  ]}
+/>
+
+## 로그인 버튼
+
+`OAuthLoginButton`을 누르면 `authMode`에 맞춰 DataGSM 로그인 페이지로 이동합니다. 표준 `button` 속성을 모두 받고, 다음 값을 더 받습니다.
+
+<DocsTable
+  columns={[
+    { label: 'Prop', width: 96, mono: true },
+    { label: '타입', width: 176, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    ['children', 'ReactNode', "버튼 안 내용. 기본값 'Data GSM 로그인'"],
+    [
+      'onClick',
+      '(event) => void',
+      'login 전에 실행합니다. event.preventDefault()를 부르면 로그인을 시작하지 않습니다.',
+    ],
+    ['onError', '(error: unknown) => void', 'login이 실패하면 호출합니다.'],
+  ]}
+/>
+
+## 콜백 처리
+
+`handleOAuthCallback()`은 현재 URL에서 `code`, `state`, `error`를 읽고 `state`를 검증한 뒤 저장해 둔 `code_verifier`와 `nonce`를 돌려줍니다. 저장값은 성공과 실패에 관계없이 지웁니다.
+
+콜백은 한 번만 처리됩니다. 같은 URL을 다시 처리하면 `already_handled`를 돌려주고, 처리한 뒤 주소에서 `code`를 지웠다면 `not_callback`을 돌려줍니다. 그래서 React StrictMode에서 effect가 두 번 실행되어도 이미 쓴 code로 토큰 교환을 다시 시도하지 않습니다.
+
+결과는 `ok`로 나뉩니다. `ok`가 `true`면 `code`, `state`, `codeVerifier`(STANDARD 모드면 `null`), `nonce`(`openid`를 요청하지 않았으면 `null`)가 있고, `false`면 `error`와 `errorDescription`이 있습니다.
+
+<DocsTable
+  columns={[{ label: 'error', width: 144, mono: true }, { label: '의미' }]}
+  rows={[
+    [
+      'not_callback',
+      'URL에 code, state, error가 없습니다. 콜백이 아닌 방문이며 저장값을 그대로 둡니다.',
+    ],
+    ['already_handled', '이미 처리한 콜백 URL입니다. 무시하면 됩니다.'],
+    ['invalid_state', 'state가 다르거나 저장값이 없습니다. CSRF를 의심해야 합니다.'],
+    ['missing_code', '오류도 code도 없는 콜백입니다.'],
+    ['그 밖의 값', '서버가 보낸 값입니다. 사용자가 동의를 거부하면 access_denied입니다.'],
+  ]}
+/>
+
+## 토큰 교환
+
+인가 서버의 CORS 허용 출처는 DataGSM 자사 서비스로 제한되어 있어, 외부 서비스의 브라우저에서는 `/v1/oauth/token`을 직접 부를 수 없습니다. 그래서 이 SDK에는 토큰 교환 함수가 없습니다. 콜백에서 얻은 값을 앱의 백엔드로 보내고 백엔드가 교환하세요.
+
+토큰 요청 본문은 `application/x-www-form-urlencoded`와 `application/json`을 모두 받습니다. 응답은 공통 응답으로 감싸지 않은 토큰 객체이고, 실패하면 `error`와 `error_description`을 돌려줍니다.
+
+- STANDARD 모드로 받은 code는 `client_secret`이 있어야 교환됩니다. `client_secret`은 백엔드에만 두세요.
+- `openid`를 요청했다면 `id_token`을 검증하고 `nonce` 클레임이 콜백에서 받은 `nonce`와 같은지 확인하세요. 자세한 절차는 [OIDC 가이드](/oauth/oidc)에 있습니다.
+
+## 권한 범위
+
+`scope`에는 필요한 값을 적으세요. 표기는 `appId:name`이고 DataGSM 자사 앱의 Application ID는 `datagsm`입니다. `openid`만 접두어가 없습니다.
+
+<DocsTable
+  columns={[{ label: 'scope', width: 200, mono: true }, { label: '설명' }]}
+  rows={[
+    ['datagsm:account_read', '/userinfo 호출 권한과 계정 기본 정보'],
+    ['datagsm:student_read', 'student, teacher 정보'],
+    [
+      'datagsm:club_read',
+      'clubs, student.majorClub, student.autonomousClub 정보. 적어야 부여됩니다.',
+    ],
+    ['datagsm:project_read', 'projects 정보. 적어야 부여됩니다.'],
+    ['openid', 'id_token 발급 요청'],
+  ]}
+/>
+
+요청한 값은 클라이언트에 등록되어 있어야 합니다. 등록되지 않은 값을 요청하면 `invalid_scope`가 됩니다. `openid`는 등록하지 않아도 됩니다.
+
+`scope`를 생략하면 서버는 클라이언트에 등록된 범위에서 `club_read`, `project_read`를 뺀 값을 부여하고, 남는 값이 없으면 `invalid_scope`입니다. `openid`만 요청하면 `account_read`, `student_read` 중 클라이언트가 가진 값을 부여합니다. 둘 다 없으면 등록된 `self_read`를, 그것도 없으면 `invalid_scope`입니다. 전체 목록은 [권한 범위](/oauth/scopes) 문서를 보세요.
+
+## useOAuth
+
+디자인 시스템에 맞춘 버튼을 만들거나 버튼 클릭이 아닌 동작에 로그인을 붙일 때 씁니다. `OAuthProvider` 아래에서만 부를 수 있습니다.
+
+<DocsTable
+  columns={[
+    { label: '반환 값', width: 144, mono: true },
+    { label: '타입', width: 200, mono: true },
+    { label: '설명' },
+  ]}
+  rows={[
+    [
+      'login',
+      '() => Promise<void>',
+      'state, code_verifier, nonce를 저장하고 로그인 페이지로 이동합니다.',
+    ],
+    ['handleCallback', '(url?: string) => OAuthCallbackResult', 'handleOAuthCallback과 같습니다.'],
+    ['getCodeVerifier', '() => string | null', '저장된 PKCE code_verifier를 가져옵니다.'],
+    ['clearVerifier', '() => void', '저장된 PKCE code_verifier를 지웁니다.'],
+    [
+      '그 밖의 값',
+      'OAuthProvider props와 같음',
+      'clientId, redirectUri, authMode, scope, useNonce, issuer, authorizationUrl',
+    ],
+  ]}
+/>
+
+## 함수와 상수
+
+<DocsTable
+  columns={[{ label: '이름', width: 216, mono: true }, { label: '설명' }]}
+  rows={[
+    [
+      'handleOAuthCallback(url?)',
+      '콜백을 검증하고 OAuthCallbackResult를 돌려줍니다. url을 생략하면 현재 주소를 처리하고, location.search나 /callback?code=... 같은 상대 URL도 받습니다.',
+    ],
+    ['parseOAuthCallback(url?)', '검증 없이 code, state, error, errorDescription을 꺼냅니다.'],
+    [
+      'verifyState(receivedState)',
+      'state만 검증해 boolean을 돌려줍니다. 저장된 state는 결과와 관계없이 지웁니다.',
+    ],
+    ['clearAuthorizationRequest()', '저장된 state, code_verifier, nonce를 지웁니다.'],
+    ['DATAGSM_OAUTH_ISSUER', '기본 인가 서버 주소입니다.'],
+  ]}
+/>
+
+타입은 `AuthMode`, `OAuthConfig`, `OAuthContextValue`, `OAuthProviderProps`, `OAuthLoginButtonProps`, `OAuthCallbackParams`, `OAuthCallbackResult`, `OAuthCallbackSuccess`, `OAuthCallbackFailure`, `OAuthCallbackErrorCode`를 내보냅니다.
+
+## 문제 해결
+
+**useOAuth must be used within OAuthProvider**: `useOAuth`나 `OAuthLoginButton`을 쓰는 컴포넌트가 `OAuthProvider` 아래에 있는지 확인하세요.
+
+**login()이 실패합니다**: HTTPS 또는 localhost에서 실행하세요. `http://192.168.x.x:5173` 같은 주소에서는 PKCE를 쓸 수 없습니다. 사이트 데이터 차단 설정과 iframe 환경도 확인하세요. `scope`는 공백으로 합친 문자열이 아니라 값마다 배열 원소로 넘겨야 합니다. 값 안에 공백이 있으면 `login()`이 오류를 던집니다.
+
+**invalid_scope**: 요청한 값이 클라이언트에 등록되지 않았거나, `scope`를 생략했는데 기본으로 줄 값이 없습니다. 콘솔에서 클라이언트에 값을 등록하고 `scope`를 적으세요.
+
+## 1.x에서 2.0.0으로
+
+React SDK에는 Deprecated API가 없습니다. 서버 쪽 변경은 [변경 사항 및 마이그레이션](/migration)을 보세요.
+
+- 기본 `authMode`가 STANDARD에서 PKCE로 바뀌었습니다. `authMode`를 적지 않은 앱은 `code_verifier` 없이 토큰을 교환하면 실패합니다. `client_secret`으로 교환한다면 `authMode="STANDARD"`를 적고, PKCE를 쓴다면 토큰 요청에 `code_verifier`를 더하세요.
+- 기본이 PKCE라 `crypto.subtle`이 필요합니다. HTTP 개발 서버나 HTTP 배포에서는 `login()`이 실패하므로 HTTPS나 localhost로 옮기거나 STANDARD를 적으세요.
+- 모든 인가 요청에 `state`를 붙이고 모드와 관계없이 `sessionStorage`에 저장합니다. 스토리지가 막힌 환경에서는 `login()`이 실패하므로 `onError`나 `catch`로 처리하세요.
+- `handleOAuthCallback()`이 추가되었습니다. `getCodeVerifier()`, `clearVerifier()`는 그대로 동작하지만 `state`를 검증하지 않으므로 `handleOAuthCallback()`으로 바꾸거나 `verifyState()`를 함께 부르세요.
+- `scope`, `useNonce`, `issuer`, `authorizationUrl` props와 `handleCallback`, `parseOAuthCallback`, `verifyState`, `clearAuthorizationRequest`, `DATAGSM_OAUTH_ISSUER`가 추가되었습니다.
+
+## 추가 리소스
+
+- [GitHub 저장소](https://github.com/themoment-team/datagsm-oauth-sdk-react)
+- [GitHub Issues](https://github.com/themoment-team/datagsm-oauth-sdk-react/issues): 문의와 버그 제보
