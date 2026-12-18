@@ -17,6 +17,7 @@ it('예시가 있으면 본문 768 · 예시 560 칸으로 코드 블록을 그�
 
   expect(layoutOf(container).className).toContain('minmax(0,768fr)');
   expect(screen.getByRole('heading', { level: 1, name: 'PKCE 가이드' })).toBeInTheDocument();
+  expect(screen.getByRole('main', { name: 'PKCE 가이드' })).toBeInTheDocument();
   const aside = screen.getByRole('region', { name: '예시' });
   expect(within(aside).getByRole('figure', { name: 'cURL' })).toBeInTheDocument();
 });

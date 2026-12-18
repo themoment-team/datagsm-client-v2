@@ -96,6 +96,20 @@ it('fill이면 본문이 남은 높이를 채워서 바닥이 칸 끝에 고정�
   expect(screen.getByText('목록').parentElement).toHaveClass('min-h-full', 'flex', 'flex-col');
 });
 
+it('기본 칸은 이름 있는 region이고, as="main"이면 본문 랜드마크가 된다', () => {
+  render(
+    <PanelLayout layout="half">
+      <Panel aria-label="목록">목록</Panel>
+      <Panel as="main" aria-label="본문">
+        본문
+      </Panel>
+    </PanelLayout>,
+  );
+
+  expect(screen.getByRole('region', { name: '목록' })).toBeInTheDocument();
+  expect(screen.getByRole('main', { name: '본문' })).toHaveTextContent('본문');
+});
+
 it('칸 이름이 없으면 타입 검사에서 막힌다', () => {
   // @ts-expect-error aria-label이나 aria-labelledby 중 하나는 반드시 넘긴다.
   const unnamed = <Panel>본문</Panel>;
