@@ -18,9 +18,13 @@ test('페이지에 noindex가 붙고 미리보기 정보는 절대 URL로 나간
   );
 });
 
-test('robots.txt는 모든 수집을 막는다', async ({ request }) => {
+// 막으면 검색 로봇이 페이지의 noindex를 읽지 못한다. 알릴 페이지가 없으므로 sitemap은 없다.
+test('robots.txt는 noindex를 읽을 수 있게 수집을 막지 않고 sitemap을 알리지 않는다', async ({
+  request,
+}) => {
   const body = await (await request.get('/robots.txt')).text();
 
-  expect(body).toContain('Disallow: /');
+  expect(body).toContain('Allow: /');
+  expect(body).not.toContain('Disallow');
   expect(body).not.toContain('Sitemap');
 });

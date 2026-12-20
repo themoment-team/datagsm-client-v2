@@ -142,7 +142,7 @@
 
 - 각 앱 루트 레이아웃의 `metadata`는 core `shared/seo`의 `createSiteMetadata`로 만든다. 자기 주소(`APP_*_URL`)가 `metadataBase`가 되어 공유 미리보기(Open Graph)의 주소·이미지가 절대 URL로 나간다. 미리보기 이미지는 모든 앱이 같은 `app/opengraph-image.png`(Figma "Open Graph Image" 프레임을 원본 크기 1920×1080 그대로 내보낸 것)다.
 - 검색 노출은 공개 사이트(docs·status·projects)만 허용한다. 공개 사이트는 `app/robots.ts`(`createPublicRobots`)와 `app/sitemap.ts`(`createSitemap`)를 두고, 페이지마다 `alternates.canonical`을 정한다. canonical을 레이아웃에 두면 모든 하위 페이지가 같은 주소를 가리키므로 두지 않는다. 공개 페이지를 더하면 그 앱 `app/sitemap.ts`의 경로 목록에도 더한다.
-- client·admin·oauth는 `indexable: false`로 모든 페이지에 `noindex, nofollow`를 붙이고 `app/robots.ts`가 `PRIVATE_ROBOTS`로 수집을 막는다. 404는 Next가 `noindex`를 자동으로 붙인다(E2E `seo.spec.ts`가 확인).
+- client·admin·oauth는 `indexable: false`로 모든 페이지에 `noindex, nofollow`를 붙인다. `app/robots.ts`(`PRIVATE_ROBOTS`)는 수집을 허용하고 sitemap만 두지 않는다. robots.txt로 막으면 검색 로봇이 페이지를 열지 않아 `noindex`를 읽지 못하고, 다른 곳에 링크된 주소가 내용 없이 검색 결과에 남는다. 404는 Next가 `noindex`를 자동으로 붙인다(E2E `seo.spec.ts`가 확인).
 - `openGraph`·`robots` 같은 중첩 필드는 하위 세그먼트가 정의하면 합쳐지지 않고 통째로 바뀐다. 페이지에서 정의하면 레이아웃 값을 함께 옮긴다.
 
 ## 보안 헤더와 배포

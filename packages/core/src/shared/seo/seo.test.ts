@@ -51,8 +51,9 @@ describe('robots', () => {
     });
   });
 
-  it('비공개 앱은 모두 막는다', () => {
-    expect(PRIVATE_ROBOTS).toEqual({ rules: { userAgent: '*', disallow: '/' } });
+  // 막으면 검색 로봇이 noindex를 읽지 못하므로, 비공개 앱도 수집은 허용하고 sitemap만 알리지 않는다.
+  it('비공개 앱은 수집을 막지 않고 sitemap을 알리지 않는다', () => {
+    expect(PRIVATE_ROBOTS).toEqual({ rules: { userAgent: '*', allow: '/' } });
   });
 });
 
