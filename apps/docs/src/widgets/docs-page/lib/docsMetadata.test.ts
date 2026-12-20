@@ -20,7 +20,8 @@ it('모든 문서의 제목과 설명이 서로 다르다', () => {
   expect(new Set(paths.map((path) => DOCS_DESCRIPTIONS[path])).size).toBe(paths.length);
 });
 
-it('설명은 검색 결과에서 잘리지 않을 길이다', () => {
+// Google은 설명을 글자 수가 아니라 표시 폭으로 자른다(한글은 대략 60~80자). 120자는 지나치게 긴 설명만 막는 상한이다.
+it('설명이 지나치게 길지 않다', () => {
   for (const path of paths) {
     expect(DOCS_DESCRIPTIONS[path].length, path).toBeLessThanOrEqual(120);
   }
