@@ -8,7 +8,7 @@ import { env } from '@/shared/config';
 
 import '@/_app/styles/globals.css';
 
-// 검색 노출은 공개 사이트(docs·status·projects)만 허용한다. 미리보기 이미지는 app/opengraph-image.png다.
+// 검색 노출은 공개 사이트(docs·status·projects)와 이 앱의 랜딩(/, _pages/home의 metadata)만 허용한다. 미리보기 이미지는 app/opengraph-image.png다.
 export const metadata: Metadata = createSiteMetadata({
   siteUrl: env.APP_CLIENT_URL,
   name: 'DataGSM',
