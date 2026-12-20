@@ -1,15 +1,20 @@
 import { ThemeProvider } from '@datagsm/core/features/theme-toggle';
+import { createSiteMetadata } from '@datagsm/core/shared/seo';
 import { Toaster } from '@datagsm/core/shared/ui/toast';
 import type { Metadata } from 'next';
 
 import { TanStackProvider } from '@/_app/providers';
+import { env } from '@/shared/config';
 
 import '@/_app/styles/globals.css';
 
-export const metadata: Metadata = {
-  title: 'DataGSM Projects',
-  description: 'DataGSM 프로젝트 애플리케이션',
-};
+// 검색 노출은 공개 사이트(docs·status·projects)만 허용한다. 미리보기 이미지는 app/opengraph-image.png다.
+export const metadata: Metadata = createSiteMetadata({
+  siteUrl: env.APP_PROJECTS_URL,
+  name: 'DataGSM Projects',
+  description: 'DataGSM으로 만든 프로젝트를 모아 보는 사이트입니다.',
+  indexable: true,
+});
 
 export const RootLayout = ({
   children,

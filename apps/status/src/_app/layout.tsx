@@ -1,15 +1,20 @@
 import { ThemeProvider } from '@datagsm/core/features/theme-toggle';
+import { createSiteMetadata } from '@datagsm/core/shared/seo';
 import { Toaster } from '@datagsm/core/shared/ui/toast';
 import type { Metadata } from 'next';
 
 import { TanStackProvider } from '@/_app/providers';
+import { env } from '@/shared/config';
 
 import '@/_app/styles/globals.css';
 
-export const metadata: Metadata = {
-  title: 'DataGSM Status',
-  description: 'DataGSM 상태 애플리케이션',
-};
+// 검색 노출은 공개 사이트(docs·status·projects)만 허용한다. 미리보기 이미지는 app/opengraph-image.png다.
+export const metadata: Metadata = createSiteMetadata({
+  siteUrl: env.APP_STATUS_URL,
+  name: 'DataGSM Status',
+  description: 'DataGSM 서버가 정상인지와 응답 속도를 확인할 수 있습니다.',
+  indexable: true,
+});
 
 export const RootLayout = ({
   children,

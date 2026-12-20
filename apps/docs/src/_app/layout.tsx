@@ -1,17 +1,22 @@
 import { ThemeProvider } from '@datagsm/core/features/theme-toggle';
+import { createSiteMetadata } from '@datagsm/core/shared/seo';
 import { Toaster } from '@datagsm/core/shared/ui/toast';
 import type { Metadata } from 'next';
 
 import { TanStackProvider } from '@/_app/providers';
+import { env } from '@/shared/config';
 import { DocsSidebarProvider } from '@/widgets/docs-page';
 
 import '@/_app/styles/globals.css';
 
+// 검색 노출은 공개 사이트(docs·status·projects)만 허용한다. 미리보기 이미지는 app/opengraph-image.png다.
 // 문서 화면은 라우트 파일이 문서 제목을 넘기고(getDocsMetadata) 뒤에 사이트 이름을 붙인다. 홈은 사이트 이름만 쓴다.
-export const metadata: Metadata = {
-  title: { default: 'DataGSM Docs', template: '%s | DataGSM Docs' },
-  description: 'DataGSM 기술 문서',
-};
+export const metadata: Metadata = createSiteMetadata({
+  siteUrl: env.APP_DOCS_URL,
+  name: 'DataGSM Docs',
+  description: 'DataGSM OAuth 로그인과 OpenAPI를 연동하는 방법을 안내하는 기술 문서입니다.',
+  indexable: true,
+});
 
 export const RootLayout = ({
   children,
