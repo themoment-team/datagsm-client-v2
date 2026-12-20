@@ -11,7 +11,8 @@ test('페이지에 noindex가 붙고 미리보기 정보는 절대 URL로 나간
     'content',
     'DataGSM 계정',
   );
-  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', `${origin}`);
+  // og:url은 레이아웃에서 모든 페이지가 물려받으므로 두지 않는다. 공유 플랫폼은 공유한 주소를 쓴다.
+  await expect(page.locator('meta[property="og:url"]')).toHaveCount(0);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     'content',
     new RegExp(`^${origin}/opengraph-image\\.png`),

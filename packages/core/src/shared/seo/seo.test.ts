@@ -22,9 +22,13 @@ describe('createSiteMetadata', () => {
       siteName: 'DataGSM',
       title: 'DataGSM Docs',
       description: '문서 설명',
-      url: '/',
       locale: 'ko_KR',
     });
+  });
+
+  // 레이아웃의 og:url은 모든 하위 페이지가 물려받아 홈을 가리키게 되므로 두지 않는다.
+  it('og:url을 정하지 않는다', () => {
+    expect(createSiteMetadata({ ...site, indexable: true }).openGraph).not.toHaveProperty('url');
   });
 
   it('공개 사이트는 robots를 정하지 않아 색인을 허용한다', () => {

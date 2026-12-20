@@ -14,7 +14,8 @@ test('홈은 제목·설명·canonical·미리보기 정보를 가지고 색인�
     'DataGSM Status',
   );
   await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute('content', 'DataGSM');
-  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', `${origin}`);
+  // og:url은 레이아웃에서 모든 페이지가 물려받으므로 두지 않는다. 공유 플랫폼은 공유한 주소를 쓴다.
+  await expect(page.locator('meta[property="og:url"]')).toHaveCount(0);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     'content',
     new RegExp(`^${origin}/opengraph-image\\.png`),
