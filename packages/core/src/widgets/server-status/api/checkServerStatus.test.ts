@@ -50,6 +50,16 @@ it('2xx가 아닌 응답이면 down이지만 응답 시간은 준다', async () 
   expect(status.latencyMs).toEqual(expect.any(Number));
 });
 
+it('본문 닫기가 실패해도 헤더 기준 상태와 응답 시간을 준다', async () => {
+  const response = new Response('ok', { status: 200 });
+  vi.spyOn(response.body!, 'cancel').mockRejectedValue(new TypeError('terminated'));
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
+
+  const status = await checkServerStatus(server);
+
+  expect(status).toMatchObject({ state: 'up', latencyMs: expect.any(Number) });
+});
+
 it('네트워크 오류나 타임아웃이면 throw하지 않고 down과 null 응답 시간을 준다', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new DOMException('timeout', 'TimeoutError')));
 
