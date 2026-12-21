@@ -91,13 +91,14 @@ interface ClientUsageSectionProps {
 
 // Figma 상세 칸의 '사용량'(1074:52446)과 "사용량 7일"·"사용률 제한에 가까움".
 // 사용량 API(GET /v1/clients/{clientId}/usage)는 서버 PR #521에 있다. 병합 전 서버에서는 실패 안내가 보인다.
-// 기간을 바꾸는 동안에는 이전 기간 값을 두어 칸 높이가 튀지 않게 한다.
+// 기간을 바꾸는 동안에는 이전 기간 값을 두어 칸 높이가 튀지 않게 한다. 그 값은 흐리게 그리고 aria-busy로 알려
+// 새 기간 값으로 읽지 않게 한다.
 export const ClientUsageSection = ({
   clientId,
   period,
   onPeriodChange,
 }: ClientUsageSectionProps) => {
-  const { data, isPending, refetch } = useQuery({
+  const { data, isPending, isPlaceholderData, refetch } = useQuery({
     ...clientQueries.usage(clientId, period),
     placeholderData: keepPreviousData,
   });
@@ -134,7 +135,7 @@ export const ClientUsageSection = ({
     const nearLimit = isNearLimit(data.peakUsagePercent);
 
     return (
-      <>
+      <div className={cn('flex flex-col gap-4', isPlaceholderData && 'opacity-50')}>
         <dl className="flex gap-2">
           <Kpi label="요청" value={formatCount(data.totalRequests)} />
           <Kpi label="최고 사용률" value={formatPercent(data.peakUsagePercent)} alert={nearLimit} />
@@ -151,12 +152,16 @@ export const ClientUsageSection = ({
             보내거나 캐싱하세요.
           </Notice>
         )}
-      </>
+      </div>
     );
   };
 
   return (
-    <section aria-labelledby={TITLE_ID} aria-busy={isPending} className="flex flex-col gap-4">
+    <section
+      aria-labelledby={TITLE_ID}
+      aria-busy={isPending || isPlaceholderData}
+      className="flex flex-col gap-4"
+    >
       <div className="flex items-center justify-between gap-2">
         <h3 id={TITLE_ID} className="text-heading-20 text-foreground">
           사용량

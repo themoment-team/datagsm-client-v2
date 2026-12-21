@@ -181,9 +181,43 @@ it('사용량을 받지 못해도 목록과 상세는 보이고 사용량 자리
   expect(screen.getByRole('region', { name: '급식 알리미 웹' })).toBeInTheDocument();
 });
 
-it('기간을 바꾸면 그 기간 사용량을 받는다', async () => {
+it('기간을 바꾸면 그 기간 사용량을 받고, 받는 동안 이전 기간 값을 바쁨으로 표시한다', async () => {
+  const getDefault = get.getMockImplementation()!;
+  let resolveWeek = () => {};
+  get.mockImplementation((url: string) =>
+    url.endsWith('period=7d')
+      ? new Promise((resolve) => {
+          resolveWeek = () =>
+            resolve(
+              ok(
+                usage({
+                  period: '7d',
+                  bucketSize: '1d',
+                  errorRatePercent: 1.2,
+                  series: [
+                    {
+                      from: '2026-12-19T00:00:00Z',
+                      to: '2026-12-20T00:00:00Z',
+                      totalRequests: 10,
+                      hasFullCoverage: true,
+                    },
+                    {
+                      from: '2026-12-20T00:00:00Z',
+                      to: '2026-12-21T00:00:00Z',
+                      totalRequests: 40,
+                      hasFullCoverage: true,
+                    },
+                  ],
+                }),
+              ),
+            );
+        })
+      : getDefault(url),
+  );
   renderScreen();
   await screen.findByText('0.4%');
+  const section = screen.getByRole('region', { name: '사용량' });
+  expect(section).toHaveAttribute('aria-busy', 'false');
 
   fireEvent.click(screen.getByRole('button', { name: '7일' }));
 
@@ -191,6 +225,12 @@ it('기간을 바꾸면 그 기간 사용량을 받는다', async () => {
     expect(get).toHaveBeenCalledWith(`/v1/clients/${clients[0]!.id}/usage?period=7d`),
   );
   expect(screen.getByRole('button', { name: '7일' })).toHaveAttribute('aria-pressed', 'true');
+  expect(section).toHaveAttribute('aria-busy', 'true');
+  expect(within(section).getByText('0.4%')).toBeInTheDocument();
+
+  resolveWeek();
+  expect(await within(section).findByText('1.2%')).toBeInTheDocument();
+  expect(section).toHaveAttribute('aria-busy', 'false');
 });
 
 it('빈 폼을 제출하면 입력 오류를 보여 주고 만들지 않는다', async () => {
