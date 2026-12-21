@@ -167,6 +167,34 @@ describe('/backend', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it.each(['/backend', '/backend/'])(
+    '%s도 쿠키를 넘기지 않고 토큰을 Authorization 헤더로 바꿔 API 서버 주소로 rewrite한다',
+    async (path) => {
+      const response = await authProxy(
+        request(`${path}?page=2`, {
+          headers: { cookie: 'datagsm_at=token; datagsm_rt=refresh-1' },
+        }),
+      );
+
+      expect(response.headers.get('x-middleware-rewrite')).toBe(
+        `https://api.example/base${path.slice('/backend'.length)}?page=2`,
+      );
+      expect(response.headers.get('x-middleware-request-authorization')).toBe('Bearer token');
+      expect(response.headers.get('x-middleware-override-headers')).not.toContain('cookie');
+    },
+  );
+
+  it('/backend로 온 다른 사이트의 변경 요청도 403으로 막는다', async () => {
+    const response = await authProxy(
+      request('/backend', {
+        method: 'POST',
+        headers: { cookie: 'datagsm_at=token', origin: 'https://evil.example' },
+      }),
+    );
+
+    expect(response.status).toBe(403);
+  });
+
   it('같은 사이트의 변경 요청은 통과시킨다', async () => {
     const response = await authProxy(
       request('/backend/v1/clients', {
