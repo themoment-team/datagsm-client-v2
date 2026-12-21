@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 const VALID = {
   APP_CLIENT_URL: 'http://localhost:3000',
+  APP_STATUS_URL: 'http://localhost:3003',
   STATUS_WEB_BASE_URL: 'http://localhost:8081',
   STATUS_OPENAPI_BASE_URL: 'http://localhost:8082',
   STATUS_OAUTH_AUTHORIZATION_BASE_URL: 'http://localhost:8083',
@@ -17,7 +18,7 @@ beforeEach(() => {
   }
 });
 
-it('APP_CLIENT_URL과 상태 서버 주소만 받는다', async () => {
+it('APP_CLIENT_URL·APP_STATUS_URL과 상태 서버 주소만 받는다', async () => {
   vi.stubEnv('API_BASE_URL', 'http://localhost:8080');
   vi.stubEnv('APP_DOCS_URL', 'http://localhost:3002');
 

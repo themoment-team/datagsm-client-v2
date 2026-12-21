@@ -1,5 +1,6 @@
 import { ThemeProvider } from '@datagsm/core/features/theme-toggle';
 import { buildIdpLogoutUrl } from '@datagsm/core/shared/auth/server';
+import { createSiteMetadata } from '@datagsm/core/shared/seo';
 import { Toaster } from '@datagsm/core/shared/ui/toast';
 import { AppShell } from '@datagsm/core/widgets/app-shell';
 import type { Metadata } from 'next';
@@ -10,10 +11,13 @@ import { env } from '@/shared/config';
 
 import '@/_app/styles/globals.css';
 
-export const metadata: Metadata = {
-  title: 'DataGSM Admin',
-  description: 'DataGSM 관리자 애플리케이션',
-};
+// 검색 노출은 공개 사이트(docs·status·projects)만 허용한다. 미리보기 이미지는 app/opengraph-image.png다.
+export const metadata: Metadata = createSiteMetadata({
+  siteUrl: env.APP_ADMIN_URL,
+  name: 'DataGSM Admin',
+  description: 'DataGSM 서비스를 관리하는 관리자 콘솔입니다.',
+  indexable: false,
+});
 
 export const RootLayout = ({
   children,

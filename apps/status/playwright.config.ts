@@ -27,6 +27,8 @@ export default defineConfig({
       : `pnpm build && pnpm exec next start --port ${port}`,
     url: baseURL,
     env: {
+      // 이 앱의 배포 주소다. 메타데이터의 절대 URL이 띄운 주소를 가리키게 한다.
+      APP_STATUS_URL: baseURL,
       APP_CLIENT_URL: 'http://localhost:3000',
       // 상태 서버는 띄우지 않는다. 화면은 모든 서버를 장애로 표시하고, 검사는 그 상태에서도 통과해야 한다.
       STATUS_WEB_BASE_URL: 'http://localhost:8081',
