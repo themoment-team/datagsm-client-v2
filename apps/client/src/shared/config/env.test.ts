@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 const VALID = {
   API_BASE_URL: 'http://localhost:8080',
+  APP_CLIENT_URL: 'http://localhost:3000',
   OAUTH_AUTHORIZATION_BASE_URL: 'http://localhost:8083',
   OAUTH_CLIENT_ID: 'client-id',
   OAUTH_CLIENT_SECRET: 'client-secret',
@@ -54,6 +55,12 @@ it('상태 서버 base URL이 http(s) URL이 아니면 throw한다', async () =>
   await expect(import('./env')).rejects.toThrow(
     'STATUS_OPENAPI_BASE_URL: http 또는 https URL이어야 합니다',
   );
+});
+
+it('APP_CLIENT_URL이 없으면 throw한다', async () => {
+  vi.stubEnv('APP_CLIENT_URL', undefined);
+
+  await expect(import('./env')).rejects.toThrow('APP_CLIENT_URL: 값이 없습니다');
 });
 
 it('다른 앱 주소(APP_*_URL)는 받지 않는다', async () => {
