@@ -80,7 +80,7 @@ it('titleAdornment는 제목 옆에 두고 제목 글자에는 넣지 않는다'
   expect(heading.parentElement).toHaveTextContent('정보 변경1 / 2');
 });
 
-it('aside를 창 옆(좁은 화면에서는 아래)에 함께 둔다', () => {
+it('aside를 창 옆에 두고, 두 창이 들어가지 않는 1112px 미만에서는 창 대신 aside만 보인다', () => {
   render(
     <AuthWindow
       title="회원가입"
@@ -93,6 +93,17 @@ it('aside를 창 옆(좁은 화면에서는 아래)에 함께 둔다', () => {
   );
 
   const main = screen.getByRole('main');
-  expect(main).toHaveClass('flex-col', 'gap-6', 'xl:flex-row');
+  expect(main).toHaveClass('flex-col', 'gap-6', 'min-[1112px]:flex-row');
   expect(screen.getByRole('region', { name: '개인정보 처리방침' }).parentElement).toBe(main);
+  expect(screen.getByRole('heading', { level: 1 }).parentElement).toHaveClass(
+    'max-[1112px]:hidden',
+  );
+});
+
+it('aside가 없으면 창을 어느 너비에서도 숨기지 않는다', () => {
+  render(<AuthWindow title="회원가입" aside={false} />);
+
+  expect(screen.getByRole('heading', { level: 1 }).parentElement).not.toHaveClass(
+    'max-[1112px]:hidden',
+  );
 });

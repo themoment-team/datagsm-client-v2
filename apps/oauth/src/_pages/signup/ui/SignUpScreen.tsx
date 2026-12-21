@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { formatRemainingTime } from '@datagsm/core/entities/auth-session';
 import { cn } from '@datagsm/core/shared/lib';
@@ -13,6 +13,7 @@ import { TextButton, TextLink } from '@datagsm/core/shared/ui/text-button';
 import { TextField } from '@datagsm/core/shared/ui/text-field';
 import { toast } from '@datagsm/core/shared/ui/toast';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { flushSync } from 'react-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 
@@ -71,7 +72,7 @@ interface SignUpScreenProps {
 // Figma DataGSMv2 "회원가입 / 학생"·"회원가입 / 선생님"과 Flow 9(코드 전송 → 인증 → 처리방침 동의 → 가입), 회원가입 케이스들이다.
 // - 이메일: 아이디 + 고정 도메인 + '코드 전송'(보낸 뒤 '재전송'). 인증을 마치면 이메일·버튼·코드 칸을 잠근다.
 // - 인증 코드: 보내기 전에는 잠겨 있고, 보낸 뒤 칸 오른쪽에 남은 시간을 센다. 8자리를 채우면 바로 확인한다(확인 버튼이 없다).
-// - 처리방침: '전문 보기'는 회원가입 창 옆에 전문 창을 띄운다. '동의합니다'를 누르면 체크된다.
+// - 처리방침: '전문 보기'는 회원가입 창 옆에(좁은 화면에서는 창 자리에) 전문 창을 띄운다. '동의합니다'를 누르면 체크된다.
 // - 가입하기: 처리방침에 동의하기 전에는 비활성(Flow 9 · 1~4)이고, 나머지 칸 오류는 누른 뒤 칸마다 보인다.
 export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
   const screen = SCREEN[objectType];
@@ -96,6 +97,9 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
   const [sending, setSending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [policyOpen, setPolicyOpen] = useState(false);
+  const policyId = useId();
+  const policyButtonRef = useRef<HTMLButtonElement>(null);
+  const policyTitleRef = useRef<HTMLHeadingElement>(null);
   const [done, setDone] = useState(false);
 
   const codeTimer = useCodeTimer({
@@ -194,6 +198,18 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
     void verifyCode(code);
   };
 
+  // 처리방침 창을 열면 포커스를 창 제목으로, 닫으면 '전문 보기'로 옮긴다.
+  // 좁은 화면에서는 창과 폼이 서로 자리를 바꿔 숨겨지므로, 보이는 상태를 먼저 그린 뒤(flushSync) 옮긴다.
+  const openPolicy = () => {
+    flushSync(() => setPolicyOpen(true));
+    policyTitleRef.current?.focus();
+  };
+
+  const closePolicy = () => {
+    flushSync(() => setPolicyOpen(false));
+    policyButtonRef.current?.focus();
+  };
+
   const onSubmit = async (values: z.output<typeof STUDENT_SIGN_UP_SCHEMA>) => {
     setSubmitting(true);
     const result = await createAccount(toCreateAccountRequest(objectType, values)).catch(failed);
@@ -236,10 +252,12 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
       aside={
         policyOpen && (
           <PrivacyPolicyPanel
-            onClose={() => setPolicyOpen(false)}
+            id={policyId}
+            titleRef={policyTitleRef}
+            onClose={closePolicy}
             onAgree={() => {
               setValue('agreed', true, { shouldValidate: true });
-              setPolicyOpen(false);
+              closePolicy();
             }}
           />
         )
@@ -365,7 +383,13 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
               aria-invalid={errors.agreed ? true : undefined}
               className="flex-1"
             />
-            <TextButton type="button" onClick={() => setPolicyOpen(true)}>
+            <TextButton
+              ref={policyButtonRef}
+              type="button"
+              aria-expanded={policyOpen}
+              aria-controls={policyOpen ? policyId : undefined}
+              onClick={openPolicy}
+            >
               전문 보기
             </TextButton>
           </div>

@@ -183,6 +183,37 @@ it('전문 보기로 처리방침 창을 열고, 동의하면 체크하고 닫�
   expect(screen.getByRole('button', { name: '가입하기' })).toBeEnabled();
 });
 
+it('처리방침 창을 열면 제목으로, 닫거나 동의하면 전문 보기로 포커스를 옮기고 열림 상태를 연결한다', () => {
+  renderScreen();
+  const openButton = screen.getByRole('button', { name: '전문 보기' });
+  expect(openButton).toHaveAttribute('aria-expanded', 'false');
+  expect(openButton).not.toHaveAttribute('aria-controls');
+
+  fireEvent.click(openButton);
+  const panel = screen.getByRole('region', { name: '개인정보 처리방침' });
+  expect(openButton).toHaveAttribute('aria-expanded', 'true');
+  expect(openButton).toHaveAttribute('aria-controls', panel.id);
+  expect(within(panel).getByRole('heading', { level: 2 })).toHaveFocus();
+
+  fireEvent.click(within(panel).getByRole('button', { name: '닫기' }));
+  expect(openButton).toHaveFocus();
+  expect(openButton).toHaveAttribute('aria-expanded', 'false');
+
+  fireEvent.click(openButton);
+  fireEvent.click(screen.getByRole('button', { name: '동의합니다' }));
+  expect(openButton).toHaveFocus();
+});
+
+it('처리방침 창이 열려 있어도 폼은 그대로 두어 입력값이 남는다', () => {
+  renderScreen();
+  type(screen.getByLabelText('비밀번호'), 'password1');
+
+  fireEvent.click(screen.getByRole('button', { name: '전문 보기' }));
+  fireEvent.click(screen.getByRole('button', { name: '닫기' }));
+
+  expect(screen.getByLabelText('비밀번호')).toHaveValue('password1');
+});
+
 it('선생님은 성함·소속 부서·소개를 받아 함께 보낸다', async () => {
   createMock.mockResolvedValueOnce({ ok: true });
   renderScreen('TEACHER');
