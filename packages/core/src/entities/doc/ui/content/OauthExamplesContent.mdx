@@ -1,5 +1,7 @@
 {/* Figma "Doc/OAuth 구현 예제"(1089:129741) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 서버 코드와 달라 고친 곳: 인증 방식 칸 "client_secret (레거시)"를 "client_secret"으로(서버는 기밀 클라이언트의 정식 인증으로 받는다), React + Spring Boot (Kotlin) 권장 사례를 "백엔드가 있는 SPA"로(시크릿을 둘 백엔드가 필요하다). 표 아래 문단과 '공통 개념', '보안 권장사항' 아래 소제목은 v1 oauth/examples/page.mdx에서 더했다. */}
-{/* v1에서 더 되살린 곳: 첫 문단 다음 문장, '시나리오별 선택 가이드'·'예제 문서 구성'·'다음 단계' 절, 공통 개념의 'Client ID와 Client Secret', 콜백 처리의 error_description 문장(서버 CompleteOauthConsentServiceImpl은 거부에만 붙이고 OauthAuthorizeErrorRedirect.toClient는 붙이지 않는다), 보안 권장사항의 PKCE·state 목적과 .env.local. 예제 문서 구성은 v1 목록 대신 v2 예제 문서의 실제 절 이름으로 적었다. */}
+{/* v1에서 더 되살린 곳: 첫 문단 다음 문장, '시나리오별 선택 가이드'·'예제 문서 구성'·'다음 단계' 절, 공통 개념의 'Client ID와 Client Secret', 콜백 처리의 error_description 문장(서버 CompleteOauthConsentServiceImpl은 거부에만 붙이고 OauthAuthorizeErrorRedirect.toClient는 붙이지 않는다), 보안 권장사항의 PKCE·state 목적과 .env.local, PKCE 값을 만드는 코드와 .env·.gitignore 예(v1에 없던 base64UrlEncode는 PKCE 가이드 예시와 같게 더했다). 예제 문서 구성은 v1 목록 대신 v2 예제 문서의 실제 절 이름으로 적었다. */}
+
+import { OAUTH_EXAMPLES_CODE } from '../../config/docCodeBlocks';
 
 여러 프레임워크와 아키텍처 패턴으로 만든 OAuth 구현 예제입니다. 프로젝트에 맞는 예제를 골라 시작하세요.
 
@@ -123,6 +125,11 @@ Client Secret과 토큰은 서버에 두고, 브라우저에는 HttpOnly 쿠키�
 
 PKCE는 `code_challenge_method=S256`으로 씁니다. 인가 코드를 가로채는 공격을 막아 주므로 공개 클라이언트와 기밀 클라이언트 모두에 권장합니다. 자세한 구현은 [PKCE 가이드](/oauth/pkce)를 참고하세요. state는 CSRF 공격을 막는 값으로, 요청마다 새로 만들고 콜백에서 한 번 확인한 뒤 지웁니다.
 
+<CodeBlock
+  title="code_verifier·code_challenge 만들기 · TypeScript"
+  code={OAUTH_EXAMPLES_CODE.pkce}
+/>
+
 ### 토큰 저장
 
 토큰과 앱의 세션 값은 HttpOnly, SameSite=Lax 쿠키나 서버 세션에 둡니다. localStorage와 sessionStorage는 XSS로 읽힐 수 있으므로 토큰을 넣지 않습니다. 배포에서는 HTTPS를 쓰고 쿠키에 Secure를 붙입니다.
@@ -130,6 +137,10 @@ PKCE는 `code_challenge_method=S256`으로 씁니다. 인가 코드를 가로채
 ### Client Secret 보호
 
 `client_secret`은 백엔드 환경 변수로만 관리합니다. `REACT_APP_*`, `NEXT_PUBLIC_*`처럼 프론트엔드 번들에 들어가는 변수에 넣지 않고, `.env`와 `.env.local` 파일은 `.gitignore`에 넣어 Git에 올리지 않습니다.
+
+<CodeBlock title=".env · 백엔드" code={OAUTH_EXAMPLES_CODE.env} />
+
+<CodeBlock title=".gitignore" code={OAUTH_EXAMPLES_CODE.gitignore} />
 
 ### 오류 응답
 
