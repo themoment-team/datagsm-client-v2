@@ -1,9 +1,8 @@
 import { useId } from 'react';
 
+import { CodeBlock } from '@datagsm/core/shared/ui/code-block';
 import { Panel, PanelTitle } from '@datagsm/core/shared/ui/panel-layout';
 import { TextAnchor, TextLink } from '@datagsm/core/shared/ui/text-button';
-
-import { CodeBlock } from '@/shared/ui/code-block';
 
 import type { DocsAside } from '../model/docsAside';
 
