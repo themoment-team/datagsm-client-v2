@@ -7,6 +7,7 @@ import {
   clearTokenCookies,
   cookieOptions,
   LOGIN_FLOW_COOKIE,
+  REFRESH_TOKEN_COOKIE,
   setTokenCookies,
 } from './cookies';
 import {
@@ -14,6 +15,7 @@ import {
   createCodeChallenge,
   createRandomToken,
   exchangeCodeForTokens,
+  revokeRefreshToken,
 } from './oauth';
 
 interface LoginFlow {
@@ -133,11 +135,17 @@ export const createAuthRoutes = (env: OauthEnv) => {
     }
   };
 
-  // POST /api/logout → 이 앱의 토큰 쿠키(access, refresh)를 지운다.
-  // 인가 서버(IdP) 세션은 브라우저가 이 요청 전에 직접 끝낸다(features/logout의 LogoutButton).
-  const logout = (request: NextRequest) => {
+  // POST /api/logout → 인가 서버에서 이 로그인의 refresh token을 폐기하고 이 앱의 토큰 쿠키(access, refresh)를 지운다.
+  // 폐기에 실패해도 쿠키는 지운다. 인가 서버(IdP) 세션은 브라우저가 이 요청 전에 직접 끝낸다(features/logout의 LogoutButton).
+  const logout = async (request: NextRequest) => {
     if (request.headers.get('origin') !== request.nextUrl.origin) {
       return new NextResponse(null, { status: 403 });
+    }
+
+    const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
+
+    if (refreshToken) {
+      await revokeRefreshToken(env, refreshToken);
     }
 
     const response = NextResponse.redirect(new URL('/', request.nextUrl.origin), 303);

@@ -187,21 +187,78 @@ describe('callback', () => {
 });
 
 describe('logout', () => {
-  it('같은 사이트의 요청이면 토큰 쿠키를 지우고 홈으로 보낸다', () => {
-    const response = logout(
-      request('/api/logout', { method: 'POST', headers: { origin: 'https://datagsm.kr' } }),
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 200 })),
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('같은 사이트의 요청이면 refresh token을 폐기하고 토큰 쿠키를 지운 뒤 홈으로 보낸다', async () => {
+    const response = await logout(
+      request('/api/logout', {
+        method: 'POST',
+        headers: {
+          origin: 'https://datagsm.kr',
+          cookie: 'datagsm_at=access-1; datagsm_rt=refresh-1',
+        },
+      }),
     );
 
+    expect(fetch).toHaveBeenCalledWith(
+      new URL('https://oauth.example/v1/oauth/revoke'),
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(JSON.parse(vi.mocked(fetch).mock.calls[0]?.[1]?.body as string)).toEqual({
+      token: 'refresh-1',
+      token_type_hint: 'refresh_token',
+      client_id: 'client-id',
+      client_secret: 'client-secret',
+    });
     expect(response.status).toBe(303);
     expect(response.cookies.get('datagsm_at')?.value).toBe('');
     expect(response.cookies.get('datagsm_rt')?.value).toBe('');
   });
 
-  it('다른 사이트에서 온 요청은 403으로 막는다', () => {
-    const response = logout(
-      request('/api/logout', { method: 'POST', headers: { origin: 'https://evil.example' } }),
+  it.each([
+    ['인가 서버가 오류로 응답해도', () => Promise.resolve(new Response(null, { status: 404 }))],
+    ['인가 서버에 닿지 못해도', () => Promise.reject(new TypeError('fetch failed'))],
+  ])('%s 토큰 쿠키를 지우고 로그아웃한다', async (_, respond) => {
+    vi.mocked(fetch).mockImplementationOnce(respond);
+
+    const response = await logout(
+      request('/api/logout', {
+        method: 'POST',
+        headers: { origin: 'https://datagsm.kr', cookie: 'datagsm_rt=refresh-1' },
+      }),
     );
 
+    expect(response.status).toBe(303);
+    expect(response.cookies.get('datagsm_rt')?.value).toBe('');
+  });
+
+  it('refresh token 쿠키가 없으면 폐기 요청 없이 쿠키만 지운다', async () => {
+    const response = await logout(
+      request('/api/logout', { method: 'POST', headers: { origin: 'https://datagsm.kr' } }),
+    );
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(response.status).toBe(303);
+  });
+
+  it('다른 사이트에서 온 요청은 폐기하지 않고 403으로 막는다', async () => {
+    const response = await logout(
+      request('/api/logout', {
+        method: 'POST',
+        headers: { origin: 'https://evil.example', cookie: 'datagsm_rt=refresh-1' },
+      }),
+    );
+
+    expect(fetch).not.toHaveBeenCalled();
     expect(response.status).toBe(403);
   });
 });
