@@ -27,10 +27,14 @@ jobs:
       STATUS_OPENAPI_BASE_URL: http://localhost:8082
       STATUS_OAUTH_AUTHORIZATION_BASE_URL: http://localhost:8083
       STATUS_OAUTH_RESOURCE_BASE_URL: http://localhost:8084
-      # 404 등에서 다른 앱으로 보낼 주소다. docs·status·projects는 client 주소만, oauth는 client·docs·status 주소를 쓴다.
+      # 앱 배포 주소다. 앱마다 자기 주소를 메타데이터(metadataBase, canonical, sitemap, robots)에 쓰고,
+      # 404 등에서 다른 앱으로 보낼 때 status·projects는 client 주소를, oauth는 client·docs·status 주소를 쓴다.
       APP_CLIENT_URL: http://localhost:3000
+      APP_ADMIN_URL: http://localhost:3001
       APP_DOCS_URL: http://localhost:3002
       APP_STATUS_URL: http://localhost:3003
+      APP_OAUTH_URL: http://localhost:3004
+      APP_PROJECTS_URL: http://localhost:3005
       # client·admin이 로그인에 쓰는 OAuth 값이다. oauth는 인가 서버 주소만 쓴다. CI에서는 자리 표시용 값만 넣는다.
       OAUTH_AUTHORIZATION_BASE_URL: http://localhost:8083
       OAUTH_CLIENT_ID: ci-client-id

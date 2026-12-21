@@ -1,16 +1,21 @@
 import { ThemeProvider } from '@datagsm/core/features/theme-toggle';
+import { createSiteMetadata } from '@datagsm/core/shared/seo';
 import { Toaster } from '@datagsm/core/shared/ui/toast';
 import { RelatedDocsWidthScript } from '@datagsm/core/widgets/related-docs';
 import type { Metadata } from 'next';
 
 import { TanStackProvider } from '@/_app/providers';
+import { env } from '@/shared/config';
 
 import '@/_app/styles/globals.css';
 
-export const metadata: Metadata = {
-  title: 'DataGSM Client',
-  description: 'DataGSM 클라이언트 애플리케이션',
-};
+// 검색 노출은 공개 사이트(docs·status·projects)와 이 앱의 랜딩(/, _pages/home의 metadata)만 허용한다. 미리보기 이미지는 app/opengraph-image.png다.
+export const metadata: Metadata = createSiteMetadata({
+  siteUrl: env.APP_CLIENT_URL,
+  name: 'DataGSM',
+  description: '광주소프트웨어마이스터고등학교의 OAuth 로그인과 OpenAPI 서비스입니다.',
+  indexable: false,
+});
 
 export const RootLayout = ({
   children,
