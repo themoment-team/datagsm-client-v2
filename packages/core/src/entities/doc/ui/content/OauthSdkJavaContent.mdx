@@ -95,7 +95,7 @@ Maven Central에 배포하므로 JitPack이나 인증 토큰이 필요 없습니
   ]}
 />
 
-`getLogoutEndpoint()`는 `POST /v1/oauth/logout` 주소입니다. Discovery에는 이 주소가 없어 SDK가 인가 서버 주소에 고정 경로를 붙여 만듭니다. 이 엔드포인트는 브라우저의 SSO 세션 쿠키로 동작하므로 앱 서버에서 부르면 세션이 지워지지 않습니다. 이미 발급된 Access Token은 만료될 때까지 유효하고, Refresh Token도 폐기하지 않습니다. 앱에서 로그아웃할 때는 저장한 Refresh Token을 앱 서버에서 `POST /v1/oauth/revoke`로 폐기하세요([OIDC 가이드](/oauth/oidc)의 로그아웃 절).
+`getLogoutEndpoint()`는 `POST /v1/oauth/logout` 주소입니다. Discovery에는 이 주소가 없어 SDK가 인가 서버 주소에 고정 경로를 붙여 만듭니다. 이 엔드포인트는 브라우저의 SSO 세션 쿠키로 동작하므로 앱 서버에서 부르면 세션이 지워지지 않습니다. 이미 발급된 Access Token은 만료될 때까지 유효하고, Refresh Token도 폐기하지 않습니다. 앱에서 로그아웃할 때는 저장한 Refresh Token을 앱 서버에서 [토큰 폐기](/oauth/http/token-revoke)(`POST /v1/oauth/revoke`)로 폐기하세요.
 
 ## API 레퍼런스
 

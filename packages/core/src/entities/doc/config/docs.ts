@@ -135,6 +135,10 @@ export const DOCS = {
     title: '토큰 갱신',
     load: () => import('../ui/content/OauthHttpTokenRefreshContent.mdx'),
   },
+  '/oauth/http/token-revoke': {
+    title: '토큰 폐기',
+    load: () => import('../ui/content/OauthHttpTokenRevokeContent.mdx'),
+  },
   '/oauth/http/userinfo': {
     title: '사용자 데이터 조회',
     load: () => import('../ui/content/OauthHttpUserinfoContent.mdx'),
