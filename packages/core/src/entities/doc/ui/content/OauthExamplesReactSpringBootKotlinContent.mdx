@@ -85,7 +85,7 @@ React는 인가 요청과 콜백 처리만 하고, Spring Boot(Kotlin)가 client
 
 - 서버의 DB나 세션에 두고 브라우저로 보내지 않습니다.
 - 갱신할 때마다 새 Refresh Token이 오므로(회전) 응답의 새 값으로 바꿔 저장합니다.
-- 같은 토큰으로 동시에 갱신하지 않습니다. 이미 바뀐 토큰을 다시 쓰면 저장된 토큰까지 지워지고 `invalid_grant`가 옵니다.
+- 같은 토큰으로 동시에 갱신하지 않습니다. 이미 바뀐 토큰을 다시 쓰면 그 로그인의 저장된 토큰까지 지워지고 `invalid_grant`가 옵니다.
 - `invalid_grant`면 다시 로그인하게 하고, 429면 토큰을 지우지 않고 잠시 뒤 다시 시도합니다.
 
 자세한 요청과 오류는 [토큰 교환](/oauth/http/token-exchange), [토큰 갱신](/oauth/http/token-refresh), [사용자 데이터 조회](/oauth/http/userinfo)를 참고하세요.
