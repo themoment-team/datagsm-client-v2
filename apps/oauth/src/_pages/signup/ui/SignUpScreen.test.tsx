@@ -380,3 +380,34 @@ it('코드 확인이 네트워크 오류로 실패하면 코드 칸에 알리고
   expect(verifyMock).toHaveBeenCalledTimes(2);
   expect(createMock).not.toHaveBeenCalled();
 });
+
+it('코드를 확인하는 중에 가입하기를 누르면 확인을 다시 보내지 않고 첫 결과를 기다린다', async () => {
+  renderScreen();
+  await sendCode();
+
+  const verify = deferred<{ ok: false; status: number; message: string }>();
+  verifyMock.mockReturnValueOnce(verify.promise);
+  type(textbox('인증 코드'), '25095814');
+  fillPasswordsAndAgree();
+  fireEvent.click(screen.getByRole('button', { name: '가입하기' }));
+
+  // 폼 검증이 끝나 onInvalidSubmit까지 돈 뒤에 센다.
+  expect(await screen.findByText('이메일 인증을 마치세요')).toBeInTheDocument();
+  expect(verifyMock).toHaveBeenCalledTimes(1);
+
+  await act(async () => {
+    verify.resolve({ ok: false, status: 0, message: '' });
+    await verify.promise;
+  });
+  expect(
+    screen.getByText('인증 코드를 확인하지 못했습니다. 코드를 다시 입력하세요'),
+  ).toBeInTheDocument();
+
+  // 첫 확인이 끝난 뒤의 '가입하기'는 다시 확인한다.
+  verifyMock.mockResolvedValueOnce({ ok: true });
+  fireEvent.click(screen.getByRole('button', { name: '가입하기' }));
+
+  expect(await screen.findByText('인증되었습니다')).toBeInTheDocument();
+  expect(verifyMock).toHaveBeenCalledTimes(2);
+  expect(createMock).not.toHaveBeenCalled();
+});

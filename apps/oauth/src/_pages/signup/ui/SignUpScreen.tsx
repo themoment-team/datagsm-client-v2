@@ -29,6 +29,7 @@ import {
   TEACHER_SIGN_UP_SCHEMA,
   toCreateAccountRequest,
 } from '../model/signUpSchema';
+import { usePendingVerify } from '../model/usePendingVerify';
 import { PrivacyPolicyPanel } from './PrivacyPolicyPanel';
 import { SignUpDonePage } from './SignUpDonePage';
 
@@ -102,6 +103,8 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
     onExpire: () => setError('code', { message: MESSAGE.codeExpired }),
   });
 
+  const pendingVerify = usePendingVerify();
+
   const currentEmail = () => parseSchoolEmail(getValues('emailId'));
 
   const unverify = (message: string) => {
@@ -147,7 +150,11 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
     const email = codeTimer.sentTo;
     if (email === null) return;
     const attempt = codeTimer.currentAttempt();
+    // 같은 회차의 같은 코드를 이미 확인하는 중이면(자동 확인 중 '가입하기' 등) 그 결과를 기다린다.
+    const finish = pendingVerify.begin(code, attempt);
+    if (finish === null) return;
     const result = await verifySignUpCode(email, code).catch(failed);
+    finish();
 
     // 확인을 기다리는 동안 코드를 고쳤거나, 이메일을 고쳤거나, 코드를 다시 보냈으면 이 결과는 버린다.
     if (getValues('code') !== code || !codeTimer.isLatest(attempt)) return;
