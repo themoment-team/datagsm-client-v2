@@ -34,5 +34,8 @@ it('예시 칸에 Discovery 응답부터 라이브러리 설정까지 코드 블
   expect(blocks[0]?.querySelector('code')?.textContent).toContain(
     '"code_challenge_methods_supported": ["S256"]',
   );
+  expect(blocks[0]?.querySelector('code')?.textContent).toContain(
+    '"revocation_endpoint": "https://oauth.authorization.datagsm.kr/v1/oauth/revoke"',
+  );
   expect(blocks[1]?.querySelector('code')?.textContent).toContain('&nonce=n-0S6_WzA2Mj');
 });
