@@ -15,11 +15,13 @@ interface ClientCreatedDialogProps {
 }
 
 // Figma "OAuth 클라이언트 만들기 완료"(오른쪽 카드 2/2)와 "케이스 / OAuth 클라이언트 · 시크릿 복사".
-// secret은 이 창을 닫으면 다시 볼 수 없다(서버는 해시만 저장한다).
+// secret은 이 창을 닫으면 다시 볼 수 없다(서버는 해시만 저장한다). 그래서 ESC나 바깥 클릭으로는 닫지 않고
+// '확인'과 닫기 버튼으로만 닫는다.
 export const ClientCreatedDialog = ({ client, onClose }: ClientCreatedDialogProps) => (
   <Dialog
     open
     onClose={onClose}
+    dismissible={false}
     title="클라이언트를 만들었습니다"
     step="2 / 2"
     actions={<Button onClick={onClose}>확인</Button>}

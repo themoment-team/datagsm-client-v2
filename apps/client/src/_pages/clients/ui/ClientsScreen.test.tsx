@@ -259,9 +259,13 @@ it('클라이언트를 만들면 시크릿을 한 번 보여 주고 새 클라�
   expect(within(done).getByText(/클라이언트 시크릿은 다시 볼 수 없습니다/)).toBeInTheDocument();
   expect(screen.getByTestId('layout')).toHaveAttribute('data-section', '보안');
 
+  // 시크릿을 복사하기 전에 ESC로 실수로 닫지 않게 한다.
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+  expect(screen.getByRole('dialog', { name: '클라이언트를 만들었습니다' })).toBeInTheDocument();
+
   fireEvent.click(within(done).getByRole('button', { name: '확인' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  expect(screen.getByRole('region', { name: '새 클라이언트' })).toBeInTheDocument();
+  expect(await screen.findByRole('region', { name: '새 클라이언트' })).toBeInTheDocument();
 });
 
 it('만들기에 실패하면 토스트로 알리고 폼을 남긴다', async () => {
