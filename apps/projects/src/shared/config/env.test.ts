@@ -6,6 +6,7 @@ beforeEach(() => {
   vi.resetModules();
   vi.stubEnv('API_BASE_URL', 'http://localhost:8080');
   vi.stubEnv('APP_CLIENT_URL', 'http://localhost:3000');
+  vi.stubEnv('APP_PROJECTS_URL', 'http://localhost:3005');
 });
 
 it('API_BASE_URL이 없으면 throw한다', async () => {
@@ -26,6 +27,7 @@ it('올바른 값은 그대로 준다', async () => {
   expect(env).toEqual({
     API_BASE_URL: 'http://localhost:8080',
     APP_CLIENT_URL: 'http://localhost:3000',
+    APP_PROJECTS_URL: 'http://localhost:3005',
   });
 });
 
@@ -35,11 +37,17 @@ it('APP_CLIENT_URL이 없으면 throw한다', async () => {
   await expect(import('./env')).rejects.toThrow('APP_CLIENT_URL: 값이 없습니다');
 });
 
+it('APP_PROJECTS_URL이 없으면 throw한다', async () => {
+  vi.stubEnv('APP_PROJECTS_URL', undefined);
+
+  await expect(import('./env')).rejects.toThrow('APP_PROJECTS_URL: 값이 없습니다');
+});
+
 it('로그인 값(OAUTH_*)과 다른 앱 주소는 받지 않는다', async () => {
   vi.stubEnv('OAUTH_CLIENT_ID', 'client-id');
   vi.stubEnv('APP_DOCS_URL', 'http://localhost:3002');
 
   const { env } = await import('./env');
 
-  expect(Object.keys(env).sort()).toEqual(['API_BASE_URL', 'APP_CLIENT_URL']);
+  expect(Object.keys(env).sort()).toEqual(['API_BASE_URL', 'APP_CLIENT_URL', 'APP_PROJECTS_URL']);
 });

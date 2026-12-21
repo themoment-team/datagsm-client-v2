@@ -28,6 +28,8 @@ export default defineConfig({
       : `pnpm build && pnpm exec next start --port ${port}`,
     url: baseURL,
     env: {
+      // 이 앱의 배포 주소다. 메타데이터의 절대 URL이 띄운 주소를 가리키게 한다.
+      APP_OAUTH_URL: baseURL,
       API_BASE_URL: apiBaseURL,
       APP_CLIENT_URL: 'http://localhost:3000',
       APP_DOCS_URL: 'http://localhost:3002',
