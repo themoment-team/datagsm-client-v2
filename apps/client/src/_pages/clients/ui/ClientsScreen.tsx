@@ -53,7 +53,8 @@ export const ClientsScreen = () => {
     <RelatedDocsLayout
       layout={selected ? 'triple' : 'half'}
       // 빈 목록은 Figma처럼 구현 예제를 띄워 첫 클라이언트를 만들 때 참고하게 한다.
-      path={clients?.length === 0 ? '/oauth/examples' : '/oauth/http'}
+      // 폼·완료 창이 열려 있으면 강조할 절이 /oauth/http에 있으므로 목록과 상관없이 그 문서를 띄운다.
+      path={clients?.length === 0 && dialog === null ? '/oauth/examples' : '/oauth/http'}
       section={getHelpSection(dialog, nearLimit)}
       docsBasePath={CONSOLE_ROUTES.docs}
     >

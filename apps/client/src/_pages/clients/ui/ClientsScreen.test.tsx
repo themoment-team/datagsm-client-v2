@@ -155,6 +155,12 @@ it('클라이언트가 없으면 빈 상태와 구현 예제 문서를 두 칸�
   expect(await screen.findByText('클라이언트가 없습니다')).toBeInTheDocument();
   expect(screen.getByTestId('layout')).toHaveAttribute('data-layout', 'half');
   expect(screen.getByTestId('layout')).toHaveAttribute('data-path', '/oauth/examples');
+
+  // 폼을 열면 강조할 절이 있는 /oauth/http로 바꾼다.
+  fireEvent.click(screen.getByRole('button', { name: '추가' }));
+  await screen.findByRole('dialog', { name: '클라이언트 만들기' });
+  expect(screen.getByTestId('layout')).toHaveAttribute('data-path', '/oauth/http');
+  expect(screen.getByTestId('layout')).toHaveAttribute('data-section', '사용 가능한 엔드포인트');
 });
 
 it('사용률이 한도에 가까우면 알리고 관련 문서의 요청 한도 절을 강조한다', async () => {
