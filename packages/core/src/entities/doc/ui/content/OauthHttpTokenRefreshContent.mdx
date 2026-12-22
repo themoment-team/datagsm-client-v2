@@ -63,6 +63,7 @@ Refresh Token으로 새 Access Token과 새 Refresh Token을 받습니다. Acces
 
 - 관리자의 정보 수정 요청이 남은 학생이 갱신하거나, 사용자가 동의한 권한 범위가 클라이언트에서 모두 빠진 경우: 그 계정과 클라이언트의 모든 로그인
 - 비밀번호 변경, 회원 탈퇴: 그 계정의 모든 로그인
+- 관리자의 정보 수정 요청: 요청하는 즉시 그 계정의 모든 로그인과 SSO 세션
 
 앱에서 로그아웃할 때는 저장한 Refresh Token을 [토큰 폐기](/oauth/http/token-revoke)(`POST /v1/oauth/revoke`)로 폐기하세요.
 
