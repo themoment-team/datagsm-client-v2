@@ -1,12 +1,18 @@
 import type { DocsExample } from '@/widgets/docs-page';
 
 // v1 'JavaScript / TypeScript SDK' 문서의 코드 블록을 옮겼다. 쿼리·본문 필드 이름은 서버 datagsm-common DTO와 맞다.
+// v1에서 빠져 있던 .env 설정, 동아리·프로젝트 조회, 프로젝트 수정 예시를 더 옮겼다.
 export const SDK_JAVASCRIPT_EXAMPLES: DocsExample[] = [
   {
     title: '설치',
     code: `npm install @themoment-team/datagsm-openapi
 # pnpm add @themoment-team/datagsm-openapi
 # yarn add @themoment-team/datagsm-openapi`,
+  },
+  {
+    title: '환경 변수 · .env',
+    code: `# 서버에서만 읽습니다. 브라우저 코드에 API 키를 넣지 마세요
+DATAGSM_API_KEY=<API 키>`,
   },
   {
     title: '클라이언트 생성',
@@ -33,6 +39,20 @@ const response = await client.students().getStudents({
 response.data.students.forEach((student: Student) => {
   console.log(student.name, student.studentNumber ?? 'N/A');
 });`,
+  },
+  {
+    title: '동아리·프로젝트 조회',
+    code: `const clubs = await client.clubs().getClubs({
+  clubType: 'MAJOR_CLUB',
+});
+
+const projects = await client.projects().getProjects({
+  projectName: 'DataGSM',
+});
+
+// status를 생략하면 ACTIVE만 조회합니다. 종료된 팀 프로젝트 조회
+const ended = await client.projects().getProjects({ status: 'ENDED', category: 'TEAM' });
+ended.data.projects.forEach((project) => console.log(project.name, project.categories));`,
   },
   {
     title: 'NEIS 조회',
@@ -94,6 +114,16 @@ const project = await client.projects().createProject({
   participantIds: [1, 2],
   categories: ['TEAM', 'CLUB'],
   deploymentUrl: 'https://datagsm.kr',
+});
+
+// 유지할 값은 함께 보냅니다. categories를 빈 배열로 보내면 카테고리를 모두 해제합니다
+await client.projects().updateProject(project.data.id, {
+  name: 'DataGSM',
+  description: '설명 수정',
+  startYear: 2024,
+  clubId: 3,
+  participantIds: [1, 2],
+  categories: [],
 });
 
 // 삭제, 종료, 재개는 본문이 없어 Promise<void>입니다

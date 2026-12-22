@@ -1,6 +1,7 @@
 import type { DocsExample } from '@/widgets/docs-page';
 
 // v1 'Python SDK' 문서의 코드 블록을 옮겼다. 쿼리·본문 필드는 서버 datagsm-common DTO 이름을 snake_case로 바꾼 것이다.
+// v1에서 빠져 있던 환경 변수 설정, 프로젝트 수정, Flask·Django 예시를 더 옮겼다.
 export const SDK_PYTHON_EXAMPLES: DocsExample[] = [
   {
     title: '설치',
@@ -11,6 +12,16 @@ uv pip install datagsm-openapi-sdk
 
 # Poetry
 poetry add datagsm-openapi-sdk`,
+  },
+  {
+    title: '환경 변수 · bash / PowerShell',
+    code: `# Linux, macOS
+export DATAGSM_API_KEY="<API 키>"
+python main.py
+
+# Windows PowerShell
+$env:DATAGSM_API_KEY="<API 키>"
+python main.py`,
   },
   {
     title: '클라이언트 생성',
@@ -125,6 +136,16 @@ project = client.projects.create_project(
     )
 )
 
+# 유지할 값은 함께 보냅니다. categories=[]는 카테고리를 모두 해제합니다
+client.projects.update_project(
+    project.id,
+    ProjectWriteRequest(
+        name="DataGSM", description="설명 수정",
+        start_year=2024, club_id=club.id, participant_ids=[1, 2],
+        categories=[],
+    ),
+)
+
 # 운영 상태는 전용 메서드로 바꿉니다
 client.projects.end_project(project.id, EndProjectRequest(end_year=2025))
 client.projects.reactivate_project(project.id)
@@ -178,5 +199,62 @@ def get_students(grade: int, class_num: int, client: DataGsmClientDep):
         StudentRequest(grade=grade, class_num=class_num)
     )
     return {"students": [s.model_dump() for s in response.students]}`,
+  },
+  {
+    title: 'Flask',
+    code: `import atexit
+import os
+
+from flask import Flask, jsonify, request
+from datagsm_openapi import DataGsmClient, StudentRequest
+
+app = Flask(__name__)
+
+# 클라이언트 하나를 만들어 재사용하고, 프로세스가 끝날 때 정리합니다
+datagsm_client = DataGsmClient(api_key=os.environ["DATAGSM_API_KEY"])
+atexit.register(datagsm_client.close)
+
+@app.route("/students")
+def get_students():
+    response = datagsm_client.students.get_students(
+        StudentRequest(
+            grade=request.args.get("grade", type=int),
+            class_num=request.args.get("class_num", type=int),
+        )
+    )
+    return jsonify({"students": [s.model_dump() for s in response.students]})`,
+  },
+  {
+    title: 'Django',
+    code: `# settings.py
+import os
+
+DATAGSM_API_KEY = os.environ["DATAGSM_API_KEY"]
+
+# views.py
+import atexit
+
+from django.conf import settings
+from django.http import JsonResponse
+from datagsm_openapi import DataGsmClient, StudentRequest
+
+_datagsm_client = None
+
+def get_datagsm_client() -> DataGsmClient:
+    # 처음 부를 때 만들고 이후에는 재사용합니다
+    global _datagsm_client
+    if _datagsm_client is None:
+        _datagsm_client = DataGsmClient(api_key=settings.DATAGSM_API_KEY)
+        atexit.register(_datagsm_client.close)
+    return _datagsm_client
+
+def get_students(request):
+    response = get_datagsm_client().students.get_students(
+        StudentRequest(
+            grade=int(request.GET.get("grade", 1)),
+            class_num=int(request.GET.get("class_num", 1)),
+        )
+    )
+    return JsonResponse({"students": [s.model_dump() for s in response.students]})`,
   },
 ];

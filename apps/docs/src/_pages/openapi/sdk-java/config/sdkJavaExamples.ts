@@ -1,6 +1,7 @@
 import type { DocsExample } from '@/widgets/docs-page';
 
 // v1 'Java / Kotlin SDK' 문서의 코드 블록을 옮겼다. 쿼리·본문 필드 이름은 서버 datagsm-common DTO와 맞다.
+// v1에서 빠져 있던 환경 변수 설정, 재학 상태 필터, Spring Boot 서비스와 Kotlin 설정 예시를 더 옮겼다.
 export const SDK_JAVA_EXAMPLES: DocsExample[] = [
   {
     title: 'Gradle (Kotlin DSL)',
@@ -29,6 +30,16 @@ dependencies {
     <artifactId>datagsm-openapi-sdk-java</artifactId>
     <version>3.0.1</version>
 </dependency>`,
+  },
+  {
+    title: '환경 변수 · bash / PowerShell',
+    code: `# Linux, macOS
+export DATAGSM_API_KEY="<API 키>"
+java -jar your-application.jar
+
+# Windows PowerShell
+$env:DATAGSM_API_KEY="<API 키>"
+java -jar your-application.jar`,
   },
   {
     title: '클라이언트 생성 · Java',
@@ -89,6 +100,26 @@ val response = client.students().getStudents(
 response.students.forEach { student ->
     println("\${student.name} - \${student.studentNumber ?: "N/A"}")
 }`,
+  },
+  {
+    title: '재학 상태 필터 · Java',
+    code: `import team.themoment.datagsm.sdk.openapi.client.StudentApi;
+import team.themoment.datagsm.sdk.openapi.model.EnrollmentFilter;
+
+// 재학생만 조회
+new StudentApi.StudentRequest()
+    .enrollmentFilter(EnrollmentFilter.onlyEnrolled());
+
+// 졸업생 포함 조회
+new StudentApi.StudentRequest()
+    .enrollmentFilter(EnrollmentFilter.detailed().includeGraduates(true));
+
+// 자퇴생 포함 조회
+new StudentApi.StudentRequest()
+    .enrollmentFilter(EnrollmentFilter.detailed().includeWithdrawn(true));
+
+// 필터를 지정하지 않으면 서버 기본값(졸업생, 자퇴생 제외)을 씁니다
+new StudentApi.StudentRequest();`,
   },
   {
     title: '동아리·프로젝트 조회 · Java',
@@ -207,5 +238,77 @@ public class DataGsmConfig {
   api:
     key: \${DATAGSM_API_KEY} # 환경 변수에서 읽습니다
     base-url: https://openapi.datagsm.kr`,
+  },
+  {
+    title: 'Spring Boot 서비스 · Java',
+    code: `import java.util.List;
+import org.springframework.stereotype.Service;
+import team.themoment.datagsm.sdk.openapi.DataGsmOpenApiClient;
+import team.themoment.datagsm.sdk.openapi.client.StudentApi;
+import team.themoment.datagsm.shared.domain.student.dto.response.StudentListResDto;
+import team.themoment.datagsm.shared.domain.student.dto.response.StudentResDto;
+
+@Service
+public class SchoolDataService {
+
+    private final DataGsmOpenApiClient dataGsmClient;
+
+    // Bean으로 등록한 클라이언트를 생성자로 주입받습니다
+    public SchoolDataService(DataGsmOpenApiClient dataGsmClient) {
+        this.dataGsmClient = dataGsmClient;
+    }
+
+    public List<StudentResDto> getStudentsByClass(int grade, int classNum) {
+        StudentListResDto response = dataGsmClient.students().getStudents(
+            new StudentApi.StudentRequest()
+                .grade(grade)
+                .classNum(classNum)
+                .size(50));
+        return response.getStudents();
+    }
+}`,
+  },
+  {
+    title: 'Spring Boot 설정·서비스 · Kotlin',
+    code: `import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.stereotype.Service
+import team.themoment.datagsm.sdk.openapi.DataGsmOpenApiClient
+import team.themoment.datagsm.sdk.openapi.client.StudentApi
+import team.themoment.datagsm.shared.domain.student.dto.response.StudentResDto
+
+// application.yml의 datagsm.api.key, datagsm.api.base-url을 읽습니다
+data class DataGsmProperties(
+    var key: String = "",
+    var baseUrl: String = "",
+)
+
+@Configuration
+class DataGsmConfig {
+
+    @Bean
+    @ConfigurationProperties(prefix = "datagsm.api")
+    fun dataGsmProperties() = DataGsmProperties()
+
+    @Bean
+    fun dataGsmClient(properties: DataGsmProperties): DataGsmOpenApiClient =
+        DataGsmOpenApiClient.builder(properties.key)
+            .baseUrl(properties.baseUrl)
+            .build()
+}
+
+@Service
+class SchoolDataService(
+    private val dataGsmClient: DataGsmOpenApiClient,
+) {
+    fun getStudentsByClass(grade: Int, classNum: Int): List<StudentResDto> =
+        dataGsmClient.students().getStudents(
+            StudentApi.StudentRequest()
+                .grade(grade)
+                .classNum(classNum)
+                .size(50)
+        ).students
+}`,
   },
 ];
