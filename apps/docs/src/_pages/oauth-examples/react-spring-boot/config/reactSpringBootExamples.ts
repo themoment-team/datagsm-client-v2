@@ -57,6 +57,7 @@ import org.springframework.stereotype.Service
 import org.springframework.web.reactive.function.client.WebClient
 import org.springframework.web.reactive.function.client.bodyToMono
 import org.springframework.web.util.UriComponentsBuilder
+import java.time.Duration
 
 @Service
 class OAuthService(
@@ -117,7 +118,8 @@ class OAuthService(
             .bodyValue(mapOf("token" to refreshToken, "client_id" to clientId))
             .retrieve()
             .toBodilessEntity()
-            .block()
+            // 인가 서버가 응답하지 않아도 로그아웃이 멈추지 않게 제한 시간을 둡니다.
+            .block(Duration.ofSeconds(5))
     }
 
     // GET /userinfo (datagsm:account_read가 없으면 403)
