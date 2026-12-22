@@ -60,6 +60,7 @@ export const ClientsScreen = () => {
     >
       <ClientListPanel
         clients={clients}
+        totalElements={list.data?.totalElements}
         isPending={list.isPending}
         onRetry={() => void list.refetch()}
         selectedId={selected?.id ?? null}

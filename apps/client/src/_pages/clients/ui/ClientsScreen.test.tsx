@@ -83,10 +83,13 @@ const usage = (overrides: Partial<ClientUsage> = {}): ClientUsage => ({
 });
 
 let list: OauthClient[];
+// 서버에 있는 전체 개수. 없으면 받은 목록 길이와 같다.
+let listTotal: number | undefined;
 let usageFor: (url: string) => ClientUsage | Error;
 
 beforeEach(() => {
   list = clients;
+  listTotal = undefined;
   usageFor = () => usage();
   get.mockReset();
   post.mockReset();
@@ -96,7 +99,7 @@ beforeEach(() => {
   toast.error.mockReset();
   get.mockImplementation(async (url: string) => {
     if (url === '/v1/clients/my')
-      return ok({ totalPages: 1, totalElements: list.length, clients: list });
+      return ok({ totalPages: 1, totalElements: listTotal ?? list.length, clients: list });
     if (url === '/v1/clients/available-scopes') return ok({ list: availableScopes });
     if (url.includes('/usage')) {
       const result = usageFor(url);
@@ -171,6 +174,20 @@ it('사용률이 한도에 가까우면 알리고 관련 문서의 요청 한도
   await waitFor(() =>
     expect(screen.getByTestId('layout')).toHaveAttribute('data-section', '요청 한도'),
   );
+});
+
+it('서버가 첫 페이지보다 많은 클라이언트를 알려 주면 일부만 보인다고 알린다', async () => {
+  listTotal = 101;
+  renderScreen();
+
+  expect(await screen.findByText(/클라이언트 101개 중 2개만 보입니다/)).toBeInTheDocument();
+});
+
+it('클라이언트가 모두 오면 개수 안내를 띄우지 않는다', async () => {
+  renderScreen();
+
+  await screen.findByRole('button', { name: /급식 알리미 웹/ });
+  expect(screen.queryByText(/개만 보입니다/)).not.toBeInTheDocument();
 });
 
 it('집계되지 않은 구간이 있으면 알리고 그 구간 막대를 따로 표시한다', async () => {

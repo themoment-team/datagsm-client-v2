@@ -13,6 +13,7 @@ const USAGE_STALE_TIME = 60_000;
 
 export const clientQueries = {
   all: () => ['oauth-clients'] as const,
+  // page·size 없이 첫 페이지(서버 기본 100개)만 받는다. 넘는 개수는 목록 칸이 totalElements로 알린다.
   list: () =>
     queryOptions({
       queryKey: [...clientQueries.all(), 'list'],

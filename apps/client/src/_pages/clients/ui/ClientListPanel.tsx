@@ -4,6 +4,7 @@ import { cn } from '@datagsm/core/shared/lib';
 import { Button } from '@datagsm/core/shared/ui/button';
 import { EmptyState } from '@datagsm/core/shared/ui/empty-state';
 import { PlusIcon, ReloadIcon } from '@datagsm/core/shared/ui/icon';
+import { Notice } from '@datagsm/core/shared/ui/notice';
 import { Panel, PanelTitle } from '@datagsm/core/shared/ui/panel-layout';
 import { Skeleton } from '@datagsm/core/shared/ui/skeleton';
 import {
@@ -29,6 +30,8 @@ const SHORT_ID_LENGTH = 8;
 
 interface ClientListPanelProps {
   clients: OauthClient[] | undefined;
+  // 서버에 있는 전체 개수. 목록은 첫 페이지(서버 기본 100개)만 받으므로 clients보다 많을 수 있다.
+  totalElements: number | undefined;
   isPending: boolean;
   onRetry: () => void;
   selectedId: string | null;
@@ -87,6 +90,7 @@ const AddButton = ({ onClick, className }: { onClick: () => void; className?: st
 // Figma "OAuth 클라이언트 / 목록·상세"(1074:52408)의 가운데 칸. 줄을 누르면 오른쪽에 그 클라이언트 상세가 열린다.
 export const ClientListPanel = ({
   clients,
+  totalElements,
   isPending,
   onRetry,
   selectedId,
@@ -181,6 +185,13 @@ export const ClientListPanel = ({
             );
           })}
         </ClientTable>
+        {/* 서버에 계정당 개수 상한이 없어 첫 페이지를 넘을 수 있다. 넘는 클라이언트는 여기서 고칠 수 없음을 알린다. */}
+        {totalElements !== undefined && totalElements > clients.length && (
+          <Notice kind="warning">
+            클라이언트 {formatCount(totalElements)}개 중 {formatCount(clients.length)}개만 보입니다.
+            나머지는 이 화면에서 수정하거나 삭제할 수 없습니다.
+          </Notice>
+        )}
         <AddButton onClick={onCreate} />
       </div>
     );
