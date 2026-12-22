@@ -3,6 +3,7 @@ import type { DocsExample } from '@/widgets/docs-page';
 // v1 oauth/examples/react-spring-boot의 예제 코드를 파일별 코드 블록으로 옮겼다.
 // 파일이 길어 줄 배열 대신 템플릿 문자열로 적는다. 코드 속 `${`와 백틱은 \${, \`로 적는다.
 // 요청 필드와 응답 필드는 서버(datagsm-oauth-authorization, datagsm-oauth-userinfo)와 맞췄다.
+// v1의 hooks/__tests__/useAuth.test.ts를 지금 useAuth(쿠키, 401 뒤 갱신)에 맞춰 옮겼다.
 export const REACT_SPRING_BOOT_EXAMPLES: DocsExample[] = [
   {
     title: 'build.gradle.kts',
@@ -690,6 +691,97 @@ class PkceServiceTest {
         assertEquals("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", challenge)
     }
 }`,
+  },
+  {
+    title: 'hooks/__tests__/useAuth.test.ts',
+    code: `import { act, renderHook, waitFor } from '@testing-library/react';
+
+import { useAuth } from '../useAuth';
+
+const API_BASE_URL = 'http://localhost:8080/api/auth';
+
+const USER = {
+  sub: 'test@gsm.hs.kr',
+  id: 1,
+  email: 'test@gsm.hs.kr',
+  role: 'USER',
+  status: 'ACTIVE',
+  objectType: 'STUDENT',
+  isStudent: true,
+  student: { id: 1, name: '홍길동', grade: 1, classNum: 1, number: 1 },
+  teacher: null,
+  clubs: [],
+  projects: [],
+};
+
+// fetch 응답에서 useAuth가 읽는 값(ok, status, json)만 흉내 냅니다.
+const response = (status: number, body: unknown = {}) =>
+  Promise.resolve({ ok: status >= 200 && status < 300, status, json: async () => body });
+
+const fetchMock = jest.fn();
+
+beforeAll(() => {
+  global.fetch = fetchMock;
+  // jsdom에는 Web Locks가 없으므로 콜백을 바로 실행하게 바꿉니다.
+  Object.defineProperty(navigator, 'locks', {
+    configurable: true,
+    value: { request: (_name: string, callback: () => unknown) => callback() },
+  });
+});
+
+beforeEach(() => {
+  fetchMock.mockReset();
+});
+
+it('쿠키를 실어 현재 사용자를 불러온다', async () => {
+  fetchMock.mockReturnValueOnce(response(200, USER));
+
+  const { result } = renderHook(() => useAuth());
+
+  await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+  expect(result.current.user?.student?.name).toBe('홍길동');
+  expect(fetchMock).toHaveBeenCalledWith(API_BASE_URL + '/me', { credentials: 'include' });
+});
+
+it('access_token이 만료되면 갱신한 뒤 한 번 더 부른다', async () => {
+  fetchMock
+    .mockReturnValueOnce(response(401))
+    .mockReturnValueOnce(response(200))
+    .mockReturnValueOnce(response(200, USER));
+
+  const { result } = renderHook(() => useAuth());
+
+  await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+  expect(fetchMock).toHaveBeenNthCalledWith(2, API_BASE_URL + '/refresh', {
+    method: 'POST',
+    credentials: 'include',
+  });
+});
+
+it('갱신도 401이면 로그인하지 않은 상태로 둔다', async () => {
+  fetchMock.mockReturnValueOnce(response(401)).mockReturnValueOnce(response(401));
+
+  const { result } = renderHook(() => useAuth());
+
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.isAuthenticated).toBe(false);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+it('로그아웃하면 BFF에 알리고 사용자를 지운다', async () => {
+  fetchMock.mockReturnValueOnce(response(200, USER)).mockReturnValueOnce(response(204));
+
+  const { result } = renderHook(() => useAuth());
+  await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+
+  await act(() => result.current.logout());
+
+  expect(result.current.user).toBeNull();
+  expect(fetchMock).toHaveBeenLastCalledWith(API_BASE_URL + '/logout', {
+    method: 'POST',
+    credentials: 'include',
+  });
+});`,
   },
   {
     title: '실행',

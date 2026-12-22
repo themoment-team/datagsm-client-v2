@@ -4,6 +4,7 @@ import type { DocsExample } from '@/widgets/docs-page';
 // 파일이 길어 줄 배열 대신 템플릿 문자열로 적는다. 코드 속 `${`는 \${로 적는다.
 // v1에서 고친 것: 대시보드의 innerHTML 출력(XSS), 로그인 때 세션 ID 재발급(세션 고정),
 // SESSION_SECRET 기본값, 서버 오류 문구 노출, 지원이 끝난 csurf.
+// v1의 session-timeout.ts를 옮기고, csrf-protection.ts는 csurf 대신 Origin 확인으로 바꿔 옮겼다.
 export const VANILLA_NESTJS_EXAMPLES: DocsExample[] = [
   {
     title: 'index.html',
@@ -636,6 +637,59 @@ app.use(
     cookie: { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' },
   }),
 );`,
+  },
+  {
+    title: 'csrf-protection.ts',
+    code: `import type { NextFunction, Request, Response } from 'express';
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+// 상태를 바꾸는 요청은 Origin 헤더가 프론트엔드 주소일 때만 받습니다.
+// 브라우저는 POST에 Origin을 붙이므로 다른 사이트가 세션 쿠키를 실어 보낸 요청을 막습니다.
+// main.ts에서 app.use(originCheck(process.env.FRONTEND_URL!))로 붙입니다.
+export function originCheck(allowedOrigin: string) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (SAFE_METHODS.has(req.method) || req.get('origin') === allowedOrigin) {
+      return next();
+    }
+    res.status(403).json({ message: '허용하지 않은 요청입니다.' });
+  };
+}`,
+  },
+  {
+    title: 'session-timeout.ts',
+    code: `import type { NextFunction, Request, Response } from 'express';
+import { SESSION_COOKIE_NAME } from './auth/guards/session.guard';
+
+declare module 'express-session' {
+  interface SessionData {
+    lastActivity: number;
+  }
+}
+
+// 마지막 요청 뒤 timeoutMs 동안 요청이 없으면 세션을 끝냅니다(쿠키 maxAge와 별개인 유휴 만료).
+// main.ts에서 session(...) 다음에 app.use(sessionTimeout(30 * 60 * 1000))로 붙입니다.
+export function sessionTimeout(timeoutMs: number) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    // 로그인한 세션만 봅니다.
+    if (!req.session.userId) {
+      return next();
+    }
+
+    const now = Date.now();
+    const lastActivity = req.session.lastActivity ?? now;
+    if (now - lastActivity > timeoutMs) {
+      // 세션을 지운 뒤 401을 보내면 dashboard.js가 로그인 페이지로 보냅니다.
+      return req.session.destroy(() => {
+        res.clearCookie(SESSION_COOKIE_NAME);
+        res.status(401).json({ message: '세션이 만료되었습니다. 다시 로그인해 주세요.' });
+      });
+    }
+
+    req.session.lastActivity = now;
+    next();
+  };
+}`,
   },
   {
     title: '.env',
