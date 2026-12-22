@@ -131,9 +131,11 @@ export const refreshTokens = (env: OauthEnv, refreshToken: string) => {
 // 이 로그인의 refresh token을 인가 서버에서 폐기한다(RFC 7009). 로그인마다 따로 저장되므로
 // 같은 사용자의 다른 기기·앱(client·admin) 로그인은 남는다. 로그아웃은 폐기 결과와 상관없이
 // 진행해야 하므로 실패해도 던지지 않는다. 폐기하지 못한 토큰은 만료(30일)까지 인가 서버에 남는다.
+// 시크릿 오류(401)나 서버 미배포(404)로 폐기가 늘 실패해도 알 수 있게 상태 코드와 오류 이름만 남긴다.
+// 토큰과 시크릿은 로그에 넣지 않는다.
 export const revokeRefreshToken = async (env: OauthEnv, refreshToken: string) => {
   try {
-    await fetch(new URL('/v1/oauth/revoke', env.OAUTH_AUTHORIZATION_BASE_URL), {
+    const response = await fetch(new URL('/v1/oauth/revoke', env.OAUTH_AUTHORIZATION_BASE_URL), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -145,8 +147,15 @@ export const revokeRefreshToken = async (env: OauthEnv, refreshToken: string) =>
       cache: 'no-store',
       signal: AbortSignal.timeout(5000),
     });
-  } catch {
+
+    if (!response.ok) {
+      console.warn(`Refresh token revoke failed with status ${response.status}`);
+    }
+  } catch (error) {
     // 네트워크 오류와 시간 초과도 로그아웃을 막지 않는다.
+    console.warn(
+      `Refresh token revoke failed: ${error instanceof Error ? error.name : 'unknown error'}`,
+    );
   }
 };
 

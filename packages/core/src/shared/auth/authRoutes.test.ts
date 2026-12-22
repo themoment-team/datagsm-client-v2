@@ -196,6 +196,8 @@ describe('logout', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('같은 사이트의 요청이면 refresh token을 폐기하고 토큰 쿠키를 지운 뒤 홈으로 보낸다', async () => {
@@ -228,6 +230,7 @@ describe('logout', () => {
     ['인가 서버가 오류로 응답해도', () => Promise.resolve(new Response(null, { status: 404 }))],
     ['인가 서버에 닿지 못해도', () => Promise.reject(new TypeError('fetch failed'))],
   ])('%s 토큰 쿠키를 지우고 로그아웃한다', async (_, respond) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.mocked(fetch).mockImplementationOnce(respond);
 
     const response = await logout(
@@ -237,6 +240,38 @@ describe('logout', () => {
       }),
     );
 
+    expect(response.status).toBe(303);
+    expect(response.cookies.get('datagsm_rt')?.value).toBe('');
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.calls[0]?.join(' ')).not.toContain('refresh-1');
+  });
+
+  it('인가 서버가 응답하지 않으면 5초 뒤 폐기를 포기하고 로그아웃한다', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    // 가짜 타이머로 시간을 넘길 수 있게 AbortSignal.timeout을 setTimeout으로 바꾼다.
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException('timed out', 'TimeoutError')), ms);
+      return controller.signal;
+    });
+    vi.mocked(fetch).mockImplementationOnce(
+      (_, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+        }),
+    );
+
+    const pending = logout(
+      request('/api/logout', {
+        method: 'POST',
+        headers: { origin: 'https://datagsm.kr', cookie: 'datagsm_rt=refresh-1' },
+      }),
+    );
+    await vi.advanceTimersByTimeAsync(5000);
+    const response = await pending;
+
+    expect(timeout).toHaveBeenCalledWith(5000);
     expect(response.status).toBe(303);
     expect(response.cookies.get('datagsm_rt')?.value).toBe('');
   });
