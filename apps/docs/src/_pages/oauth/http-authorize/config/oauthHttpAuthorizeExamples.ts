@@ -1,6 +1,7 @@
 import type { DocsExample } from '@/widgets/docs-page';
 
 // v1 문서 oauth/http/authorize의 예시 코드다. 콜백 주소는 서버 오류 이동(redirect_uri에 error·state)에 맞췄다.
+// 'URL 만들기 · 서드파티 권한 범위 (JavaScript)'는 v1의 'URL 구성 (서드파티 권한 범위)'를 옮겼고, 권한 범위 값은 서드파티 권한 범위 문서와 맞췄다.
 export const OAUTH_HTTP_AUTHORIZE_EXAMPLES: DocsExample[] = [
   {
     title: '요청 URL',
@@ -53,6 +54,21 @@ export const OAUTH_HTTP_AUTHORIZE_EXAMPLES: DocsExample[] = [
       "  scope: 'datagsm:account_read datagsm:student_read',",
       '  code_challenge: codeChallenge,',
       "  code_challenge_method: 'S256',",
+      '});',
+      '',
+      'window.location.href = `https://oauth.authorization.datagsm.kr/v1/oauth/authorize?${params}`;',
+    ].join('\n'),
+  },
+  {
+    title: 'URL 만들기 · 서드파티 권한 범위 (JavaScript)',
+    code: [
+      '// 외부 애플리케이션이 정의한 권한 범위는 {applicationId}:{scopeName} 형식으로 보냅니다.',
+      '// state와 PKCE 값은 위 예제처럼 함께 넣으세요.',
+      'const params = new URLSearchParams({',
+      "  client_id: 'your-client-id',",
+      "  redirect_uri: 'https://your-app.com/callback',",
+      "  response_type: 'code',",
+      "  scope: '7a1e5c3b-2f4d-4c1a-9b8e-3d5f6a7b8c9d:meal-alert',",
       '});',
       '',
       'window.location.href = `https://oauth.authorization.datagsm.kr/v1/oauth/authorize?${params}`;',
