@@ -50,6 +50,8 @@ export type UsagePeriod = '24h' | '7d' | '30d';
 
 // GET /v1/clients/{clientId}/usage(서버 PR #521, 아직 develop에 없음). 시각은 ISO 문자열(UTC)이다.
 // 24h는 1시간 구간 24개, 7d·30d는 1일 구간 7·30개이고 구간은 지금 시각에서 거꾸로 잘라 만든다(달력 날짜가 아니다).
+// hasFullCoverage가 false면 서버가 그 구간의 일부 분을 기록하지 못했다(기록 실패, 서버 중단). 그 구간 값은 일부만 센 것이다.
+// 기간의 hasFullCoverage는 모든 구간이 true일 때만 true다.
 export interface ClientUsagePoint {
   from: string;
   to: string;

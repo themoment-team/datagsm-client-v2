@@ -173,6 +173,35 @@ it('사용률이 한도에 가까우면 알리고 관련 문서의 요청 한도
   );
 });
 
+it('집계되지 않은 구간이 있으면 알리고 그 구간 막대를 따로 표시한다', async () => {
+  usageFor = () =>
+    usage({
+      hasFullCoverage: false,
+      series: [
+        { from: 'a', to: 'b', totalRequests: 10, hasFullCoverage: false },
+        { from: 'b', to: 'c', totalRequests: 40, hasFullCoverage: true },
+      ],
+    });
+  renderScreen();
+
+  const section = await screen.findByRole('region', { name: '사용량' });
+  expect(await within(section).findByText(/일부 구간이 집계되지 않아/)).toBeInTheDocument();
+  const chart = within(section).getByRole('img');
+  expect(chart).toHaveAccessibleName(/집계되지 않은 구간은 점선으로 표시합니다/);
+  const bars = chart.querySelectorAll('[data-covered]');
+  expect(bars[0]).toHaveAttribute('data-covered', 'false');
+  expect(bars[0]).toHaveClass('border-dashed');
+  expect(bars[1]).toHaveAttribute('data-covered', 'true');
+});
+
+it('모든 구간이 집계되었으면 집계 안내를 띄우지 않는다', async () => {
+  renderScreen();
+
+  const section = await screen.findByRole('region', { name: '사용량' });
+  await within(section).findByText('0.4%');
+  expect(within(section).queryByText(/일부 구간이 집계되지 않아/)).not.toBeInTheDocument();
+});
+
 it('사용량을 받지 못해도 목록과 상세는 보이고 사용량 자리만 실패를 알린다', async () => {
   usageFor = () => new ApiError({ status: 404, code: 'ERR_BAD_REQUEST', message: 'Not Found' });
   renderScreen();
