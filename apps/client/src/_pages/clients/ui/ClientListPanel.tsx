@@ -185,7 +185,7 @@ export const ClientListPanel = ({
             );
           })}
         </ClientTable>
-        {/* 서버에 계정당 개수 상한이 없어 첫 페이지를 넘을 수 있다. 넘는 클라이언트는 여기서 고칠 수 없음을 알린다. */}
+        {/* 서버 상한(계정당 50개, datagsm-server#528)이 생기기 전에 만든 클라이언트는 첫 페이지를 넘을 수 있다. 넘는 클라이언트는 여기서 고칠 수 없음을 알린다. */}
         {totalElements !== undefined && totalElements > clients.length && (
           <Notice kind="warning">
             클라이언트 {formatCount(totalElements)}개 중 {formatCount(clients.length)}개만 보입니다.

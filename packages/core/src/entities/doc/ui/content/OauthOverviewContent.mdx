@@ -1,4 +1,4 @@
-{/* v1 문서 apps/docs/src/app/oauth/page.mdx 본문을 옮겼다. Figma에 화면이 없다. 유효기간·요청 한도·권한 범위 규칙은 서버 코드(datagsm-oauth-authorization)로 확인했다. */}
+{/* v1 문서 apps/docs/src/app/oauth/page.mdx 본문을 옮겼다. Figma에 화면이 없다. 유효기간·요청 한도·권한 범위 규칙은 서버 코드(datagsm-oauth-authorization)로, 계정당 클라이언트 수는 datagsm-web CreateClientServiceImpl로 확인했다. */}
 {/* 흐름 그림(mermaid)과 state 예제 코드는 옮기지 않았다. 흐름은 번호 목록으로, state 처리는 문장으로 적었다. */}
 
 DataGSM OAuth는 OAuth 2.0 Authorization Code 흐름과 OpenID Connect를 지원하는 인증 시스템입니다. 사용자는 DataGSM 계정으로 다른 서비스에 로그인하고, 서비스는 사용자가 동의한 범위 안에서 사용자 데이터를 읽습니다. 비밀번호를 서비스와 나누지 않아도 됩니다.
@@ -39,7 +39,7 @@ DataGSM OAuth는 OAuth 2.0 Authorization Code 흐름과 OpenID Connect를 지원
     ['리다이렉트 URI', '클라이언트에 미리 등록한 주소와 정확히 같아야 합니다'],
     [
       '클라이언트 등록',
-      'DataGSM 콘솔의 OAuth 클라이언트 메뉴에서 Client ID와 Client Secret을 발급받습니다',
+      'DataGSM 콘솔의 OAuth 클라이언트 메뉴에서 Client ID와 Client Secret을 발급받습니다. 계정당 최대 50개까지 만들 수 있습니다',
     ],
   ]}
 />
