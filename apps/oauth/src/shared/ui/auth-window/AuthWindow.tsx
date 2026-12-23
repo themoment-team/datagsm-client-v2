@@ -20,7 +20,7 @@ interface AuthWindowProps {
   titleAdornment?: ReactNode;
   description?: ReactNode;
   children?: ReactNode;
-  // 창 오른쪽 24 간격에 나란히 띄우는 보조 창(AuthPanel). 화면이 좁으면 창 아래로 내려간다.
+  // 창 오른쪽 24 간격에 나란히 띄우는 보조 창(AuthPanel). 두 창이 들어가지 않는 화면에서는 창 자리에 대신 보인다.
   aside?: ReactNode;
   className?: string;
 }
@@ -30,7 +30,11 @@ interface AuthWindowProps {
 // 창 안은 Brand, 제목(h1), 안내 문구(description), children 순서로 16 간격이다. Figma 설명은 "간격 24"지만 일곱 상태의 실제 값이 모두 16이라 16을 따른다.
 // description은 제목 바로 아래 흐린 본문이다(Expired·Unavailable·Invalid의 text). 요청 문구처럼 흐리지 않은 본문은 children으로 넘긴다.
 // children은 창의 flex 항목으로 바로 들어가므로 덩어리(요청 문구와 목록, 폼, 버튼 줄)를 형제로 넘기면 16 간격이 생긴다.
-// aside가 있으면 Figma "Flow 9 · 4. 개인정보 처리방침"처럼 두 창을 가로로 놓는다. 두 창(528 × 2 + 24)이 들어가는 xl부터 나란히 둔다.
+// aside가 있으면 Figma "Flow 9 · 4. 개인정보 처리방침"처럼 두 창을 가로로 놓는다.
+// 두 창(528 × 2 + 간격 24 + 좌우 여백 16 × 2 = 1112)이 들어가는 1112px부터 나란히 둔다.
+// 그보다 좁으면 aside가 창 자리를 대신한다. 아래로 쌓으면 높이가 화면을 넘어 가운데 정렬이 풀리고 스크롤바가 생겨
+// 열고 닫을 때마다 창이 튀기 때문이다. 창은 숨기기만 하므로 안의 폼 입력값은 남는다.
+// Figma에는 1920 화면만 있어 좁은 화면 기준은 이슈 #75에서 정했다.
 export const AuthWindow = ({
   title,
   titleAdornment,
@@ -39,8 +43,8 @@ export const AuthWindow = ({
   aside,
   className,
 }: AuthWindowProps) => (
-  <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-scrim p-4 xl:flex-row">
-    <AuthPanel className={className}>
+  <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-scrim p-4 min-[1112px]:flex-row">
+    <AuthPanel className={cn(aside && 'max-[1112px]:hidden', className)}>
       <Brand padding="none" />
       {titleAdornment ? (
         <div className="flex items-center gap-2">

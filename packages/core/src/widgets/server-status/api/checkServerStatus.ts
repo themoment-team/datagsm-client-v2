@@ -22,7 +22,8 @@ export const checkServerStatus = async ({
     const latencyMs = Math.round(performance.now() - startedAt);
 
     // 본문은 쓰지 않는다. 읽지 않은 본문이 연결을 붙잡지 않게 닫는다.
-    await response.body?.cancel();
+    // 상태는 헤더로 이미 정해졌으니 닫기가 실패해도(본문 전송 중 연결 끊김 등) 결과에 넣지 않는다.
+    await response.body?.cancel().catch(() => {});
 
     return {
       id,
