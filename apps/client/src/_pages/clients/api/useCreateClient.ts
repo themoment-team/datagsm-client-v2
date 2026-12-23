@@ -16,8 +16,13 @@ export const useCreateClient = () => {
   return useMutation({
     mutationFn: async (body: ClientRequest) =>
       (await post<ApiResponse<CreatedOauthClient>, ClientRequest>(CLIENT_URL.create, body)).data,
+    // 첫 목록 조회가 아직 진행 중이면(캐시된 목록 없음) invalidateQueries는 그 요청을 그대로 써서
+    // 만들기 전 빈 목록이 남는다. 진행 중인 조회를 먼저 취소하고 다시 받는다.
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: clientQueries.list().queryKey });
+      const queryKey = clientQueries.list().queryKey;
+      void queryClient
+        .cancelQueries({ queryKey })
+        .then(() => queryClient.invalidateQueries({ queryKey }));
     },
     gcTime: 0,
   });

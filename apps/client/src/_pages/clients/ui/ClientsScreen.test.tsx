@@ -360,6 +360,44 @@ it('클라이언트를 만들면 시크릿을 한 번 보여 주고 새 클라�
   expect(await screen.findByRole('region', { name: '새 클라이언트' })).toBeInTheDocument();
 });
 
+it('첫 목록 조회가 끝나기 전에 만들어도 새 클라이언트가 목록에 나온다', async () => {
+  // 첫 조회는 만들기 전 빈 목록을 들고 만들기 성공 뒤에 도착한다.
+  let resolveFirst: (value: unknown) => void = () => {};
+  const firstList = new Promise((resolve) => (resolveFirst = resolve));
+  const defaultGet = get.getMockImplementation()!;
+  get.mockImplementationOnce(async (url: string) => {
+    if (url !== '/v1/clients/my') return defaultGet(url);
+    await firstList;
+    return ok({ totalPages: 1, totalElements: 0, clients: [] });
+  });
+  list = [];
+  post.mockImplementation(async () => {
+    list = [{ ...clients[0]!, id: 'new-client-id', clientName: '새 클라이언트' }];
+    return ok({ clientId: 'new-client-id', clientSecret: 'secret', clientName: '새 클라이언트' });
+  });
+  renderScreen();
+
+  fireEvent.click(screen.getByRole('button', { name: '추가' }));
+  const dialog = await screen.findByRole('dialog', { name: '클라이언트 만들기' });
+  fireEvent.change(within(dialog).getByLabelText('클라이언트 이름'), {
+    target: { value: '새 클라이언트' },
+  });
+  fireEvent.change(within(dialog).getByLabelText('서비스 이름'), { target: { value: '서비스' } });
+  fireEvent.change(within(dialog).getByLabelText('리다이렉트 URL 1'), {
+    target: { value: 'https://new.app/cb' },
+  });
+  fireEvent.click(await within(dialog).findByRole('checkbox', { name: /내 정보 읽기/ }));
+  fireEvent.click(within(dialog).getByRole('button', { name: '만들기' }));
+  const done = await screen.findByRole('dialog', { name: '클라이언트를 만들었습니다' });
+  resolveFirst(undefined);
+  fireEvent.click(within(done).getByRole('button', { name: '확인' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+  const listPanel = screen.getByRole('region', { name: 'OAuth 클라이언트' });
+  expect(await within(listPanel).findByText('새 클라이언트')).toBeInTheDocument();
+  expect(within(listPanel).queryByText('클라이언트가 없습니다')).not.toBeInTheDocument();
+});
+
 it('만들기에 실패하면 토스트로 알리고 폼을 남긴다', async () => {
   post.mockRejectedValue(new ApiError({ status: 500, code: 'ERR_BAD_RESPONSE', message: 'x' }));
   renderScreen();
