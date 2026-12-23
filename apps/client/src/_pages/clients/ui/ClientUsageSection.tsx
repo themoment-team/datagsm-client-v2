@@ -25,16 +25,14 @@ const MIN_BAR_HEIGHT = 2;
 // 집계되지 않은 구간의 점선 막대는 값이 0이어도 점선이 보이게 이만큼은 둔다(Figma에 없음).
 const MIN_UNCOVERED_BAR_HEIGHT = 8;
 
-type BarTone = 'normal' | 'peak' | 'nearLimit';
+type BarTone = 'normal' | 'peak';
 const BAR_FILL: Record<BarTone, string> = {
   normal: 'bg-foreground-muted',
   peak: 'bg-strong',
-  nearLimit: 'bg-error',
 };
 const BAR_OUTLINE: Record<BarTone, string> = {
   normal: 'border-foreground-muted',
   peak: 'border-strong',
-  nearLimit: 'border-error',
 };
 
 const Kpi = ({ label, value, alert }: { label: string; value: string; alert?: boolean }) => (
@@ -44,13 +42,14 @@ const Kpi = ({ label, value, alert }: { label: string; value: string; alert?: bo
   </div>
 );
 
-// 가장 많은 구간을 강조한다. 한도에 가까우면 그 막대를 오류색으로 칠한다(Figma "사용률 제한에 가까움").
-// 요청이 하나도 없으면 강조하지 않는다.
+// 요청이 가장 많은 구간을 강조한다. 요청이 하나도 없으면 강조하지 않는다.
+// Figma "사용률 제한에 가까움"은 한도에 가까웠던 막대를 오류색으로 칠하지만, 서버는 최고 사용률을 기간 전체로만 준다.
+// 시간당 합계가 가장 큰 구간과 분당 한도에 가장 가까웠던 구간은 다를 수 있으므로 막대는 칠하지 않고,
+// 한도 경고는 최고 사용률 KPI와 안내 문구에만 둔다. 구간별 사용률을 받게 되면 그 막대를 칠한다.
 // 서버가 집계하지 못한 구간(hasFullCoverage가 false)은 센 만큼의 높이로 두되 속이 빈 점선 막대로 그려
 // 요청이 실제로 적었던 구간과 구분한다.
 const UsageChart = ({ usage }: { usage: ClientUsage }) => {
   const max = Math.max(0, ...usage.series.map((point) => point.totalRequests));
-  const nearLimit = isNearLimit(usage.peakUsagePercent);
   const axis = getUsageAxis(usage);
   const periodLabel = USAGE_PERIODS.find(({ value }) => value === usage.period)?.label;
 
@@ -65,8 +64,7 @@ const UsageChart = ({ usage }: { usage: ClientUsage }) => {
         style={{ height: CHART_HEIGHT }}
       >
         {usage.series.map((point) => {
-          const isPeak = max > 0 && point.totalRequests === max;
-          const tone: BarTone = isPeak ? (nearLimit ? 'nearLimit' : 'peak') : 'normal';
+          const tone: BarTone = max > 0 && point.totalRequests === max ? 'peak' : 'normal';
           const covered = point.hasFullCoverage;
 
           return (

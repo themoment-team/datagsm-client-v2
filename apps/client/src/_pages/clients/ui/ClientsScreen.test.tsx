@@ -174,6 +174,10 @@ it('사용률이 한도에 가까우면 알리고 관련 문서의 요청 한도
   await waitFor(() =>
     expect(screen.getByTestId('layout')).toHaveAttribute('data-section', '요청 한도'),
   );
+  // 최고 사용률은 기간 전체 값이라 어느 구간인지 모른다. 요청이 가장 많은 막대를 오류색으로 칠하지 않는다.
+  const chart = screen.getByRole('img', { name: /구간별 요청 수/ });
+  expect(chart.querySelector('.bg-error')).toBeNull();
+  expect(chart.querySelector('.bg-strong')).not.toBeNull();
 });
 
 it('서버가 첫 페이지보다 많은 클라이언트를 알려 주면 일부만 보인다고 알린다', async () => {
