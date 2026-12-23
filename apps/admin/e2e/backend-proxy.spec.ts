@@ -9,5 +9,7 @@ for (const path of ['/BACKEND/v1/me', '/Backend/v1/me']) {
     });
 
     expect(response.status()).toBe(404);
+    // API 서버도 404를 돌려줄 수 있으므로 앱의 404 페이지인지까지 확인한다.
+    expect(await response.text()).toContain('페이지를 찾을 수 없습니다');
   });
 }
