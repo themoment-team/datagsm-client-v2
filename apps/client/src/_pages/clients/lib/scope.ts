@@ -52,3 +52,11 @@ export const groupScopes = (scopes: AvailableScope[]): ScopeGroup[] => {
     };
   });
 };
+
+// 애플리케이션에서 이름이 바뀌거나 지워진 권한은 클라이언트에 예전 값 그대로 남는다(서버가 갱신하지 않는다).
+// 사용 가능한 목록에 없는 값을 골라, 폼에서 보이지 않는 채로 요청에 섞여 400이 나지 않게 직접 해제하게 한다.
+export const getUnavailableScopes = (scopes: string[], available: AvailableScope[]) => {
+  const availableValues = new Set(available.map(({ scope }) => scope));
+
+  return scopes.filter((scope) => !availableValues.has(scope));
+};

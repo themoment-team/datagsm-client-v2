@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import { Button } from '@datagsm/core/shared/ui/button';
 import { CheckboxOption } from '@datagsm/core/shared/ui/checkbox-option';
 import { Dialog } from '@datagsm/core/shared/ui/dialog';
@@ -16,7 +18,7 @@ import { clientQueries } from '../api/clientQueries';
 import { useCreateClient } from '../api/useCreateClient';
 import { useUpdateClient } from '../api/useUpdateClient';
 import { toastClientError } from '../lib/format';
-import { getScopeName, groupScopes } from '../lib/scope';
+import { getScopeName, getUnavailableScopes, groupScopes } from '../lib/scope';
 import {
   ClientFormSchema,
   type ClientFormValues,
@@ -45,6 +47,8 @@ const ScopePicker = ({
   error?: string;
 }) => {
   const { data, isPending, refetch } = useQuery(clientQueries.availableScopes());
+  // 처음 값(수정이면 클라이언트에 등록된 권한)으로 정해 해제해도 줄이 사라지지 않게 한다.
+  const [initialScopes] = useState(value);
 
   const toggle = (scope: string, checked: boolean) =>
     onChange(checked ? [...value, scope] : value.filter((selected) => selected !== scope));
@@ -93,12 +97,42 @@ const ScopePicker = ({
     ));
   };
 
+  // 애플리케이션에서 이름이 바뀌거나 지워진 권한. 남겨 둔 채 다른 권한을 고르면 서버가 거절하므로 보여 주고 해제하게 한다.
+  const renderUnavailable = () => {
+    const unavailable = data ? getUnavailableScopes(initialScopes, data) : [];
+    if (unavailable.length === 0) return null;
+
+    return (
+      <section aria-label="제공하지 않는 권한" className="flex flex-col">
+        <p aria-hidden="true" className="text-label-14 text-foreground-muted">
+          제공하지 않는 권한
+        </p>
+        <p className="pb-2 text-caption-12 text-foreground-muted">
+          애플리케이션에서 이름이 바뀌었거나 지워진 권한입니다. 해제하고 저장하세요.
+        </p>
+        <ul>
+          {unavailable.map((scope) => (
+            <li key={scope} className="border-t border-line py-2">
+              <CheckboxOption
+                label={getScopeName(scope)}
+                scope={scope}
+                checked={value.includes(scope)}
+                onChange={(event) => toggle(scope, event.target.checked)}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  };
+
   return (
     <div role="group" aria-labelledby={SCOPES_LABEL_ID} className="flex flex-col gap-2">
       <p id={SCOPES_LABEL_ID} className="text-label-14 text-foreground">
         권한 범위
       </p>
       {renderBody()}
+      {renderUnavailable()}
       {error && (
         <p role="alert" className="flex items-center gap-1 text-label-14 text-error">
           <WarningIcon />

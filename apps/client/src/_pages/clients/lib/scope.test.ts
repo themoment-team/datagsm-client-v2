@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getScopeName, groupScopes } from './scope';
+import { getScopeName, getUnavailableScopes, groupScopes } from './scope';
 
 describe('getScopeName', () => {
   it('첫 콜론 앞의 애플리케이션 ID를 뗀다', () => {
@@ -47,5 +47,13 @@ describe('groupScopes', () => {
       { applicationId: 'app-1', title: '급식 (app-1)' },
       { applicationId: 'app-2', title: '급식 (app-2)' },
     ]);
+  });
+});
+
+describe('getUnavailableScopes', () => {
+  it('사용 가능한 목록에 없는 권한만 고른다', () => {
+    const available = [{ scope: 'app:after', description: '이후', applicationName: '앱' }];
+
+    expect(getUnavailableScopes(['app:before', 'app:after'], available)).toEqual(['app:before']);
   });
 });

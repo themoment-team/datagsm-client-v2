@@ -413,6 +413,31 @@ it('수정하면 바뀐 필드만 보낸다', async () => {
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
 
+it('사용 가능한 목록에서 빠진 기존 권한을 보여 주고 해제해 저장할 수 있다', async () => {
+  // 애플리케이션에서 app-1:before가 app-1:email_read로 바뀌었지만 클라이언트에는 예전 값이 남았다.
+  list = [{ ...clients[0]!, scopes: ['app-1:self_read', 'app-1:before'] }];
+  patch.mockResolvedValue(ok(list[0]));
+  renderScreen();
+  fireEvent.click(await screen.findByRole('button', { name: '수정' }));
+  const dialog = await screen.findByRole('dialog', { name: '클라이언트 수정' });
+
+  const unavailable = await within(dialog).findByRole('region', { name: '제공하지 않는 권한' });
+  const stale = within(unavailable).getByRole('checkbox');
+  expect(stale).toBeChecked();
+
+  fireEvent.click(stale);
+  fireEvent.click(within(dialog).getByRole('checkbox', { name: /이메일 읽기/ }));
+  // 해제해도 줄은 남아 다시 고를 수 있다.
+  expect(within(unavailable).getByRole('checkbox')).not.toBeChecked();
+  fireEvent.click(within(dialog).getByRole('button', { name: '저장' }));
+
+  await waitFor(() =>
+    expect(patch).toHaveBeenCalledWith(`/v1/clients/${clients[0]!.id}`, {
+      scopes: ['app-1:self_read', 'app-1:email_read'],
+    }),
+  );
+});
+
 it('삭제를 확인하면 지우고 알린다', async () => {
   del.mockImplementation(async () => {
     list = clients.slice(1);
