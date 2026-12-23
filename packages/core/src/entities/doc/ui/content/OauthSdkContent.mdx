@@ -1,5 +1,7 @@
 {/* Figma "Doc/OAuth SDK"(1089:129941) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. Figma에 없는 Go 줄과 '기능별 지원'·'앱이 직접 할 일'·'Go SDK' 절은 v1 문서(apps/docs/src/app/oauth/sdk/page.mdx)에서 더했다. */}
-{/* v1에서 되살린 곳: 첫 문단 다음 문단, 'SDK를 쓰면'의 이점 목록과 언어별 설명(v1 '상세 비교'), 지원하는 SDK 표 아래 Kotlin 문장, 'SDK와 직접 구현 비교'·'시작하기'·'추가 리소스' 절, 앱이 직접 할 일의 VerifyIDToken 인자. 예외 이름은 v2 Java SDK 문서(OauthSdkJavaContent)와 맞췄다. */}
+{/* v1에서 되살린 곳: 첫 문단 다음 문단, 'SDK를 쓰면'의 이점 목록과 언어별 설명·비교 코드 3개(v1 '상세 비교', 토큰 교환은 v2 Java SDK처럼 codeVerifier를 넘긴다), 지원하는 SDK 표 아래 Kotlin 문장, 'SDK와 직접 구현 비교'·'시작하기'·'추가 리소스' 절, 앱이 직접 할 일의 VerifyIDToken 인자. 예외 이름은 v2 Java SDK 문서(OauthSdkJavaContent)와 맞췄다. */}
+
+import { OAUTH_SDK_CODE } from '../../config/docCodeBlocks';
 
 DataGSM OAuth 인증을 더 쉽고 안전하게 붙이는 공식 클라이언트 SDK입니다.
 
@@ -49,9 +51,15 @@ Kotlin은 Java SDK를 그대로 씁니다.
 
 Java / Kotlin SDK는 사용자 데이터를 `UserInfo` 같은 클래스로 주므로, 문자열 키로 값을 꺼내고 형변환하지 않아도 됩니다. 응답 구조가 바뀌어도 런타임이 아니라 컴파일할 때 알 수 있습니다.
 
+<CodeBlock title="사용자 데이터 · Java" code={OAUTH_SDK_CODE.userInfo} />
+
 React SDK는 `OAuthProvider`로 앱을 감싸고 `OAuthLoginButton`을 두면 로그인이 붙습니다. 인가 URL을 만들고 state를 검증하는 코드를 직접 쓰지 않아도 됩니다.
 
+<CodeBlock title="로그인 · React" code={OAUTH_SDK_CODE.react} />
+
 Java / Kotlin SDK는 오류를 `BadRequestException`(400, `getErrorCode()`로 `invalid_grant` 등 확인), `UnauthorizedException`(401, `invalid_client` 등) 같은 예외로 나눠 던집니다. 모든 예외는 `DataGsmException`을 상속합니다. 자세한 목록은 [Java / Kotlin SDK](/oauth/sdk/java)를 보세요.
+
+<CodeBlock title="예외 처리 · Java" code={OAUTH_SDK_CODE.exceptions} />
 
 ## SDK와 직접 구현 비교
 

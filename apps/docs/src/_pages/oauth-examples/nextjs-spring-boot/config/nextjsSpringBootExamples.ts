@@ -3,6 +3,7 @@ import type { DocsExample } from '@/widgets/docs-page';
 // v1 oauth/examples/nextjs-spring-boot의 예제 코드를 파일별 코드 블록으로 옮겼다.
 // 파일이 길어 줄 배열 대신 템플릿 문자열로 적는다. 코드 속 `${`와 백슬래시는 \${, \\로 적는다.
 // v1은 자체 JWT를 sessionStorage에 두었는데, Next.js API Route가 HttpOnly 쿠키로 두도록 바꿨다.
+// v1에서 빠졌던 Next.js package.json을 옮겼다. 화면 코드에 Tailwind를 쓰지 않아 tailwindcss는 뺐다.
 export const NEXTJS_SPRING_BOOT_EXAMPLES: DocsExample[] = [
   {
     title: 'pages/login.tsx',
@@ -646,6 +647,29 @@ jwt:
   # 기본값을 두지 않습니다. 32바이트 이상의 임의 값을 환경 변수로 넣습니다.
   secret: \${JWT_SECRET}
   expiration: 3600000 # 1시간(밀리초)`,
+  },
+  {
+    title: 'package.json',
+    code: `{
+  "name": "nextjs-oauth-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "next": "^14.2.0",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/react": "^18.3.0",
+    "typescript": "^5.0.0"
+  }
+}`,
   },
   {
     title: 'pom.xml',

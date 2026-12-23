@@ -25,13 +25,23 @@ interface LoginFlow {
 }
 
 // 로그인 뒤 돌아갈 경로는 같은 앱 안의 경로만 허용한다. 외부 주소로 보내는 open redirect를 막는다.
-export const toSafeReturnTo = (value: unknown) =>
-  typeof value === 'string' &&
-  value.startsWith('/') &&
-  !value.startsWith('//') &&
-  !value.startsWith('/\\')
-    ? value
-    : '/';
+// 문자열 모양으로 판정하지 않고 이동할 때와 같은 URL 파서로 해석해 origin을 비교한다.
+// 파서는 탭·줄바꿈을 지우고 \\를 /로 읽으므로, 모양 검사는 '/\t/evil.example' 같은 값에 뚫린다.
+export const toSafeReturnTo = (value: unknown, origin: string) => {
+  if (typeof value !== 'string' || !value.startsWith('/')) return '/';
+
+  let url: URL;
+  try {
+    url = new URL(value, origin);
+  } catch {
+    return '/';
+  }
+  if (url.origin !== origin) return '/';
+
+  // '/.//evil.example'처럼 점 세그먼트가 정리되며 //로 시작하게 된 경로는 다시 해석하면 외부 주소가 된다.
+  const path = `${url.pathname}${url.search}${url.hash}`;
+  return path.startsWith('//') ? '/' : path;
+};
 
 const readLoginFlow = (request: NextRequest): LoginFlow | null => {
   try {
@@ -44,7 +54,7 @@ const readLoginFlow = (request: NextRequest): LoginFlow | null => {
     return {
       state: flow.state,
       codeVerifier: flow.codeVerifier,
-      returnTo: toSafeReturnTo(flow.returnTo),
+      returnTo: toSafeReturnTo(flow.returnTo, request.nextUrl.origin),
     };
   } catch {
     return null;
@@ -71,7 +81,10 @@ export const createAuthRoutes = (env: OauthEnv) => {
   const login = async (request: NextRequest) => {
     const state = createRandomToken();
     const codeVerifier = createRandomToken();
-    const returnTo = toSafeReturnTo(request.nextUrl.searchParams.get('returnTo'));
+    const returnTo = toSafeReturnTo(
+      request.nextUrl.searchParams.get('returnTo'),
+      request.nextUrl.origin,
+    );
     const authorizeUrl = buildAuthorizeUrl(env, {
       redirectUri: callbackUrl(request),
       state,

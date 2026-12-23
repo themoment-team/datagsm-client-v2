@@ -29,6 +29,7 @@ it('예시 칸에 설치부터 오류 처리까지 코드 블록을 차례로 �
     ),
   ).toEqual([
     '설치',
+    '환경 변수 · bash / PowerShell',
     '클라이언트 생성',
     '학생 조회',
     '동아리·프로젝트 조회',
@@ -36,8 +37,20 @@ it('예시 칸에 설치부터 오류 처리까지 코드 블록을 차례로 �
     '쓰기 API',
     '예외 처리',
     'FastAPI',
+    'Flask',
+    'Django',
   ]);
   expect(blocks[0]?.querySelector('code')?.textContent).toContain(
     'pip install datagsm-openapi-sdk',
+  );
+  expect(blocks[1]?.querySelector('code')?.textContent).toContain('$env:DATAGSM_API_KEY');
+  expect(blocks[6]?.querySelector('code')?.textContent).toContain(
+    'client.projects.update_project(',
+  );
+  expect(blocks[9]?.querySelector('code')?.textContent).toContain(
+    'atexit.register(datagsm_client.close)',
+  );
+  expect(blocks[10]?.querySelector('code')?.textContent).toContain(
+    'from django.http import JsonResponse',
   );
 });

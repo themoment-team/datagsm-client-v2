@@ -47,6 +47,12 @@ describe('login', () => {
 
     expect(JSON.parse(response.cookies.get('datagsm_login')?.value ?? '{}').returnTo).toBe('/');
   });
+
+  it('탭 문자로 모양 검사를 우회해 외부로 돌아가려는 요청도 홈으로 바꾼다', async () => {
+    const response = await login(request('/api/login?returnTo=%2F%09%2Fevil.example%2Fx'));
+
+    expect(JSON.parse(response.cookies.get('datagsm_login')?.value ?? '{}').returnTo).toBe('/');
+  });
 });
 
 describe('callback', () => {
@@ -163,6 +169,16 @@ describe('callback', () => {
 
     expect(response.status).toBe(400);
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('임시 쿠키의 돌아갈 경로가 외부 주소로 해석되면 홈으로 보낸다', async () => {
+    const response = await callback(
+      request('/api/callback?code=code-1&state=state-1', {
+        headers: { cookie: loginFlowCookie({ ...flow, returnTo: '/\t/evil.example/x' }) },
+      }),
+    );
+
+    expect(response.headers.get('location')).toBe('https://datagsm.kr/');
   });
 
   it('임시 쿠키가 없으면 400으로 답한다', async () => {
@@ -300,12 +316,21 @@ describe('logout', () => {
 
 it.each([
   ['/api-keys?page=2', '/api-keys?page=2'],
+  ['/docs#oauth', '/docs#oauth'],
   ['/', '/'],
   [null, '/'],
   ['', '/'],
+  ['api-keys', '/'],
   ['https://evil.example', '/'],
+  ['https://datagsm.kr/api-keys', '/'],
   ['//evil.example', '/'],
   ['/\\evil.example', '/'],
-])('돌아갈 경로 %s는 %s로 바꾼다', (input, expected) => {
-  expect(toSafeReturnTo(input)).toBe(expected);
+  ['/\t/evil.example/x', '/'],
+  ['/\n/evil.example', '/'],
+  ['/\r/evil.example', '/'],
+  ['\t//evil.example', '/'],
+  ['/.//evil.example', '/'],
+  ['/%2F%2Fevil.example', '/%2F%2Fevil.example'],
+])('돌아갈 경로 %j는 %j로 바꾼다', (input, expected) => {
+  expect(toSafeReturnTo(input, 'https://datagsm.kr')).toBe(expected);
 });

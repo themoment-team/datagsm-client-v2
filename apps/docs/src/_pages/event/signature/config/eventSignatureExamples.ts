@@ -5,6 +5,7 @@ import type { DocsExample } from '@/widgets/docs-page';
 // 길이가 다른 서명을 받으면 예외가 났다. 접두사와 길이를 먼저 확인하도록 고쳤다.
 // 나머지 블록은 v1 문서 "event/signature/page.mdx"의 언어별 예제다. Python은 비ASCII 문자열에서 compare_digest가
 // 예외를 내지 않도록 bytes로 비교한다. 서명 방식은 서버 EventSender(HMAC-SHA256, UTF-8 secret, 소문자 hex)를 따른다.
+// 'Node.js (Express 라우트)'는 v1 문서의 Express 예제 전체를 옮긴 것이다.
 export const EVENT_SIGNATURE_EXAMPLES: DocsExample[] = [
   {
     title: '검증 예제 · Node.js',
@@ -18,6 +19,47 @@ export const EVENT_SIGNATURE_EXAMPLES: DocsExample[] = [
       "  const mac = Buffer.from(crypto.createHmac('sha256', secret).update(rawBody).digest('hex'), 'utf8');",
       '  return sig.length === mac.length && crypto.timingSafeEqual(sig, mac);',
       '}',
+    ].join('\n'),
+  },
+  {
+    title: '검증 예제 · Node.js (Express 라우트)',
+    code: [
+      "const express = require('express');",
+      "const crypto = require('crypto');",
+      '',
+      'const app = express();',
+      'const EVENT_SECRET = process.env.DATAGSM_EVENT_SECRET;',
+      '',
+      '// 원문 바이트를 그대로 받으려고 express.raw를 씁니다.',
+      'app.post(',
+      "  '/events/datagsm',",
+      "  express.raw({ type: 'application/json' }),",
+      '  (req, res) => {',
+      "    const signatureHeader = req.header('X-DataGSM-Signature');",
+      "    if (!signatureHeader || !signatureHeader.startsWith('sha256=')) {",
+      "      return res.status(401).send('missing signature');",
+      '    }',
+      "    const received = signatureHeader.slice('sha256='.length);",
+      '',
+      '    const expected = crypto',
+      "      .createHmac('sha256', EVENT_SECRET)",
+      '      .update(req.body) // Buffer',
+      "      .digest('hex');",
+      '',
+      "    const receivedBuffer = Buffer.from(received, 'utf8');",
+      "    const expectedBuffer = Buffer.from(expected, 'utf8');",
+      '',
+      '    const valid =',
+      '      receivedBuffer.length === expectedBuffer.length &&',
+      '      crypto.timingSafeEqual(receivedBuffer, expectedBuffer);',
+      '',
+      "    if (!valid) return res.status(401).send('invalid signature');",
+      '',
+      "    const payload = JSON.parse(req.body.toString('utf8'));",
+      '    // payload.event, payload.data 처리',
+      '    res.sendStatus(200);',
+      '  },',
+      ');',
     ].join('\n'),
   },
   {

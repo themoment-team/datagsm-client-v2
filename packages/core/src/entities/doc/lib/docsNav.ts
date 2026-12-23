@@ -1,4 +1,4 @@
-import type { DocsNavGroup, DocsNavItem } from '../model/docsNav';
+import type { DocsNavGroup, DocsNavItem, DocsNavLink } from '../model/docsNav';
 
 export const isDocsNavGroup = (item: DocsNavItem): item is DocsNavGroup => 'children' in item;
 
@@ -49,4 +49,24 @@ export const getDocsNavTrail = (items: DocsNavItem[], pathname: string): string[
     if (trail.length > 0) return [item.label, ...trail];
   }
   return [];
+};
+
+// 문서 목록을 위에서 아래로 읽은 순서의 페이지들이다. 묶음 자신의 페이지(href)는 그 아래 줄보다 앞에 온다.
+const getDocsNavLinks = (items: DocsNavItem[]): DocsNavLink[] =>
+  items.flatMap((item) => {
+    if (!isDocsNavGroup(item)) return [item];
+    const self = item.href ? [{ label: item.label, href: item.href }] : [];
+    return [...self, ...getDocsNavLinks(item.children)];
+  });
+
+// 지금 페이지의 앞뒤 페이지다. 문서 목록 순서를 따르고 묶음 경계를 넘어 이어진다(시작하기 끝 → OpenAPI 개요).
+// 첫 페이지면 prev가, 마지막 페이지면 next가 없고, 목록에 없는 페이지면 둘 다 없다.
+export const getDocsNavNeighbors = (
+  items: DocsNavItem[],
+  pathname: string,
+): { prev?: DocsNavLink; next?: DocsNavLink } => {
+  const links = getDocsNavLinks(items);
+  const index = links.findIndex((link) => link.href === pathname);
+  if (index < 0) return {};
+  return { prev: links[index - 1], next: links[index + 1] };
 };

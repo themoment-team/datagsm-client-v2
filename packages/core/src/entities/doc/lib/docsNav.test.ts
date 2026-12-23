@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DocsNavItem } from '../model/docsNav';
-import { filterDocsNav, getActiveDocsNavGroupKeys, getDocsNavTrail } from './docsNav';
+import {
+  filterDocsNav,
+  getActiveDocsNavGroupKeys,
+  getDocsNavNeighbors,
+  getDocsNavTrail,
+} from './docsNav';
 
 const NAV: DocsNavItem[] = [
   { label: '시작하기', children: [{ label: '개요', href: '/' }] },
@@ -86,5 +91,44 @@ describe('묶음 자신의 페이지', () => {
       'OpenAPI/HTTP',
     ]);
     expect(getDocsNavTrail(GROUP_PAGE_NAV, '/api/http')).toEqual(['OpenAPI', 'HTTP']);
+  });
+});
+
+describe('getDocsNavNeighbors', () => {
+  const GROUPED: DocsNavItem[] = [
+    { label: '시작하기', children: [{ label: '개요', href: '/' }] },
+    {
+      label: 'OpenAPI',
+      children: [
+        { label: '개요', href: '/api' },
+        {
+          label: 'HTTP',
+          href: '/api/http',
+          children: [{ label: '학생 데이터', href: '/api/http/student' }],
+        },
+      ],
+    },
+  ];
+
+  it('묶음 경계를 넘어 목록 순서대로 앞뒤 페이지를 돌려준다', () => {
+    expect(getDocsNavNeighbors(GROUPED, '/')).toEqual({
+      prev: undefined,
+      next: { label: '개요', href: '/api' },
+    });
+    expect(getDocsNavNeighbors(GROUPED, '/api')).toEqual({
+      prev: { label: '개요', href: '/' },
+      next: { label: 'HTTP', href: '/api/http' },
+    });
+  });
+
+  it('묶음 자신의 페이지는 그 아래 줄보다 앞이다', () => {
+    expect(getDocsNavNeighbors(GROUPED, '/api/http/student')).toEqual({
+      prev: { label: 'HTTP', href: '/api/http' },
+      next: undefined,
+    });
+  });
+
+  it('목록에 없는 페이지면 앞뒤가 없다', () => {
+    expect(getDocsNavNeighbors(GROUPED, '/missing')).toEqual({});
   });
 });

@@ -5,6 +5,7 @@ export {
   filterDocsNav,
   getActiveDocsNavGroupKeys,
   getDocsNavGroupKey,
+  getDocsNavNeighbors,
   getDocsNavTrail,
   isDocsNavGroup,
 } from './lib/docsNav';

@@ -31,8 +31,10 @@ it('예시 칸에 설치부터 오류 처리까지 코드 블록을 차례로 �
     ),
   ).toEqual([
     '설치',
+    '환경 변수 · .env',
     '클라이언트 생성',
     '학생 조회',
+    '동아리·프로젝트 조회',
     'NEIS 조회',
     '학생 생성·수정',
     '동아리·프로젝트 쓰기',
@@ -41,4 +43,7 @@ it('예시 칸에 설치부터 오류 처리까지 코드 블록을 차례로 �
   expect(blocks[0]?.querySelector('code')?.textContent).toContain(
     'npm install @themoment-team/datagsm-openapi',
   );
+  expect(blocks[1]?.querySelector('code')?.textContent).toContain('DATAGSM_API_KEY=<API 키>');
+  expect(blocks[4]?.querySelector('code')?.textContent).toContain("status: 'ENDED'");
+  expect(blocks[7]?.querySelector('code')?.textContent).toContain('updateProject(project.data.id');
 });

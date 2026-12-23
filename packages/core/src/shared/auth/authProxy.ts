@@ -15,12 +15,14 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 // 앱의 proxy.ts가 내보낸다. 어떤 페이지가 로그인을 요구하는지는 앱의 matcher가 정한다.
 // 1. access token 쿠키가 없고 refresh token이 있으면 먼저 갱신한다.
-// 2. /backend/*는 토큰을 Authorization 헤더에 담아 API 서버로 넘긴다.
+// 2. /backend와 /backend/*는 토큰을 Authorization 헤더에 담아 API 서버로 넘긴다.
 // 3. 그 밖에 matcher에 걸린 페이지는 토큰이 없으면 로그인으로 보낸다.
 export const createAuthProxy =
   (env: OauthEnv & Pick<AppEnv, 'API_BASE_URL'>) => async (request: NextRequest) => {
     const { pathname, search, origin } = request.nextUrl;
-    const isBackend = pathname.startsWith('/backend/');
+    // matcher '/backend/:path*'는 끝 / 없는 /backend에도 맞는다. 여기서 빠지면 쿠키가 붙은 요청이
+    // next.config rewrite로 그대로 API 서버에 가고 Origin 검사도 받지 않으므로 같이 다룬다.
+    const isBackend = pathname === '/backend' || pathname.startsWith('/backend/');
 
     // 쿠키는 브라우저가 자동으로 보내므로, 상태를 바꾸는 요청은 다른 사이트에서 온 것을 막는다(CSRF).
     const requestOrigin = request.headers.get('origin');

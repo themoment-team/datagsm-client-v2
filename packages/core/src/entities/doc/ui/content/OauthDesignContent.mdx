@@ -1,7 +1,9 @@
 {/* Figma "Doc/로그인 버튼 디자인 가이드"(1089:129349) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. */}
-{/* 'Hover 상태' 뒤의 절(레이아웃 표, 배경별 색)은 Figma에 없고 v1 문서(apps/docs/src/app/oauth/design/page.mdx)의 표와 CSS 값을 옮겼다. 인터랙티브 데모는 옮기지 않았다. */}
+{/* 'Hover 상태' 뒤의 절(레이아웃 표, 배경별 색)은 Figma에 없고 v1 문서(apps/docs/src/app/oauth/design/page.mdx)의 표와 CSS 값을 옮겼다. 인터랙티브 데모는 고르는 동작 없이 '버튼 종류' 아래 정적 미리보기(LoginButtonPreview)로 옮겼다(Figma에 없다). 끝의 CSS 전체 코드는 v1 배경별 CSS 6개를 버튼 종류마다 하나로 모았다(로고 종류와 상관없이 같은 값이다). */}
 {/* v1에서 되살린 것: 로고 두 가지의 설명과 zip에 든 파일, 버튼 종류마다 두 로고를 쓴다는 문장, Icon Button의 작은 아이콘·레이아웃 변경 문장, 'CSS 속성' 절(v1 CSS 예제의 공통 값). */}
 {/* 로고 zip은 문서 앱 public/images/docs에 있지만 본문을 콘솔 관련 문서 칸에서도 쓰므로(링크가 /docs 아래로 바뀐다) 본문에서 링크하지 않는다. 내려받기 링크는 문서 앱 aside에 있다. */}
+
+import { OAUTH_DESIGN_CODE } from '../../config/docCodeBlocks';
 
 DataGSM 로그인 버튼은 상황에 맞게 변형해 쓰되 아이콘과 문구는 바꾸지 않습니다.
 
@@ -25,6 +27,8 @@ Pixel Logo(Press Start 2P 기반 픽셀 마크)와 Logotype(DG) 두 가지를 �
 />
 
 두 종류 모두 Pixel Logo와 Logotype 중 하나를 골라 만들 수 있습니다.
+
+<LoginButtonPreview />
 
 ## Hover 상태
 
@@ -104,3 +108,9 @@ Pixel Logo(Press Start 2P 기반 픽셀 마크)와 Logotype(DG) 두 가지를 �
     ['transition', 'all 0.2s ease-in-out', 'all 0.2s ease-in-out'],
   ]}
 />
+
+위 값을 모은 전체 CSS입니다. Pixel Logo와 Logotype 버튼에 같게 씁니다.
+
+<CodeBlock title="Default Button · CSS" code={OAUTH_DESIGN_CODE.defaultButton} />
+
+<CodeBlock title="Icon Button · CSS" code={OAUTH_DESIGN_CODE.iconButton} />

@@ -16,9 +16,10 @@ interface CodeBlockProps {
   className?: string;
 }
 
-// Figma DataGSMv2 "WF/Code block"(node 745:2172)을 옮겼다. 문서 화면 전용이다.
+// Figma DataGSMv2 "WF/Code block"(node 745:2172)을 옮겼다. 문서 화면의 예시 칸과 문서 본문(MDX의 CodeBlock)이 쓴다.
+// 본문은 관련 문서 칸에서도 그려지므로 그 칸을 둔 앱도 루트 레이아웃에 Toaster가 있어야 복사 결과가 보인다(모든 앱에 있다).
 // - 바탕 table-head, 모서리 4. 머리: 높이 40, 왼쪽 16·오른쪽 8, 아래 1px line, 제목 label-14 text-muted.
-// - 복사: WF/Button Ghost. 결과는 토스트로 알린다(문서 앱 루트 레이아웃에 Toaster가 있다).
+// - 복사: WF/Button Ghost. 결과는 토스트로 알린다.
 // - 코드: 여백 16, 글자 code-12. 긴 줄은 접지 않고 가로로 스크롤한다(Figma에 긴 줄 변형이 없어 코드 관례를 따랐다).
 // - 머리 줄 전체가 figcaption이다(figcaption은 figure의 첫째 자식이어야 한다). 복사 버튼 글자가 이름에 섞이지 않도록
 //   figure의 이름은 aria-labelledby로 제목 글자만 가리킨다.

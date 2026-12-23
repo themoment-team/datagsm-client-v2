@@ -1,13 +1,27 @@
 import type { DocsExample } from '@/widgets/docs-page';
 
 // v1 '.NET SDK' 문서의 코드 블록을 옮겼다. 비공식 패키지라 SDK 소스로 확인하지 못했고, v1 문서 그대로다.
+// v1에서 빠져 있던 NuGet 콘솔 설치, 환경 변수 설정, appsettings.json, 서비스·컨트롤러 예시를 더 옮겼다.
 export const SDK_DOTNET_EXAMPLES: DocsExample[] = [
   {
     title: '설치',
     code: `dotnet add package Datagsm.OpenApi
 
 # PackageReference
-<PackageReference Include="Datagsm.OpenApi" Version="1.1.1" />`,
+<PackageReference Include="Datagsm.OpenApi" Version="1.1.1" />
+
+# NuGet 패키지 관리자 콘솔
+Install-Package Datagsm.OpenApi`,
+  },
+  {
+    title: '환경 변수 · bash / PowerShell',
+    code: `# Linux, macOS
+export DATAGSM_API_KEY="<API 키>"
+dotnet run
+
+# Windows PowerShell
+$env:DATAGSM_API_KEY="<API 키>"
+dotnet run`,
   },
   {
     title: '클라이언트 생성',
@@ -99,5 +113,67 @@ builder.Services.AddSingleton(new DataGsmClient(apiKey));
 
 // 개발 환경에서는 Secret Manager로 키를 넣습니다
 // dotnet user-secrets set "DataGsm:ApiKey" "<API 키>"`,
+  },
+  {
+    title: '설정 파일 · appsettings.json',
+    code: `// appsettings.json
+{
+  "DataGsm": {
+    "ApiKey": "" // 실제 키는 환경 변수나 Secret Manager로 넣습니다
+  }
+}
+
+# 환경 변수로 넣을 때는 :를 __로 바꿉니다
+DataGsm__ApiKey=<API 키>`,
+  },
+  {
+    title: '서비스·컨트롤러 · ASP.NET Core',
+    code: `using Datagsm.OpenApi;
+using Datagsm.OpenApi.Models;
+using Microsoft.AspNetCore.Mvc;
+
+public class SchoolDataService
+{
+    private readonly DataGsmClient _dataGsmClient;
+
+    // 싱글톤으로 등록한 클라이언트를 주입받습니다
+    public SchoolDataService(DataGsmClient dataGsmClient)
+    {
+        _dataGsmClient = dataGsmClient;
+    }
+
+    public async Task<IList<Student>> GetStudentsByClassAsync(int grade, int classNum)
+    {
+        var response = await _dataGsmClient.Students.GetStudentsAsync(new StudentRequest
+        {
+            Grade = grade,
+            ClassNum = classNum,
+            Size = 50
+        });
+        return response.Students;
+    }
+}
+
+[ApiController]
+[Route("api/[controller]")]
+public class StudentsController : ControllerBase
+{
+    private readonly SchoolDataService _schoolDataService;
+
+    public StudentsController(SchoolDataService schoolDataService)
+    {
+        _schoolDataService = schoolDataService;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetStudents([FromQuery] int grade, [FromQuery] int classNum)
+    {
+        var students = await _schoolDataService.GetStudentsByClassAsync(grade, classNum);
+        return Ok(students);
+    }
+}
+
+// Program.cs에서 서비스도 등록합니다
+// builder.Services.AddScoped<SchoolDataService>();`,
   },
 ];
