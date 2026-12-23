@@ -15,7 +15,8 @@ String name = firstStudent.getName(); // IDE 자동 완성을 쓸 수 있습니�
 
 // 직접 HTTP 호출: 실행해야 오류를 알 수 있습니다
 JSONObject response = makeHttpRequest(...);
-String name = response.getJSONArray("students")
+String name = response.getJSONObject("data")
+    .getJSONArray("students")
     .getJSONObject(0)
     .getString("name"); // 필드 이름 오타나 구조 변경은 실행할 때 오류가 납니다`,
   errorHandling: `// SDK: 상황별 예외로 나눠 처리합니다
