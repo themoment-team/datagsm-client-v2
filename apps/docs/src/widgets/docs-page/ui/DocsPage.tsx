@@ -5,6 +5,7 @@ import { Panel, PanelLayout, PanelTitle } from '@datagsm/core/shared/ui/panel-la
 
 import type { DocsAside } from '../model/docsAside';
 import { DocsAsidePane } from './DocsAsidePane';
+import { DocsPager } from './DocsPager';
 import { DocsSidebar } from './DocsSidebar';
 
 interface DocsPageProps {
@@ -20,6 +21,7 @@ interface DocsPageProps {
 // 본문 칸: glass-fill 칠, 오른쪽 1px glass-line 선, WF/Glass 블러. 머리는 이동 경로와 제목(간격 8)이다.
 // 본문 칸은 main이라 보조기기가 문서 목록을 건너뛰고 본문으로 바로 갈 수 있다.
 // 본문 모양과 간격은 core DocBody가 정한다. 본문은 서버 컴포넌트로 그려 MDX가 브라우저 JS에 들어가지 않는다.
+// 본문 끝(간격 48)에 이전·다음 문서 링크(DocsPager)를 둔다. 본문과 함께 스크롤된다.
 export const DocsPage = ({ path, aside }: DocsPageProps) => {
   const titleId = useId();
 
@@ -39,7 +41,10 @@ export const DocsPage = ({ path, aside }: DocsPageProps) => {
           </div>
         }
       >
-        <DocBody path={path} />
+        <div className="flex flex-col gap-12">
+          <DocBody path={path} />
+          <DocsPager path={path} />
+        </div>
       </Panel>
       <DocsAsidePane aside={aside} />
     </PanelLayout>

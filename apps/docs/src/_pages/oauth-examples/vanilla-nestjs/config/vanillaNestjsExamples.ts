@@ -4,6 +4,7 @@ import type { DocsExample } from '@/widgets/docs-page';
 // 파일이 길어 줄 배열 대신 템플릿 문자열로 적는다. 코드 속 `${`는 \${로 적는다.
 // v1에서 고친 것: 대시보드의 innerHTML 출력(XSS), 로그인 때 세션 ID 재발급(세션 고정),
 // SESSION_SECRET 기본값, 서버 오류 문구 노출, 지원이 끝난 csurf.
+// v1의 session-timeout.ts를 옮기고, csrf-protection.ts는 csurf 대신 Origin 확인으로 바꿔 옮겼다.
 export const VANILLA_NESTJS_EXAMPLES: DocsExample[] = [
   {
     title: 'index.html',
@@ -253,6 +254,8 @@ export class AuthController {
       const user = await this.authService.processOAuthCallback(dto.code);
       await regenerateSession(req);
       req.session.userId = user.id;
+      // 유휴 만료(session-timeout.ts)가 로그인한 때부터 재도록 함께 넣습니다.
+      req.session.lastActivity = Date.now();
       return { user: toUserResponse(user) };
     } catch (error) {
       // 429·401처럼 정해 둔 예외는 그대로 보냅니다.
@@ -573,6 +576,8 @@ import { NestFactory } from '@nestjs/core';
 import * as session from 'express-session';
 import { AppModule } from './app.module';
 import { SESSION_COOKIE_NAME } from './auth/guards/session.guard';
+import { originCheck } from './csrf-protection';
+import { sessionTimeout } from './session-timeout';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -583,9 +588,15 @@ async function bootstrap() {
     throw new Error('SESSION_SECRET is required');
   }
 
+  // CORS와 Origin 검사가 함께 씁니다. 값이 없으면 Origin 없는 요청이 검사를 통과하므로 서버를 띄우지 않습니다.
+  const frontendUrl = process.env.FRONTEND_URL;
+  if (!frontendUrl) {
+    throw new Error('FRONTEND_URL is required');
+  }
+
   // 쿠키를 실은 요청을 받으므로 출처 하나만 허용합니다. *는 쓰지 않습니다.
   app.enableCors({
-    origin: process.env.FRONTEND_URL,
+    origin: frontendUrl,
     credentials: true,
     methods: ['GET', 'POST'],
     allowedHeaders: ['Content-Type'],
@@ -608,6 +619,8 @@ async function bootstrap() {
       // 메모리 저장소는 개발용입니다. 배포에서는 store에 Redis 등 공유 저장소를 넣습니다.
     }),
   );
+  app.use(originCheck(frontendUrl));
+  app.use(sessionTimeout(30 * 60 * 1000));
 
   await app.listen(process.env.PORT ?? 4000);
 }
@@ -636,6 +649,60 @@ app.use(
     cookie: { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' },
   }),
 );`,
+  },
+  {
+    title: 'csrf-protection.ts',
+    code: `import type { NextFunction, Request, Response } from 'express';
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+// 상태를 바꾸는 요청은 Origin 헤더가 프론트엔드 주소일 때만 받습니다.
+// 브라우저는 POST에 Origin을 붙이므로 다른 사이트가 세션 쿠키를 실어 보낸 요청을 막습니다.
+// main.ts에서 확인한 FRONTEND_URL로 app.use(originCheck(frontendUrl))처럼 붙입니다.
+export function originCheck(allowedOrigin: string) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (SAFE_METHODS.has(req.method) || req.get('origin') === allowedOrigin) {
+      return next();
+    }
+    res.status(403).json({ message: '허용하지 않은 요청입니다.' });
+  };
+}`,
+  },
+  {
+    title: 'session-timeout.ts',
+    code: `import type { NextFunction, Request, Response } from 'express';
+import { SESSION_COOKIE_NAME } from './auth/guards/session.guard';
+
+declare module 'express-session' {
+  interface SessionData {
+    lastActivity: number;
+  }
+}
+
+// 마지막 요청 뒤 timeoutMs 동안 요청이 없으면 세션을 끝냅니다(쿠키 maxAge와 별개인 유휴 만료).
+// main.ts에서 session(...) 다음에 app.use(sessionTimeout(30 * 60 * 1000))로 붙입니다.
+// 로그인할 때 lastActivity를 넣어야 로그인 직후부터 잽니다(auth.controller.ts).
+export function sessionTimeout(timeoutMs: number) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    // 로그인한 세션만 봅니다.
+    if (!req.session.userId) {
+      return next();
+    }
+
+    const now = Date.now();
+    const lastActivity = req.session.lastActivity ?? now;
+    if (now - lastActivity > timeoutMs) {
+      // 세션을 지운 뒤 401을 보내면 dashboard.js가 로그인 페이지로 보냅니다.
+      return req.session.destroy(() => {
+        res.clearCookie(SESSION_COOKIE_NAME);
+        res.status(401).json({ message: '세션이 만료되었습니다. 다시 로그인해 주세요.' });
+      });
+    }
+
+    req.session.lastActivity = now;
+    next();
+  };
+}`,
   },
   {
     title: '.env',
