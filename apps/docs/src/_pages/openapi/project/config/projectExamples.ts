@@ -102,7 +102,7 @@ export const PROJECT_EXAMPLES: DocsExample[] = [
       '    "participantIds": [1, 2, 3],',
       '    "repositories": ["https://github.com/themoment-team/datagsm-server"],',
       '    "techStacks": ["Kotlin", "Spring Boot"],',
-      '    "deploymentUrl": ""',
+      '    "deploymentUrl": "https://datagsm.kr"',
       "  }'",
     ].join('\n'),
   },
