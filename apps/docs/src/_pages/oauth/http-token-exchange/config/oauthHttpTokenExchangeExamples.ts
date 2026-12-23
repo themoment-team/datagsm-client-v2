@@ -1,6 +1,7 @@
 import type { DocsExample } from '@/widgets/docs-page';
 
 // v1 문서 oauth/http/token-exchange의 예시 코드다. v1의 언어별 탭을 블록 하나씩으로 나눴다.
+// 'cURL · PKCE (JSON)'은 v1의 'cURL (PKCE, JSON)'을 옮긴 것이다. 서버는 form과 JSON 본문을 모두 받는다.
 export const OAUTH_HTTP_TOKEN_EXCHANGE_EXAMPLES: DocsExample[] = [
   {
     title: 'cURL · PKCE',
@@ -21,6 +22,20 @@ export const OAUTH_HTTP_TOKEN_EXCHANGE_EXAMPLES: DocsExample[] = [
       '  -d "grant_type=authorization_code" \\',
       '  -d "code=abc123def456" \\',
       '  --data-urlencode "redirect_uri=https://your-app.com/callback"',
+    ].join('\n'),
+  },
+  {
+    title: 'cURL · PKCE (JSON)',
+    code: [
+      'curl -X POST "https://oauth.authorization.datagsm.kr/v1/oauth/token" \\',
+      '  -H "Content-Type: application/json" \\',
+      "  -d '{",
+      '    "grant_type": "authorization_code",',
+      '    "code": "abc123def456",',
+      '    "client_id": "your-client-id",',
+      '    "redirect_uri": "https://your-app.com/callback",',
+      '    "code_verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"',
+      "  }'",
     ].join('\n'),
   },
   {

@@ -2,6 +2,7 @@ import type { DocsExample } from '@/widgets/docs-page';
 
 // v1 문서 /oauth/sdk/java의 코드 블록이다. Java·Kotlin 탭은 언어별 블록으로 나눴고,
 // 자주 쓰는 흐름(초기화, 로그인·교환, 사용자 데이터)만 Kotlin 블록을 함께 둔다. 나머지는 메서드 이름이 같다.
+// v1의 try-with-resources, Service 클래스, 환경 변수 설정 예시도 옮겼고, Service의 코드 교환은 PKCE 시그니처(code, redirectUri, codeVerifier)로 바꿨다.
 export const OAUTH_SDK_JAVA_EXAMPLES: DocsExample[] = [
   {
     title: 'build.gradle.kts',
@@ -40,6 +41,9 @@ export const OAUTH_SDK_JAVA_EXAMPLES: DocsExample[] = [
       '',
       '// 공개 클라이언트 (client_secret 없음, PKCE 필수)',
       'DataGsmOAuthClient publicClient = DataGsmOAuthClient.builder("your-client-id").build();',
+      '',
+      '// AutoCloseable이라 try-with-resources로 정리할 수 있습니다.',
+      'try (client) { /* ... */ }',
     ].join('\n'),
   },
   {
@@ -219,6 +223,48 @@ export const OAUTH_SDK_JAVA_EXAMPLES: DocsExample[] = [
       '  oauth:',
       '    client-id: ${DATAGSM_CLIENT_ID}',
       '    client-secret: ${DATAGSM_CLIENT_SECRET} # 환경 변수에서 읽습니다',
+    ].join('\n'),
+  },
+  {
+    title: 'AuthService.java · Spring Boot',
+    code: [
+      '@Service',
+      'public class AuthService {',
+      '',
+      '    private final DataGsmOAuthClient dataGsmOAuthClient;',
+      '',
+      '    public AuthService(DataGsmOAuthClient dataGsmOAuthClient) {',
+      '        this.dataGsmOAuthClient = dataGsmOAuthClient;',
+      '    }',
+      '',
+      '    // codeVerifier는 로그인 URL을 만들 때 세션에 저장한 값입니다.',
+      '    public TokenResponse authenticate(String code, String redirectUri, String codeVerifier) {',
+      '        return dataGsmOAuthClient.exchangeCodeForToken(code, redirectUri, codeVerifier);',
+      '    }',
+      '',
+      '    public UserInfo getCurrentUser(String accessToken) {',
+      '        return dataGsmOAuthClient.getUserInfo(accessToken);',
+      '    }',
+      '',
+      '    // 응답의 새 Refresh Token으로 바꿔 저장합니다.',
+      '    public TokenResponse refreshUserToken(String refreshToken) {',
+      '        return dataGsmOAuthClient.refreshToken(refreshToken);',
+      '    }',
+      '}',
+    ].join('\n'),
+  },
+  {
+    title: '환경 변수 설정 · bash / PowerShell',
+    code: [
+      '# Linux, macOS',
+      'export DATAGSM_CLIENT_ID="your-client-id"',
+      'export DATAGSM_CLIENT_SECRET="your-client-secret"',
+      'java -jar your-application.jar',
+      '',
+      '# Windows (PowerShell)',
+      '$env:DATAGSM_CLIENT_ID="your-client-id"',
+      '$env:DATAGSM_CLIENT_SECRET="your-client-secret"',
+      'java -jar your-application.jar',
     ].join('\n'),
   },
 ];

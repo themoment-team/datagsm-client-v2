@@ -31,18 +31,29 @@ it('예시 칸에 설치부터 오류 처리까지 코드 블록을 차례로 �
     'Gradle (Kotlin DSL)',
     'Gradle (Groovy)',
     'Maven',
+    '환경 변수 · bash / PowerShell',
     '클라이언트 생성 · Java',
     '클라이언트 생성 · Kotlin',
     '학생 조회 · Java',
     '학생 조회 · Kotlin',
+    '재학 상태 필터 · Java',
     '동아리·프로젝트 조회 · Java',
     'NEIS 조회 · Java',
     '쓰기 API · Java',
     '예외 처리 · Java',
     'Spring Boot 설정 · Java',
     'application.yml',
+    'Spring Boot 서비스 · Java',
+    'Spring Boot 설정·서비스 · Kotlin',
   ]);
   expect(blocks[0]?.querySelector('code')?.textContent).toContain(
     'io.github.themoment-team:datagsm-openapi-sdk-java:3.0.1',
+  );
+  expect(blocks[3]?.querySelector('code')?.textContent).toContain('$env:DATAGSM_API_KEY');
+  expect(blocks[8]?.querySelector('code')?.textContent).toContain(
+    'EnrollmentFilter.detailed().includeWithdrawn(true)',
+  );
+  expect(blocks[16]?.querySelector('code')?.textContent).toContain(
+    '@ConfigurationProperties(prefix = "datagsm.api")',
   );
 });

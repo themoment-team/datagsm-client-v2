@@ -3,6 +3,7 @@ import type { DocsExample } from '@/widgets/docs-page';
 // v1 oauth/examples/react-spring-boot-kotlin의 예제 코드를 파일별 코드 블록으로 옮겼다.
 // 파일이 길어 줄 배열 대신 템플릿 문자열로 적는다. 코드 속 `${`와 백슬래시는 \${, \\로 적는다.
 // v1은 자체 JWT를 sessionStorage에 두었는데, Spring Boot가 HttpOnly 쿠키로 심도록 바꿨다.
+// v1의 services/authFlow.ts, services/apiClient.ts, package.json을 쿠키 방식에 맞춰 옮겼다(콜백 처리는 authFlow로 모았다).
 export const REACT_SPRING_BOOT_KOTLIN_EXAMPLES: DocsExample[] = [
   {
     title: 'hooks/useOAuthLogin.ts',
@@ -74,6 +75,64 @@ export async function logout(): Promise<void> {
 }`,
   },
   {
+    title: 'services/authFlow.ts',
+    code: `import { type AppUser, AuthError, loginWithCode } from './authApi';
+
+export type AuthFlowResult =
+  | { success: true; user: AppUser }
+  | { success: false; errorCode: string };
+
+const fail = (errorCode: string): AuthFlowResult => ({ success: false, errorCode });
+
+// 콜백 주소의 값으로 로그인을 끝냅니다. 실패하면 화면이 문구로 바꿀 정해진 오류 코드만 돌려줍니다.
+export async function completeOAuthFlow(params: URLSearchParams): Promise<AuthFlowResult> {
+  const savedState = sessionStorage.getItem('oauth_state');
+  sessionStorage.removeItem('oauth_state');
+  const code = params.get('code');
+  const error = params.get('error');
+
+  // 오류 응답에도 state가 붙으므로 error보다 먼저 확인합니다.
+  if (!savedState || params.get('state') !== savedState) return fail('invalid_state');
+  // 동의 거부는 access_denied, 요청 한도 초과는 temporarily_unavailable로 옵니다.
+  if (error === 'access_denied') return fail('access_denied');
+  if (error === 'temporarily_unavailable') return fail('rate_limited');
+  if (error || !code) return fail('auth_failed');
+
+  try {
+    // 자체 JWT는 서버가 HttpOnly 쿠키로 심으므로 여기서 따로 저장하지 않습니다.
+    return { success: true, user: await loginWithCode(code) };
+  } catch (err) {
+    return fail(err instanceof AuthError ? err.message : 'auth_failed');
+  }
+}`,
+  },
+  {
+    title: 'services/apiClient.ts',
+    code: `const BACKEND_URL = process.env.REACT_APP_BACKEND_URL ?? 'http://localhost:8080';
+
+// 로그인이 필요한 API를 부릅니다. 자체 JWT는 HttpOnly 쿠키에 있으므로
+// Authorization 헤더를 붙이지 않고 쿠키만 실어 보냅니다.
+export async function authenticatedFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const response = await fetch(BACKEND_URL + path, { ...init, credentials: 'include' });
+
+  // JWT가 없거나 만료됐으면 다시 로그인하게 합니다.
+  if (response.status === 401) {
+    window.location.href = '/login';
+    throw new Error('login_required');
+  }
+  return response;
+}
+
+// 사용 예: 백엔드에 더한 보호 API의 JSON 응답을 받습니다.
+export async function getJson<T>(path: string): Promise<T> {
+  const response = await authenticatedFetch(path);
+  if (!response.ok) {
+    throw new Error('request_failed');
+  }
+  return response.json();
+}`,
+  },
+  {
     title: 'pages/LoginPage.tsx',
     code: `import { useOAuthLogin } from '../hooks/useOAuthLogin';
 
@@ -95,7 +154,7 @@ export default function LoginPage() {
     code: `import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
-import { AuthError, loginWithCode } from '../services/authApi';
+import { completeOAuthFlow } from '../services/authFlow';
 
 // 정해진 오류 코드만 문구로 바꿉니다. 서버의 원래 문구는 보여 주지 않습니다.
 const ERROR_MESSAGES: Record<string, string> = {
@@ -116,33 +175,14 @@ export default function CallbackPage() {
     if (handledRef.current) return;
     handledRef.current = true;
 
-    const fail = (code: string) => {
-      setErrorCode(code);
-      setTimeout(() => navigate('/login'), 3000);
-    };
-
-    const handleCallback = async () => {
-      const code = searchParams.get('code');
-      const error = searchParams.get('error');
-      const savedState = sessionStorage.getItem('oauth_state');
-      sessionStorage.removeItem('oauth_state');
-
-      // 오류 응답에도 state가 붙으므로 error보다 먼저 확인합니다.
-      if (!savedState || searchParams.get('state') !== savedState) return fail('invalid_state');
-      // 동의 거부는 access_denied, 요청 한도 초과는 temporarily_unavailable로 옵니다.
-      if (error === 'access_denied') return fail('access_denied');
-      if (error === 'temporarily_unavailable') return fail('rate_limited');
-      if (error || !code) return fail('auth_failed');
-
-      try {
-        await loginWithCode(code);
+    completeOAuthFlow(searchParams).then((result) => {
+      if (result.success) {
         navigate('/', { replace: true });
-      } catch (err) {
-        fail(err instanceof AuthError ? err.message : 'auth_failed');
+        return;
       }
-    };
-
-    handleCallback();
+      setErrorCode(result.errorCode);
+      setTimeout(() => navigate('/login'), 3000);
+    });
   }, [searchParams, navigate]);
 
   if (errorCode) {
@@ -589,6 +629,30 @@ export DB_USERNAME=root
 export DB_PASSWORD=your-password
 export FRONTEND_URL=http://localhost:3000
 export COOKIE_SECURE=false`,
+  },
+  {
+    title: 'package.json',
+    code: `{
+  "name": "react-oauth-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "react-scripts start",
+    "build": "react-scripts build",
+    "test": "react-scripts test"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.20.0",
+    "react-scripts": "5.0.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "typescript": "^4.9.5"
+  }
+}`,
   },
   {
     title: 'build.gradle.kts',
