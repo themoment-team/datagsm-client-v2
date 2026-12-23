@@ -20,9 +20,10 @@ import { useUpdateClient } from '../api/useUpdateClient';
 import { toastClientError } from '../lib/format';
 import { getScopeName, getUnavailableScopes, groupScopes } from '../lib/scope';
 import {
-  ClientFormSchema,
+  allowsNoRedirectUrl,
   type ClientFormValues,
   EMPTY_CLIENT_FORM,
+  getClientFormSchema,
   toClientFormInput,
   toClientRequest,
   toUpdateClientRequest,
@@ -151,13 +152,16 @@ export const ClientFormDialog = (props: ClientFormDialogProps) => {
   const create = useCreateClient();
   const update = useUpdateClient(isEdit ? props.client.id : '');
   const isSubmitting = create.isPending || update.isPending;
+  const editingClient = isEdit ? props.client : undefined;
+  // 지울 수 있는 마지막 줄 수. 서버는 만들 때 리다이렉트 URL을 하나 이상 받지만, 처음부터 없던 클라이언트는 수정에서 비워 둘 수 있다.
+  const minRedirectUrls = allowsNoRedirectUrl(editingClient) ? 0 : 1;
   const {
     register,
     control,
     handleSubmit,
     formState: { errors },
   } = useForm({
-    resolver: zodResolver(ClientFormSchema),
+    resolver: zodResolver(getClientFormSchema(editingClient)),
     defaultValues: isEdit ? toClientFormInput(props.client) : EMPTY_CLIENT_FORM,
   });
   const redirectUrls = useFieldArray({ control, name: 'redirectUrls' });
@@ -248,9 +252,10 @@ export const ClientFormDialog = (props: ClientFormDialogProps) => {
               type="url"
               aria-label={`리다이렉트 URL ${index + 1}`}
               error={errors.redirectUrls?.[index]?.value?.message}
-              // 하나만 남으면 지울 수 없다. 서버가 리다이렉트 URL을 하나 이상 받는다.
               onRemove={
-                redirectUrls.fields.length > 1 ? () => redirectUrls.remove(index) : undefined
+                redirectUrls.fields.length > minRedirectUrls
+                  ? () => redirectUrls.remove(index)
+                  : undefined
               }
               {...register(`redirectUrls.${index}.value`)}
             />

@@ -413,6 +413,26 @@ it('수정하면 바뀐 필드만 보낸다', async () => {
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
 
+it('리다이렉트 URL이 없는 클라이언트도 다른 필드만 바꿔 저장할 수 있다', async () => {
+  list = [{ ...clients[0]!, redirectUrl: [] }];
+  patch.mockResolvedValue(ok(list[0]));
+  renderScreen();
+  fireEvent.click(await screen.findByRole('button', { name: '수정' }));
+  const dialog = await screen.findByRole('dialog', { name: '클라이언트 수정' });
+
+  expect(within(dialog).queryByRole('textbox', { name: /리다이렉트 URL/ })).not.toBeInTheDocument();
+  fireEvent.change(within(dialog).getByLabelText('클라이언트 이름'), {
+    target: { value: '새 이름' },
+  });
+  fireEvent.click(within(dialog).getByRole('button', { name: '저장' }));
+
+  await waitFor(() =>
+    expect(patch).toHaveBeenCalledWith(`/v1/clients/${clients[0]!.id}`, {
+      clientName: '새 이름',
+    }),
+  );
+});
+
 it('사용 가능한 목록에서 빠진 기존 권한을 보여 주고 해제해 저장할 수 있다', async () => {
   // 애플리케이션에서 app-1:before가 app-1:email_read로 바뀌었지만 클라이언트에는 예전 값이 남았다.
   list = [{ ...clients[0]!, scopes: ['app-1:self_read', 'app-1:before'] }];

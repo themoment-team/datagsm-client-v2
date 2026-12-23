@@ -29,20 +29,31 @@ const redirectUrlSchema = z
   );
 
 // Figma "케이스 / OAuth 클라이언트" 입력 오류 문구를 쓴다. 리다이렉트 URL은 useFieldArray가 쓰도록 객체로 감싼다.
-export const ClientFormSchema = z.object({
-  clientName: z
-    .string()
-    .trim()
-    .min(1, '클라이언트 이름을 입력하세요')
-    .max(NAME_MAX_LENGTH, `클라이언트 이름은 ${NAME_MAX_LENGTH}자까지 쓸 수 있습니다`),
-  serviceName: z
-    .string()
-    .trim()
-    .min(1, '서비스 이름을 입력하세요')
-    .max(NAME_MAX_LENGTH, `서비스 이름은 ${NAME_MAX_LENGTH}자까지 쓸 수 있습니다`),
-  redirectUrls: z.array(z.object({ value: redirectUrlSchema })).min(1),
-  scopes: z.array(z.string()).min(1, '권한 범위를 하나 이상 고르세요'),
-});
+// minRedirectUrls: 만들 때는 1이다. 서버에는 리다이렉트 URL이 없는 클라이언트도 있어, 그 클라이언트를 수정할 때는
+// 빈 목록을 그대로 두고 다른 필드만 저장할 수 있게 0이다(getClientFormSchema).
+const createClientFormSchema = (minRedirectUrls: number) =>
+  z.object({
+    clientName: z
+      .string()
+      .trim()
+      .min(1, '클라이언트 이름을 입력하세요')
+      .max(NAME_MAX_LENGTH, `클라이언트 이름은 ${NAME_MAX_LENGTH}자까지 쓸 수 있습니다`),
+    serviceName: z
+      .string()
+      .trim()
+      .min(1, '서비스 이름을 입력하세요')
+      .max(NAME_MAX_LENGTH, `서비스 이름은 ${NAME_MAX_LENGTH}자까지 쓸 수 있습니다`),
+    redirectUrls: z.array(z.object({ value: redirectUrlSchema })).min(minRedirectUrls),
+    scopes: z.array(z.string()).min(1, '권한 범위를 하나 이상 고르세요'),
+  });
+
+export const ClientFormSchema = createClientFormSchema(1);
+
+// 리다이렉트 URL이 없는 기존 클라이언트를 수정할 때만 빈 목록을 허용한다.
+export const allowsNoRedirectUrl = (client?: OauthClient) => client?.redirectUrl.length === 0;
+
+export const getClientFormSchema = (client?: OauthClient) =>
+  allowsNoRedirectUrl(client) ? createClientFormSchema(0) : ClientFormSchema;
 
 export type ClientFormInput = z.input<typeof ClientFormSchema>;
 export type ClientFormValues = z.output<typeof ClientFormSchema>;

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ClientFormSchema,
+  getClientFormSchema,
   toClientFormInput,
   toClientRequest,
   toUpdateClientRequest,
@@ -123,5 +124,25 @@ describe('toUpdateClientRequest', () => {
     expect(
       toUpdateClientRequest(client, parse({ serviceName: '급식 알리미 2', scopes: ['app-1:x'] })),
     ).toEqual({ serviceName: '급식 알리미 2', scopes: ['app-1:x'] });
+  });
+});
+
+describe('getClientFormSchema', () => {
+  const noRedirect: OauthClient = { ...client, redirectUrl: [] };
+
+  it('만들 때와 리다이렉트 URL이 있는 클라이언트를 수정할 때는 빈 목록을 받지 않는다', () => {
+    expect(getClientFormSchema().safeParse({ ...valid, redirectUrls: [] }).success).toBe(false);
+    expect(getClientFormSchema(client).safeParse({ ...valid, redirectUrls: [] }).success).toBe(
+      false,
+    );
+  });
+
+  it('리다이렉트 URL이 없는 클라이언트는 빈 목록 그대로 다른 필드만 바꿔 보낼 수 있다', () => {
+    const values = getClientFormSchema(noRedirect).parse({
+      ...toClientFormInput(noRedirect),
+      clientName: '새 이름',
+    });
+
+    expect(toUpdateClientRequest(noRedirect, values)).toEqual({ clientName: '새 이름' });
   });
 });
