@@ -37,6 +37,7 @@ it('예시 칸에 백엔드와 프론트엔드 파일을 파일 이름 제목으
     'components/UserProfile.tsx',
     'App.tsx',
     'test/service/PkceServiceTest.kt',
+    'hooks/__tests__/useAuth.test.ts',
     '실행',
   ];
   const blocks = within(screen.getByRole('region', { name: '예시' })).getAllByRole('figure');
@@ -51,4 +52,6 @@ it('예시 칸에 백엔드와 프론트엔드 파일을 파일 이름 제목으
   expect(blocks[4]?.querySelector('code')?.textContent).toContain(
     'if (savedState == null || state != savedState)',
   );
+  // v1에서 옮긴 useAuth 테스트는 401 뒤 갱신을 확인한다.
+  expect(blocks[13]?.querySelector('code')?.textContent).toContain("API_BASE_URL + '/refresh'");
 });

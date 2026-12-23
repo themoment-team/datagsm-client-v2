@@ -1,4 +1,6 @@
-{/* Figma "Doc/OpenAPI SDK"(1089:128743) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 최소 버전과 '같은 기능' 문장은 v1 apps/docs/src/app/api/sdk/page.mdx(최신)에 맞춰 고쳤고, '최신 버전' 칸과 '주요 기능' 아래는 v1에서 더했다. 둘째 문단, 'SDK를 쓰면'의 장점 표(v1 'SDK 사용의 이점'과 '상세 비교' 설명), '직접 HTTP 호출과 비교', 주요 기능의 '페이지 나누기'·'필터링' 줄, 시작하기의 언어별 문서 링크와 4단계, '추가 리소스'의 GitHub 저장소는 v1에서 되살렸다. 주요 기능의 '자율 동아리'는 서버 ClubType(창체동아리)과 v1에 맞춰 '창체 동아리'로 고쳤다. */}
+{/* Figma "Doc/OpenAPI SDK"(1089:128743) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 최소 버전과 '같은 기능' 문장은 v1 apps/docs/src/app/api/sdk/page.mdx(최신)에 맞춰 고쳤고, '최신 버전' 칸과 '주요 기능' 아래는 v1에서 더했다. 둘째 문단, 'SDK를 쓰면'의 장점 표(v1 'SDK 사용의 이점'과 '상세 비교' 설명), '직접 HTTP 호출과 비교', 'SDK를 쓰면' 아래 Java 비교 코드 4개(v1 '상세 비교'), 주요 기능의 '페이지 나누기'·'필터링' 줄, 시작하기의 언어별 문서 링크와 4단계, '추가 리소스'의 GitHub 저장소는 v1에서 되살렸다. 주요 기능의 '자율 동아리'는 서버 ClubType(창체동아리)과 v1에 맞춰 '창체 동아리'로 고쳤다. */}
+
+import { API_SDK_CODE } from '../../config/docCodeBlocks';
 
 DataGSM REST API를 더 쉽고 안전하게 쓰도록 만든 공식 클라이언트 SDK입니다. 공식 SDK(Java / Kotlin, Python, JavaScript / TypeScript)와 파트너 Go SDK는 같은 기능을 제공하고, .NET은 비공식 패키지입니다.
 
@@ -68,6 +70,16 @@ HTTP 요청을 직접 짜는 대신 SDK를 쓰면 타입 검사, 간단한 오�
     ['IDE 지원', '자동 완성, 타입 검사, 인라인 문서를 쓸 수 있습니다'],
   ]}
 />
+
+아래는 앞의 네 장점을 Java SDK와 직접 HTTP 호출로 나란히 적은 코드입니다.
+
+<CodeBlock title="타입 검사 · Java" code={API_SDK_CODE.typeCheck} />
+
+<CodeBlock title="오류 처리 · Java" code={API_SDK_CODE.errorHandling} />
+
+<CodeBlock title="반복 코드 제거 · Java" code={API_SDK_CODE.boilerplate} />
+
+<CodeBlock title="같은 모양의 호출 · Java" code={API_SDK_CODE.sameShape} />
 
 ## 직접 HTTP 호출과 비교
 

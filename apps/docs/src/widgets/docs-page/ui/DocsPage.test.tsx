@@ -82,3 +82,45 @@ it('내려받기 링크는 앱 안 경로여도 download를 단 일반 링크로
   expect(download).toHaveAttribute('download');
   expect(within(aside).getByRole('link', { name: 'PKCE 가이드' })).not.toHaveAttribute('download');
 });
+
+it('본문 끝에 문서 목록 순서의 이전·다음 문서 링크를 화면 제목으로 그린다', () => {
+  render(<DocsPage path="/oauth/pkce" aside={{ type: 'links', title: '관련 문서', links: [] }} />);
+
+  const pager = screen.getByRole('navigation', { name: '이전·다음 문서' });
+  expect(within(pager).getByRole('link', { name: '이전 OIDC 가이드' })).toHaveAttribute(
+    'href',
+    '/oauth/oidc',
+  );
+  expect(within(pager).getByRole('link', { name: '다음 서드파티 권한 범위' })).toHaveAttribute(
+    'href',
+    '/oauth/thirdparty-scope',
+  );
+});
+
+it('첫 문서는 다음 링크만, 마지막 문서는 이전 링크만 그린다', () => {
+  const { unmount } = render(
+    <DocsPage path="/" aside={{ type: 'links', title: '관련 문서', links: [] }} />,
+  );
+  const first = screen.getByRole('navigation', { name: '이전·다음 문서' });
+  expect(
+    within(first)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('aria-label')),
+  ).toEqual(['다음 API 키 발급']);
+  // 다음 칸은 이전 칸이 없어도 오른쪽(두 번째 칸)에 둔다.
+  expect(within(first).getByRole('link')).toHaveClass('col-start-2');
+  unmount();
+
+  render(
+    <DocsPage
+      path="/project/ai-harness"
+      aside={{ type: 'links', title: '관련 문서', links: [] }}
+    />,
+  );
+  const last = screen.getByRole('navigation', { name: '이전·다음 문서' });
+  expect(
+    within(last)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('aria-label')),
+  ).toEqual(['이전 프로젝트 등록']);
+});

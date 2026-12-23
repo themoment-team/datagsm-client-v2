@@ -28,6 +28,8 @@ it('예시 칸에 React와 Spring Boot 파일을 파일 이름 제목으로 차�
   const titles = [
     'hooks/useOAuthLogin.ts',
     'services/authApi.ts',
+    'services/authFlow.ts',
+    'services/apiClient.ts',
     'pages/LoginPage.tsx',
     'pages/CallbackPage.tsx',
     'controller/AuthController.kt',
@@ -41,6 +43,7 @@ it('예시 칸에 React와 Spring Boot 파일을 파일 이름 제목으로 차�
     '.env (React)',
     'application.yml',
     '서버 환경 변수',
+    'package.json',
     'build.gradle.kts',
   ];
   const blocks = within(screen.getByRole('region', { name: '예시' })).getAllByRole('figure');
@@ -48,11 +51,17 @@ it('예시 칸에 React와 Spring Boot 파일을 파일 이름 제목으로 차�
   titles.forEach((title, index) => expect(blocks[index]).toHaveAccessibleName(title));
 
   // client_secret은 서버 코드에만 있고 프론트엔드 코드에는 없다.
-  expect(blocks[5]?.querySelector('code')?.textContent).toContain(
+  expect(blocks[7]?.querySelector('code')?.textContent).toContain(
     '"client_secret" to clientSecret',
   );
-  blocks.slice(0, 4).forEach((block) => {
+  blocks.slice(0, 6).forEach((block) => {
     expect(block.querySelector('code')?.textContent).not.toContain('client_secret"');
     expect(block.querySelector('code')?.textContent).not.toContain('auth_token');
   });
+  // v1에서 옮긴 콜백 처리와 API 호출도 토큰 대신 쿠키를 쓴다.
+  expect(blocks[2]?.querySelector('code')?.textContent).toContain(
+    "if (!savedState || params.get('state') !== savedState) return fail('invalid_state');",
+  );
+  expect(blocks[3]?.querySelector('code')?.textContent).toContain("credentials: 'include'");
+  expect(blocks[3]?.querySelector('code')?.textContent).not.toContain('Bearer');
 });

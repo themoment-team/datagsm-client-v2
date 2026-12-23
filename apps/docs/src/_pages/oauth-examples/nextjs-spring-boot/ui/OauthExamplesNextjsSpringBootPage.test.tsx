@@ -42,6 +42,7 @@ it('예시 칸에 Next.js와 Spring Boot 파일을 파일 이름 제목으로 �
     'repository/UserRepository.java',
     '.env.local',
     'application.yml',
+    'package.json',
     'pom.xml',
     '실행',
   ];
@@ -53,4 +54,6 @@ it('예시 칸에 Next.js와 Spring Boot 파일을 파일 이름 제목으로 �
   const callbackRoute = blocks[2]?.querySelector('code')?.textContent;
   expect(callbackRoute).toContain('HttpOnly');
   expect(blocks[1]?.querySelector('code')?.textContent).not.toContain('auth_token');
+  // v1에서 옮긴 Next.js package.json
+  expect(blocks[18]?.querySelector('code')?.textContent).toContain('"next": "^14.2.0"');
 });
