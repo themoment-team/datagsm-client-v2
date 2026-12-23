@@ -36,4 +36,8 @@ it('예시 칸에 요청과 응답 코드 블록을 차례로 그린다', () => 
   const codeOf = (index: number) => blocks[index]?.querySelector('code')?.textContent;
   expect(codeOf(0)).toContain('GET https://oauth.authorization.datagsm.kr/v1/oauth/authorize');
   expect(codeOf(2)).toContain("scope: '7a1e5c3b-2f4d-4c1a-9b8e-3d5f6a7b8c9d:meal-alert',");
+  // 콜백 처리 예제가 state와 code_verifier를 확인하므로 서드파티 예제도 함께 보낸다.
+  expect(codeOf(2)).toContain('  state,');
+  expect(codeOf(2)).toContain('  code_challenge: codeChallenge,');
+  expect(codeOf(2)).toContain("  code_challenge_method: 'S256',");
 });
