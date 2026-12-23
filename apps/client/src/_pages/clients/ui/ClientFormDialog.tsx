@@ -72,10 +72,10 @@ const ScopePicker = ({
       );
     }
 
-    return groupScopes(data).map(({ applicationName, scopes }) => (
-      <section key={applicationName} aria-label={applicationName} className="flex flex-col">
+    return groupScopes(data).map(({ applicationId, title, scopes }) => (
+      <section key={applicationId} aria-label={title} className="flex flex-col">
         <p aria-hidden="true" className="pb-2 text-label-14 text-foreground-muted">
-          {applicationName}
+          {title}
         </p>
         <ul>
           {scopes.map(({ scope, description }) => (

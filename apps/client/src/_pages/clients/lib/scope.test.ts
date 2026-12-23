@@ -11,18 +11,41 @@ describe('getScopeName', () => {
 });
 
 describe('groupScopes', () => {
-  it('애플리케이션 이름별로 처음 나온 순서대로 묶는다', () => {
-    const scope = (applicationName: string, name: string) => ({
-      scope: `id:${name}`,
-      description: name,
-      applicationName,
-    });
+  const scope = (applicationId: string, applicationName: string, name: string) => ({
+    scope: `${applicationId}:${name}`,
+    description: name,
+    applicationName,
+  });
 
+  it('애플리케이션 ID별로 처음 나온 순서대로 묶는다', () => {
     expect(
-      groupScopes([scope('DataGSM', 'a'), scope('급식 알리미', 'b'), scope('DataGSM', 'c')]),
+      groupScopes([
+        scope('app-1', 'DataGSM', 'a'),
+        scope('app-2', '급식 알리미', 'b'),
+        scope('app-1', 'DataGSM', 'c'),
+      ]),
     ).toEqual([
-      { applicationName: 'DataGSM', scopes: [scope('DataGSM', 'a'), scope('DataGSM', 'c')] },
-      { applicationName: '급식 알리미', scopes: [scope('급식 알리미', 'b')] },
+      {
+        applicationId: 'app-1',
+        title: 'DataGSM',
+        scopes: [scope('app-1', 'DataGSM', 'a'), scope('app-1', 'DataGSM', 'c')],
+      },
+      {
+        applicationId: 'app-2',
+        title: '급식 알리미',
+        scopes: [scope('app-2', '급식 알리미', 'b')],
+      },
+    ]);
+  });
+
+  it('이름이 같은 애플리케이션은 따로 묶고 제목에 ID를 함께 적는다', () => {
+    expect(
+      groupScopes([scope('app-1', '급식', 'profile'), scope('app-2', '급식', 'profile')]).map(
+        ({ applicationId, title }) => ({ applicationId, title }),
+      ),
+    ).toEqual([
+      { applicationId: 'app-1', title: '급식 (app-1)' },
+      { applicationId: 'app-2', title: '급식 (app-2)' },
     ]);
   });
 });
