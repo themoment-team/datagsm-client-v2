@@ -41,23 +41,88 @@ const verify = async () => {
   await screen.findByText('인증되었습니다');
 };
 
+const agreeCheckbox = () =>
+  screen.getByRole('checkbox', { name: '개인정보 처리방침에 동의합니다' });
+const signUpButton = () => screen.getByRole('button', { name: '가입하기' });
+
 const fillPasswordsAndAgree = () => {
   type(screen.getByLabelText('비밀번호'), 'password1');
   type(screen.getByLabelText('비밀번호 확인'), 'password1');
-  fireEvent.click(screen.getByRole('checkbox', { name: '개인정보 처리방침에 동의합니다' }));
+  fireEvent.click(agreeCheckbox());
 };
 
-it('처음에는 코드 칸을 잠그고, 처리방침에 동의하기 전에는 가입하기를 막는다', () => {
+it('처음에는 코드 칸을 잠그고, 코드 전송과 가입하기를 막는다', () => {
   renderScreen();
 
   expect(screen.getByRole('heading', { level: 1, name: '회원가입' })).toBeInTheDocument();
   expect(textbox('인증 코드')).toBeDisabled();
   expect(textbox('인증 코드')).toHaveAttribute('placeholder', '코드를 전송하세요');
-  expect(screen.getByRole('button', { name: '가입하기' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '코드 전송' })).toBeDisabled();
+  expect(signUpButton()).toBeDisabled();
   expect(screen.getByRole('link', { name: '선생님으로 가입하기' })).toHaveAttribute(
     'href',
     '/signup/teacher',
   );
+});
+
+it('코드 전송은 이메일 아이디를 입력해야 켜고, 공백만 있으면 막는다', () => {
+  renderScreen();
+
+  type(textbox('이메일 아이디'), '   ');
+  expect(screen.getByRole('button', { name: '코드 전송' })).toBeDisabled();
+
+  type(textbox('이메일 아이디'), 's25008');
+  expect(screen.getByRole('button', { name: '코드 전송' })).toBeEnabled();
+});
+
+it('필수 칸을 모두 채우고 동의해야 가입하기를 켜고, 하나라도 비우거나 동의를 풀면 다시 막는다', async () => {
+  renderScreen();
+  await sendCode();
+  expect(signUpButton()).toBeDisabled();
+
+  await verify();
+  type(screen.getByLabelText('비밀번호'), 'password1');
+  expect(signUpButton()).toBeDisabled();
+
+  type(screen.getByLabelText('비밀번호 확인'), 'password1');
+  expect(signUpButton()).toBeDisabled();
+
+  fireEvent.click(agreeCheckbox());
+  expect(signUpButton()).toBeEnabled();
+
+  fireEvent.click(agreeCheckbox());
+  expect(signUpButton()).toBeDisabled();
+
+  fireEvent.click(agreeCheckbox());
+  type(screen.getByLabelText('비밀번호 확인'), '  ');
+  expect(signUpButton()).toBeDisabled();
+});
+
+it('인증 코드를 8자리 채우기 전에는 가입하기를 막는다', async () => {
+  renderScreen();
+  await sendCode();
+  fillPasswordsAndAgree();
+
+  type(textbox('인증 코드'), '2509581');
+
+  expect(signUpButton()).toBeDisabled();
+  expect(verifyMock).not.toHaveBeenCalled();
+});
+
+it('형식이 틀린 칸은 가입하기를 막지 않고, 누르면 칸 아래에 알린다', async () => {
+  renderScreen();
+  await sendCode();
+  await verify();
+  type(screen.getByLabelText('비밀번호'), 'password');
+  type(screen.getByLabelText('비밀번호 확인'), 'password2');
+  fireEvent.click(agreeCheckbox());
+  expect(signUpButton()).toBeEnabled();
+
+  fireEvent.click(signUpButton());
+
+  expect(await screen.findByText('영문과 숫자를 섞어 8자 이상 입력하세요')).toBeInTheDocument();
+  expect(screen.getByText('비밀번호가 일치하지 않습니다')).toBeInTheDocument();
+  expect(createMock).not.toHaveBeenCalled();
 });
 
 it('코드를 보내면 안내와 남은 시간을 보이고, 8자리를 채우면 바로 확인해 잠근다', async () => {
@@ -126,17 +191,6 @@ it('5분이 지나면 재전송하라고 알린다', async () => {
   expect(screen.getByText('인증 시간이 지났습니다. 재전송을 누르세요')).toBeInTheDocument();
 });
 
-it('인증하지 않고 가입하면 코드 칸에 알리고 보내지 않는다', async () => {
-  renderScreen();
-  type(textbox('이메일 아이디'), 's25008');
-  fillPasswordsAndAgree();
-
-  fireEvent.click(screen.getByRole('button', { name: '가입하기' }));
-
-  expect(await screen.findByText('이메일 인증을 마치세요')).toBeInTheDocument();
-  expect(createMock).not.toHaveBeenCalled();
-});
-
 it('모두 마치고 가입하면 완료 화면으로 바꾼다', async () => {
   createMock.mockResolvedValueOnce({ ok: true });
   renderScreen();
@@ -179,8 +233,7 @@ it('전문 보기로 처리방침 창을 열고, 동의하면 체크하고 닫�
   fireEvent.click(within(panel).getByRole('button', { name: '동의합니다' }));
 
   expect(screen.queryByRole('region', { name: '개인정보 처리방침' })).not.toBeInTheDocument();
-  expect(screen.getByRole('checkbox', { name: '개인정보 처리방침에 동의합니다' })).toBeChecked();
-  expect(screen.getByRole('button', { name: '가입하기' })).toBeEnabled();
+  expect(agreeCheckbox()).toBeChecked();
 });
 
 it('처리방침 창을 열면 제목으로, 닫거나 동의하면 전문 보기로 포커스를 옮기고 열림 상태를 연결한다', () => {
@@ -214,6 +267,26 @@ it('처리방침 창이 열려 있어도 폼은 그대로 두어 입력값이 �
   expect(screen.getByLabelText('비밀번호')).toHaveValue('password1');
 });
 
+it('선생님은 성함·소속 부서까지 채워야 가입하기를 켜고, 소개는 비워도 된다', async () => {
+  renderScreen('TEACHER');
+  await sendCode();
+  await verify();
+  fillPasswordsAndAgree();
+  expect(signUpButton()).toBeDisabled();
+
+  type(textbox('성함'), '김선생');
+  expect(signUpButton()).toBeDisabled();
+
+  fireEvent.change(screen.getByRole('combobox', { name: '소속 부서' }), {
+    target: { value: 'GRADE' },
+  });
+  expect(textbox('소개')).toHaveValue('');
+  expect(signUpButton()).toBeEnabled();
+
+  type(textbox('성함'), ' ');
+  expect(signUpButton()).toBeDisabled();
+});
+
 it('선생님은 성함·소속 부서·소개를 받아 함께 보낸다', async () => {
   createMock.mockResolvedValueOnce({ ok: true });
   renderScreen('TEACHER');
@@ -222,10 +295,6 @@ it('선생님은 성함·소속 부서·소개를 받아 함께 보낸다', asyn
   await sendCode();
   await verify();
   fillPasswordsAndAgree();
-  fireEvent.click(screen.getByRole('button', { name: '가입하기' }));
-  expect(await screen.findByText('성함을 입력하세요')).toBeInTheDocument();
-  expect(screen.getByText('소속 부서를 고르세요', { selector: 'span' })).toBeInTheDocument();
-
   type(textbox('성함'), '김선생');
   fireEvent.change(screen.getByRole('combobox', { name: '소속 부서' }), {
     target: { value: 'GRADE' },
