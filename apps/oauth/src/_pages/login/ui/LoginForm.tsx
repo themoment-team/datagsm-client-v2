@@ -6,7 +6,7 @@ import { Notice } from '@datagsm/core/shared/ui/notice';
 import { TextLink } from '@datagsm/core/shared/ui/text-button';
 import { TextField } from '@datagsm/core/shared/ui/text-field';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
 import { SCHOOL_EMAIL_DOMAIN } from '@/shared/lib';
 
@@ -29,8 +29,8 @@ export interface LoginFormProps {
 // 셋을 form 하나로 묶고 창과 같은 16 간격을 다시 준다.
 // Error 상태(로그인 실패)는 Figma대로 비밀번호 칸에만 오류 선과 문구를 둔다. 빈 값 오류가 있으면 그 문구가 먼저다.
 // notice가 있으면 입력칸 아래에 경고 안내(WF/Notice)를 둔다. 나중에 나타나는 안내라 role="alert"로 알린다.
-// 제출 중(submitting)은 두 번 보내지 않도록 로그인 버튼을 막고 라벨을 바꾼다. 기본 제출 버튼이 disabled면
-// 브라우저가 Enter 암시적 제출도 하지 않으므로(HTML 명세) 따로 막지 않는다.
+// 로그인 버튼은 두 칸을 모두 채우기 전(앞뒤 공백 제외)과 제출 중(submitting)에 막는다. 형식 오류는 누른 뒤 칸 아래에 알린다.
+// 제출 중에는 라벨도 바꾼다. 기본 제출 버튼이 disabled면 브라우저가 Enter 암시적 제출도 하지 않으므로(HTML 명세) 따로 막지 않는다.
 export const LoginForm = ({
   sessionRemainingSeconds,
   error,
@@ -42,6 +42,7 @@ export const LoginForm = ({
   onInvalidSubmit,
 }: LoginFormProps) => {
   const {
+    control,
     register,
     handleSubmit,
     formState: { errors },
@@ -49,6 +50,8 @@ export const LoginForm = ({
     resolver: zodResolver(LoginSchema),
     defaultValues: { emailId: '', password: '' },
   });
+  const [emailId, password] = useWatch({ control, name: ['emailId', 'password'] });
+  const filled = emailId.trim() !== '' && password.trim() !== '';
 
   return (
     <form
@@ -81,7 +84,7 @@ export const LoginForm = ({
       )}
       <SessionTimer remainingSeconds={sessionRemainingSeconds} />
       <div className="flex flex-col gap-4">
-        <Button type="submit" className="w-full" disabled={submitting}>
+        <Button type="submit" className="w-full" disabled={!filled || submitting}>
           {submitting ? '로그인하는 중…' : '로그인'}
         </Button>
         <div className="flex gap-4">

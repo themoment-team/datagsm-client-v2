@@ -53,15 +53,30 @@ it('이메일 칸은 아이디만 받고 도메인을 칸 안에 보여 준다',
   expect(passwordInput()).toHaveAttribute('autocomplete', 'current-password');
 });
 
-it('빈 값으로 제출하면 칸마다 오류를 보이고 onSubmit을 부르지 않는다', async () => {
+it('이메일 아이디와 비밀번호를 모두 채워야 로그인 버튼을 켜고, 하나라도 비우면 다시 막는다', () => {
+  renderLoginPage();
+  const button = screen.getByRole('button', { name: '로그인' });
+  expect(button).toBeDisabled();
+
+  fireEvent.change(emailInput(), { target: { value: 's25008' } });
+  expect(button).toBeDisabled();
+
+  fireEvent.change(passwordInput(), { target: { value: 'secret' } });
+  expect(button).toBeEnabled();
+
+  fireEvent.change(emailInput(), { target: { value: '   ' } });
+  expect(button).toBeDisabled();
+});
+
+it('형식이 틀린 이메일 아이디는 버튼을 막지 않고, 누르면 칸 아래에 알린다', async () => {
   const { onSubmit } = renderLoginPage();
 
+  fireEvent.change(emailInput(), { target: { value: 'a@b' } });
+  fireEvent.change(passwordInput(), { target: { value: 'secret' } });
   submit();
 
-  expect(await screen.findByText('이메일 아이디를 입력하세요')).toBeInTheDocument();
-  expect(screen.getByText('비밀번호를 입력하세요')).toBeInTheDocument();
+  expect(await screen.findByText('이메일 형식을 확인하세요')).toBeInTheDocument();
   expect(emailInput()).toHaveAttribute('aria-invalid', 'true');
-  expect(passwordInput()).toHaveAttribute('aria-invalid', 'true');
   expect(onSubmit).not.toHaveBeenCalled();
 });
 
