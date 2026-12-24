@@ -97,7 +97,12 @@ export const ListTable = ({
             <TableHead>
               <TableRow>
                 {columns.map(({ label, className }, index) => (
-                  <TableHeaderCell key={label} className={className}>
+                  // 첫 열 머리가 '전체 선택'으로 바뀌어도 화면 리더에는 열 이름을 알린다.
+                  <TableHeaderCell
+                    key={label}
+                    aria-label={selectAll && index === 0 ? label : undefined}
+                    className={className}
+                  >
                     {selectAll && index === 0 ? (
                       <CheckboxOption padding="none" label="전체 선택" {...selectAll} />
                     ) : (

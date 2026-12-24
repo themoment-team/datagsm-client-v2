@@ -185,6 +185,14 @@ it('selectAll을 넘기지 않은 표에는 체크박스가 없다', () => {
   expect(screen.getByRole('columnheader', { name: '이름' })).toBeInTheDocument();
 });
 
+it('첫 열 머리가 전체 선택으로 바뀌어도 열 이름은 남는다', () => {
+  render(<SelectScreen />);
+
+  expect(screen.getByRole('columnheader', { name: '이름' })).toContainElement(
+    checkbox('전체 선택'),
+  );
+});
+
 it('고른 행은 쪽을 넘겨도 남고, 다시 누르면 풀린다', () => {
   areaHeight = areaHeightFor(3);
   render(<SelectScreen />);
