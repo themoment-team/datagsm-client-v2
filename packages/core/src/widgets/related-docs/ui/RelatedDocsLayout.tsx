@@ -58,7 +58,11 @@ export const RelatedDocsLayout = ({
   className,
 }: RelatedDocsLayoutProps) => {
   const [collapsed, setCollapsed] = useState(false);
-  const [width, setWidth] = useState<number | null>(null);
+  // 조절한 폭은 쿠키처럼 칸 구성마다 따로 둔다. 화면 안에서 구성이 바뀌어도(빈 목록 half → triple) 섞이지 않게 한다.
+  const [widths, setWidths] = useState<Partial<Record<RelatedDocsLayoutKind, number>>>({});
+  const width = widths[layout] ?? null;
+  const setWidth = (next: number | null) =>
+    setWidths((current) => ({ ...current, [layout]: next ?? undefined }));
   const [resizing, setResizing] = useState(false);
   // 본문 폭. 손잡이의 aria-valuenow·valuemax를 화면 크기에 맞추려고 잰다. 재기 전(서버 렌더 포함)은 0이다.
   const [measuredLayoutWidth, setMeasuredLayoutWidth] = useState(0);

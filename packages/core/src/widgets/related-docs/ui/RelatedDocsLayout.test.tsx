@@ -119,6 +119,24 @@ it('손잡이를 끌면 본문 왼쪽 끝에서 포인터까지가 관련 문서
   expect(container.firstElementChild).not.toHaveClass('transition-none');
 });
 
+it('칸 구성이 바뀌면 그 구성에서 조절한 폭을 쓴다', () => {
+  const renderWith = (layout: 'triple' | 'half') => (
+    <RelatedDocsLayout layout={layout} path="/project/ai-harness" docsBasePath="/docs">
+      <section aria-label="목록" />
+    </RelatedDocsLayout>
+  );
+  const { container, rerender } = render(renderWith('half'));
+
+  fireEvent.keyDown(screen.getByRole('separator', { name: '관련 문서 폭' }), { key: 'Home' });
+  expect(columnsOf(container)).toBe(columns('half', { collapsed: false, width: 320 }));
+
+  rerender(renderWith('triple'));
+  expect(columnsOf(container)).toBe(tripleDefault());
+
+  rerender(renderWith('half'));
+  expect(columnsOf(container)).toBe(columns('half', { collapsed: false, width: 320 }));
+});
+
 it('칸 폭 애니메이션을 기다리지 않고 키를 연달아 누르면 움직임이 쌓인다', () => {
   const { container } = renderLayout('triple');
   const handle = screen.getByRole('separator', { name: '관련 문서 폭' });
