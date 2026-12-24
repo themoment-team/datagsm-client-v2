@@ -14,6 +14,7 @@ SDK 없이 REST API를 직접 부르므로 흐름을 더 세밀하게 다뤄야 
     ['POST /v1/oauth/token', '인가 코드를 토큰으로 교환'],
     ['POST /v1/oauth/token', 'Refresh Token으로 새 토큰'],
     ['POST /v1/oauth/token', 'Client Credentials로 토큰 발급'],
+    ['POST /v1/oauth/revoke', 'Refresh Token 폐기'],
     ['GET /userinfo', '사용자 데이터 조회 (사용자 정보 서버)'],
     ['GET /v1/oauth/jwks', '토큰 서명 검증용 공개 키 조회'],
     ['GET /.well-known/openid-configuration', 'OIDC Discovery 문서 조회'],
@@ -161,6 +162,7 @@ Access Token은 1시간, Refresh Token은 30일, Authorization Code는 5분입�
 - [인증 흐름 시작](/oauth/http/authorize): 사용자 인증과 인가 코드 받기
 - [토큰 교환](/oauth/http/token-exchange): 인가 코드를 Access Token으로 교환
 - [토큰 갱신](/oauth/http/token-refresh): Refresh Token으로 새 Access Token 받기
+- [토큰 폐기](/oauth/http/token-revoke): 로그아웃할 때 Refresh Token 폐기
 - [Client Credentials](/oauth/http/client-credentials): 사용자 없이 클라이언트 자격으로 토큰 받기
 - [사용자 데이터 조회](/oauth/http/userinfo): Access Token으로 사용자 데이터 조회
 - [권한 범위](/oauth/scopes): scope별 응답 범위와 `self_read` 전환 방법

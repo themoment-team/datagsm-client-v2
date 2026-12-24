@@ -66,7 +66,7 @@ DataGSM OAuth는 OAuth 2.0 Authorization Code 흐름과 OpenID Connect를 지원
   ]}
 />
 
-이미 쓴 Refresh Token으로 다시 갱신하면 `invalid_grant`로 거부되고, 그 사용자와 클라이언트의 Refresh Token이 함께 폐기됩니다. 갱신 응답으로 받은 새 Refresh Token을 저장하세요.
+Refresh Token은 로그인마다 따로 저장되어, 같은 사용자가 여러 기기나 앱에서 로그인해도 서로 영향을 주지 않습니다. 이미 쓴 Refresh Token으로 다시 갱신하면 `invalid_grant`로 거부되고 그 로그인의 Refresh Token이 폐기됩니다. 갱신 응답으로 받은 새 Refresh Token을 저장하세요.
 
 ## 기본 권한 범위
 

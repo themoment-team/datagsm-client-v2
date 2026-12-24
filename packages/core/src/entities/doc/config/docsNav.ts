@@ -68,6 +68,7 @@ export const DOCS_NAV: DocsNavItem[] = [
           { label: '인증 흐름 시작', href: '/oauth/http/authorize' },
           { label: '토큰 교환', href: '/oauth/http/token-exchange' },
           { label: '토큰 갱신', href: '/oauth/http/token-refresh' },
+          { label: '토큰 폐기', href: '/oauth/http/token-revoke' },
           { label: 'Client Credentials', href: '/oauth/http/client-credentials' },
           { label: '사용자 데이터 조회', href: '/oauth/http/userinfo' },
         ],

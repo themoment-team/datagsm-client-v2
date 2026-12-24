@@ -58,6 +58,7 @@ import org.springframework.stereotype.Service
 import org.springframework.web.reactive.function.client.WebClient
 import org.springframework.web.reactive.function.client.bodyToMono
 import org.springframework.web.util.UriComponentsBuilder
+import java.time.Duration
 
 @Service
 class OAuthService(
@@ -109,6 +110,18 @@ class OAuthService(
                 "refresh_token" to refreshToken,
             ),
         )
+
+    // POST /v1/oauth/revoke: 이 로그인의 Refresh Token을 폐기합니다. 다른 기기의 로그인은 남습니다.
+    // 이미 만료됐거나 없는 토큰도 200으로 응답합니다.
+    fun revokeToken(refreshToken: String) {
+        webClient.post()
+            .uri("$authorizationBaseUrl/v1/oauth/revoke")
+            .bodyValue(mapOf("token" to refreshToken, "client_id" to clientId))
+            .retrieve()
+            .toBodilessEntity()
+            // 인가 서버가 응답하지 않아도 로그아웃이 멈추지 않게 제한 시간을 둡니다.
+            .block(Duration.ofSeconds(5))
+    }
 
     // GET /userinfo (datagsm:account_read가 없으면 403)
     fun getUserInfo(accessToken: String): UserInfo =
@@ -309,7 +322,7 @@ class AuthController(
                 logger.error(e) { "Token refresh failed" }
                 errorResponse(HttpStatus.BAD_GATEWAY, "server_error")
             } else {
-                // invalid_grant(만료, 이미 쓴 토큰, 다른 곳에서 다시 로그인함)는 다시 로그인해야 합니다.
+                // invalid_grant(만료, 이미 쓴 토큰, 로그인 수 초과로 폐기됨)는 다시 로그인해야 합니다.
                 clearTokenCookies(response)
                 errorResponse(HttpStatus.UNAUTHORIZED, "login_required")
             }
@@ -320,9 +333,18 @@ class AuthController(
         }
     }
 
-    // POST /api/auth/logout: 이 앱의 토큰 쿠키만 지웁니다. DataGSM SSO 세션은 남습니다.
+    // POST /api/auth/logout: 인가 서버에서 이 로그인의 Refresh Token을 폐기하고 토큰 쿠키를 지웁니다.
+    // DataGSM SSO 세션은 남습니다.
     @PostMapping("/logout")
-    fun logout(response: HttpServletResponse): ResponseEntity<*> {
+    fun logout(request: HttpServletRequest, response: HttpServletResponse): ResponseEntity<*> {
+        request.cookieValue(REFRESH_TOKEN)?.let { refreshToken ->
+            try {
+                oauthService.revokeToken(refreshToken)
+            } catch (e: Exception) {
+                // 폐기에 실패해도 로그아웃은 계속합니다. 토큰은 만료(30일)까지 인가 서버에 남습니다.
+                logger.warn(e) { "Token revoke failed" }
+            }
+        }
         clearTokenCookies(response)
         return ResponseEntity.ok(mapOf("result" to "logged_out"))
     }
