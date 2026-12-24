@@ -1,9 +1,11 @@
+import { CheckboxOption } from '@datagsm/core/shared/ui/checkbox-option';
 import { TableCell, TableRow } from '@datagsm/core/shared/ui/table';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { ListTable } from './ListTable';
 import { useListPaging } from './useListPaging';
+import { useListSelection } from './useListSelection';
 
 const HEAD = 40;
 const ROW = 48;
@@ -41,6 +43,39 @@ const Screen = ({ grade = 1, total }: { grade?: number; total?: number }) => {
     </ListTable>
   );
 };
+
+const STUDENTS = Array.from({ length: 40 }, (_, id) => ({ id, name: `학생${id}` }));
+
+const SelectScreen = ({ grade = 1 }: { grade?: number }) => {
+  const paging = useListPaging({ grade });
+  const { selected, getCheckboxProps } = useListSelection<(typeof STUDENTS)[number]>({ grade });
+  const size = paging.size ?? 0;
+  const rows = STUDENTS.slice(paging.page * size, (paging.page + 1) * size);
+
+  return (
+    <>
+      <p data-testid="selected">{selected.map(({ name }) => name).join()}</p>
+      <ListTable
+        columns={[{ label: '이름' }, { label: '번호' }]}
+        paging={paging}
+        totalElements={paging.size === null ? undefined : STUDENTS.length}
+        selectAll={getCheckboxProps(rows)}
+      >
+        {rows.map((row) => (
+          <TableRow key={row.id}>
+            <TableCell>
+              <CheckboxOption padding="none" label={row.name} {...getCheckboxProps([row])} />
+            </TableCell>
+            <TableCell>{row.id}</TableCell>
+          </TableRow>
+        ))}
+      </ListTable>
+    </>
+  );
+};
+
+const checkbox = (name: string) => screen.getByRole('checkbox', { name });
+const selectedNames = () => screen.getByTestId('selected').textContent;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -141,4 +176,58 @@ it('전체 개수가 줄어 보던 쪽이 없어지면 마지막 쪽으로 옮�
 
   expect(request).toHaveBeenLastCalledWith(1, 17);
   expect(currentPage()).toBe('2');
+});
+
+it('selectAll을 넘기지 않은 표에는 체크박스가 없다', () => {
+  render(<Screen total={100} />);
+
+  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  expect(screen.getByRole('columnheader', { name: '이름' })).toBeInTheDocument();
+});
+
+it('고른 행은 쪽을 넘겨도 남고, 다시 누르면 풀린다', () => {
+  areaHeight = areaHeightFor(3);
+  render(<SelectScreen />);
+  fireEvent.click(checkbox('학생1'));
+  fireEvent.click(screen.getByRole('button', { name: '다음 쪽' }));
+  fireEvent.click(checkbox('학생4'));
+  expect(selectedNames()).toBe('학생1,학생4');
+
+  fireEvent.click(screen.getByRole('button', { name: '이전 쪽' }));
+  expect(checkbox('학생1')).toBeChecked();
+  expect(checkbox('학생0')).not.toBeChecked();
+
+  fireEvent.click(checkbox('학생1'));
+  expect(selectedNames()).toBe('학생4');
+});
+
+it('전체 선택은 지금 쪽만 고르고 풀며, 다른 쪽에서 고른 행은 그대로 둔다', () => {
+  areaHeight = areaHeightFor(3);
+  render(<SelectScreen />);
+  fireEvent.click(checkbox('학생1'));
+  expect(checkbox('전체 선택')).not.toBeChecked();
+
+  // 이미 고른 행은 두 번 들어가지 않는다.
+  fireEvent.click(checkbox('전체 선택'));
+  expect(selectedNames()).toBe('학생1,학생0,학생2');
+  expect(checkbox('전체 선택')).toBeChecked();
+
+  fireEvent.click(screen.getByRole('button', { name: '다음 쪽' }));
+  expect(checkbox('전체 선택')).not.toBeChecked();
+  fireEvent.click(checkbox('전체 선택'));
+  fireEvent.click(checkbox('전체 선택'));
+  expect(selectedNames()).toBe('학생1,학생0,학생2');
+});
+
+it('필터가 바뀌면 선택이 풀리고, 이전 필터로 되돌려도 풀린 채다', () => {
+  const { rerender } = render(<SelectScreen grade={1} />);
+  fireEvent.click(checkbox('전체 선택'));
+  expect(selectedNames()).not.toBe('');
+
+  rerender(<SelectScreen grade={2} />);
+  expect(selectedNames()).toBe('');
+  expect(checkbox('전체 선택')).not.toBeChecked();
+
+  rerender(<SelectScreen grade={1} />);
+  expect(selectedNames()).toBe('');
 });

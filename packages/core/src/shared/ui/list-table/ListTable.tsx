@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { type ComponentProps, useEffect, useRef } from 'react';
 
+import { CheckboxOption } from '@datagsm/core/shared/ui/checkbox-option';
 import { Pagination } from '@datagsm/core/shared/ui/pagination';
 import { Skeleton } from '@datagsm/core/shared/ui/skeleton';
 import {
@@ -25,13 +26,22 @@ interface ListTableProps {
   paging: ListPaging;
   // 서버가 준 전체 개수. 받기 전(undefined)에는 스켈레톤을 그린다.
   totalElements: number | undefined;
+  // 행을 고르는 표에만 넘긴다: useListSelection의 getCheckboxProps(지금 쪽의 행).
+  // 첫 열 머리가 '전체 선택' 체크박스로 바뀐다(Figma 884:8487). 줄마다 첫 칸의 체크박스는 children이 그린다.
+  selectAll?: Pick<ComponentProps<'input'>, 'checked' | 'onChange'>;
   // 본문 줄(TableRow). 줄 높이는 모두 같아야 하므로 칸 글자는 줄바꿈하지 않고 줄인다.
   children?: React.ReactNode;
 }
 
 // 관리자 목록 표와 그 아래 쪽 번호(Figma 1089:51368). 스크롤 없이 Panel fill 본문의 남은 높이를 채우고, 그 높이로 행 수를 정한다.
 // 쪽 수는 서버의 totalPages 대신 totalElements로 계산한다. 행 수를 바꾼 직후 이전 응답을 보여 주는 동안에도 맞는다.
-export const ListTable = ({ columns, paging, totalElements, children }: ListTableProps) => {
+export const ListTable = ({
+  columns,
+  paging,
+  totalElements,
+  selectAll,
+  children,
+}: ListTableProps) => {
   const { page, size, setPage, setSize } = paging;
   const areaRef = useRef<HTMLDivElement>(null);
 
@@ -86,9 +96,13 @@ export const ListTable = ({ columns, paging, totalElements, children }: ListTabl
           <Table className="[&_td]:truncate">
             <TableHead>
               <TableRow>
-                {columns.map(({ label, className }) => (
+                {columns.map(({ label, className }, index) => (
                   <TableHeaderCell key={label} className={className}>
-                    {label}
+                    {selectAll && index === 0 ? (
+                      <CheckboxOption padding="none" label="전체 선택" {...selectAll} />
+                    ) : (
+                      label
+                    )}
                   </TableHeaderCell>
                 ))}
               </TableRow>
