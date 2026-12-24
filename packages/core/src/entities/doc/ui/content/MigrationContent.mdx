@@ -252,4 +252,8 @@ client_secret 방식 자체는 없어지지 않습니다. 백엔드가 있는 �
 
 [Go SDK](/api/sdk/go) `v0.4.0`은 OpenAPI 조회·쓰기와 [OAuth·OIDC](/oauth/sdk/go), [이벤트](/event/sdk/go)를 지원합니다. Go 1.25 이상이 필요하며 모듈 경로는 `github.com/it-play/datagsm-sdk-go`입니다.
 
-`v0.4.0`부터 `VerifyAccessToken`은 필수 권한을 지정하지 않아도 `scopes` 클레임이 없거나 `null`인 토큰을 거부합니다. 버전별 변경 내용은 [GitHub Releases](https://github.com/it-play/datagsm-sdk-go/releases)에서 확인하세요.
+`v0.4.0`부터 `VerifyAccessToken`은 필수 권한을 지정하지 않아도 `scopes` 클레임이 없거나 `null`이면 `oauth.ErrInvalidToken`을 반환합니다. 검증에 실패한 요청은 거부하세요. 토큰을 전달하는 코드에서 `oauth.Token`의 `AccessToken` 필드를 사용하는지 확인하세요.
+
+JWT 시간 검증의 기본 허용 오차는 5초입니다. 허용 오차 없이 검증하려면 `oauth.Config`의 `ClockSkew`에 음수를 지정하세요.
+
+버전별 변경 내용은 [GitHub Releases](https://github.com/it-play/datagsm-sdk-go/releases)에서 확인하세요.
