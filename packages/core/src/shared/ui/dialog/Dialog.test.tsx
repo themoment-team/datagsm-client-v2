@@ -6,7 +6,13 @@ import { expect, it, vi } from 'vitest';
 
 import { Dialog } from './Dialog';
 
-const DialogExample = ({ onClose = () => {} }: { onClose?: () => void }) => {
+const DialogExample = ({
+  onClose = () => {},
+  dismissible,
+}: {
+  onClose?: () => void;
+  dismissible?: boolean;
+}) => {
   const [open, setOpen] = useState(false);
   const close = () => {
     onClose();
@@ -19,6 +25,7 @@ const DialogExample = ({ onClose = () => {} }: { onClose?: () => void }) => {
       <Dialog
         open={open}
         onClose={close}
+        dismissible={dismissible}
         title="API 키를 발급했습니다"
         step="1 / 1"
         actions={<Button onClick={close}>확인</Button>}
@@ -77,11 +84,7 @@ it.each([
   await expectClosedWithFocusOn(opener);
 });
 
-it('덮개(바깥)를 누르면 닫힌다', async () => {
-  const onClose = vi.fn();
-  render(<DialogExample onClose={onClose} />);
-
-  const { opener } = await openDialog();
+const pressBackdrop = () => {
   const backdrop = document.querySelector('.bg-scrim-card');
   expect(backdrop).not.toBeNull();
   fireEvent.pointerDown(backdrop!);
@@ -89,7 +92,32 @@ it('덮개(바깥)를 누르면 닫힌다', async () => {
   fireEvent.pointerUp(backdrop!);
   fireEvent.mouseUp(backdrop!);
   fireEvent.click(backdrop!);
+};
+
+it('덮개(바깥)를 누르면 닫힌다', async () => {
+  const onClose = vi.fn();
+  render(<DialogExample onClose={onClose} />);
+
+  const { opener } = await openDialog();
+  pressBackdrop();
 
   await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+  await expectClosedWithFocusOn(opener);
+});
+
+it('dismissible이 false면 ESC와 덮개로는 닫히지 않고 닫기 버튼으로 닫힌다', async () => {
+  const onClose = vi.fn();
+  render(<DialogExample onClose={onClose} dismissible={false} />);
+
+  const { opener, dialog } = await openDialog();
+  await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+  pressBackdrop();
+
+  expect(onClose).not.toHaveBeenCalled();
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: '닫기' }));
+  expect(onClose).toHaveBeenCalledOnce();
   await expectClosedWithFocusOn(opener);
 });
