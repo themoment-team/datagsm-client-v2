@@ -5,14 +5,40 @@ import { ScrollArea } from './ScrollArea';
 import { SCROLL_RESTORE_TIMEOUT_MS } from './scrollRestoration';
 
 // jsdom에는 Navigation API가 없고 스크롤 위치도 늘 0이다. 필요한 만큼만 흉내 낸다.
+interface FakeEntry {
+  key: string;
+  url: string;
+}
+
 class FakeNavigation extends EventTarget {
-  currentEntry: { key: string; url: string } | null = null;
+  private history: FakeEntry[];
+  private index = 0;
+
+  constructor(first: FakeEntry) {
+    super();
+    this.history = [first];
+  }
+
+  get currentEntry() {
+    return this.history[this.index]!;
+  }
+
+  entries() {
+    return [...this.history];
+  }
 
   // Next 링크 이동은 새 화면을 그린 뒤(commit) pushState하고, 뒤로/앞으로 가기는 주소가 먼저 바뀐 뒤 그린다.
-  // 테스트도 그 순서로 부른다.
+  // 테스트도 그 순서로 부른다. push는 브라우저처럼 앞쪽 항목을 잘라 낸다.
   change(key: string, navigationType: 'push' | 'replace' | 'traverse', url = `/${key}`) {
     const from = this.currentEntry;
-    this.currentEntry = { key, url };
+    if (navigationType === 'push') {
+      this.history = [...this.history.slice(0, this.index + 1), { key, url }];
+      this.index += 1;
+    } else if (navigationType === 'replace') {
+      this.history[this.index] = { key, url };
+    } else {
+      this.index = this.history.findIndex((entry) => entry.key === key);
+    }
     this.dispatchEvent(Object.assign(new Event('currententrychange'), { navigationType, from }));
   }
 }
@@ -48,9 +74,8 @@ const userScroll = (viewport: HTMLElement, top: number) => {
 };
 
 beforeEach(() => {
-  navigation = new FakeNavigation();
   const key = crypto.randomUUID();
-  navigation.currentEntry = { key, url: `/${key}` };
+  navigation = new FakeNavigation({ key, url: `/${key}` });
   vi.stubGlobal('navigation', navigation);
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
     frames.push(callback);
@@ -72,6 +97,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // 끝나지 않은 되돌리기가 다음 테스트로 넘어가지 않게 새 이동으로 멈춘다.
+  navigation.change(crypto.randomUUID(), 'push');
   frames = [];
   now = 0;
   vi.unstubAllGlobals();
@@ -92,7 +119,7 @@ const Page = ({ id }: { id: string }) => (
 );
 
 it('뒤로 가면 칸마다 읽던 위치로 돌아간다', async () => {
-  const first = navigation.currentEntry!.key;
+  const first = navigation.currentEntry.key;
   const { container, rerender } = render(<Page id="a" />);
   const [list, detail] = getViewports(container);
   userScroll(list!, 120);
@@ -123,7 +150,7 @@ it('새 링크로 이동한 화면은 맨 위에서 시작한다', async () => {
 });
 
 it('데이터를 불러와 내용이 늘어나면 그때 위치를 맞춘다', async () => {
-  const first = navigation.currentEntry!.key;
+  const first = navigation.currentEntry.key;
   const { container, rerender } = render(<Page id="a" />);
   userScroll(getViewports(container)[0]!, 120);
 
@@ -143,7 +170,7 @@ it('데이터를 불러와 내용이 늘어나면 그때 위치를 맞춘다', a
 });
 
 it('레이아웃에 남는 영역은 새 화면이 그려진 뒤에 되돌린다', async () => {
-  const first = navigation.currentEntry!.key;
+  const first = navigation.currentEntry.key;
   const Shell = ({ page }: { page: string }) => (
     <ScrollArea restoreScroll>
       <p key={page}>{page}</p>
@@ -168,7 +195,7 @@ it('레이아웃에 남는 영역은 새 화면이 그려진 뒤에 되돌린다
 });
 
 it('되돌리는 중에 사용자가 스크롤하면 멈춘다', async () => {
-  const first = navigation.currentEntry!.key;
+  const first = navigation.currentEntry.key;
   const { container, rerender } = render(<Page id="a" />);
   userScroll(getViewports(container)[0]!, 120);
 
@@ -188,7 +215,7 @@ it('되돌리는 중에 사용자가 스크롤하면 멈춘다', async () => {
 });
 
 it('정한 시간 안에 닿지 못하면 그만둔다', async () => {
-  const first = navigation.currentEntry!.key;
+  const first = navigation.currentEntry.key;
   const { container, rerender } = render(<Page id="a" />);
   userScroll(getViewports(container)[0]!, 120);
 
@@ -206,6 +233,102 @@ it('정한 시간 안에 닿지 못하면 그만둔다', async () => {
   maxScroll.set(list!, 500);
   flushFrames();
   expect(list!.scrollTop).toBe(0);
+});
+
+it('검색창에 글자를 입력해도 되돌리기를 이어 가고, 스크롤하는 키를 누르면 멈춘다', async () => {
+  const first = navigation.currentEntry.key;
+  const { container, rerender } = render(<Page id="a" />);
+  userScroll(getViewports(container)[0]!, 120);
+
+  rerender(<Page id="b" />);
+  navigation.change(crypto.randomUUID(), 'push');
+
+  navigation.change(first, 'traverse');
+  rerender(<Page id="a" />);
+  const [list] = getViewports(container);
+  maxScroll.set(list!, 0);
+  await settle();
+
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
+  maxScroll.set(list!, 500);
+  flushFrames();
+  expect(list!.scrollTop).toBe(120);
+
+  userScroll(list!, 0);
+  navigation.change(crypto.randomUUID(), 'push');
+  navigation.change(first, 'traverse');
+  maxScroll.set(list!, 0);
+  rerender(<Page id="c" />);
+  rerender(<Page id="a" />);
+  const [restoredList] = getViewports(container);
+  maxScroll.set(restoredList!, 0);
+  await settle();
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown' }));
+  maxScroll.set(restoredList!, 500);
+  flushFrames();
+  expect(restoredList!.scrollTop).toBe(0);
+});
+
+// 칸 이름(aria-label)이 있는 칸 두 개짜리 화면. showList가 false면 목록 칸이 빠져 상세 칸의 경로가 목록 칸 자리로 밀린다.
+const NamedPage = ({ id, showList = true }: { id: string; showList?: boolean }) => (
+  <div key={id} className="grid">
+    {showList && (
+      <section aria-label="목록">
+        <ScrollArea restoreScroll>
+          <p>목록</p>
+        </ScrollArea>
+      </section>
+    )}
+    <section aria-label="상세">
+      <ScrollArea restoreScroll>
+        <p>상세</p>
+      </ScrollArea>
+    </section>
+  </div>
+);
+
+it('경로가 밀려 다른 칸의 자리에 와도 그 칸의 위치로 되돌리지 않는다', async () => {
+  const first = navigation.currentEntry.key;
+  const { container, rerender } = render(<NamedPage id="a" />);
+  const [list, detail] = getViewports(container);
+  userScroll(list!, 120);
+  userScroll(detail!, 40);
+
+  rerender(<NamedPage id="b" />);
+  navigation.change(crypto.randomUUID(), 'push');
+
+  navigation.change(first, 'traverse');
+  rerender(<NamedPage id="a" showList={false} />);
+  await settle();
+
+  expect(getViewports(container).map((viewport) => viewport.scrollTop)).toEqual([0]);
+});
+
+it('칸 제목이 데이터를 불러온 뒤 정해지면 제목이 맞을 때 되돌린다', async () => {
+  const first = navigation.currentEntry.key;
+  const TitledPage = ({ id, title }: { id: string; title: string }) => (
+    <section key={id} aria-labelledby="detail-title">
+      <h2 id="detail-title">{title}</h2>
+      <ScrollArea restoreScroll>
+        <p>상세</p>
+      </ScrollArea>
+    </section>
+  );
+  const { container, rerender } = render(<TitledPage id="a" title="학생 상세" />);
+  userScroll(getViewports(container)[0]!, 80);
+
+  rerender(<TitledPage id="b" title="다른 화면" />);
+  navigation.change(crypto.randomUUID(), 'push');
+
+  navigation.change(first, 'traverse');
+  rerender(<TitledPage id="a" title="불러오는 중" />);
+  await settle();
+  const [detail] = getViewports(container);
+  expect(detail!.scrollTop).toBe(0);
+
+  rerender(<TitledPage id="a" title="학생 상세" />);
+  await settle();
+  expect(detail!.scrollTop).toBe(80);
 });
 
 it('Navigation API가 없는 브라우저에서는 복원하지 않고 그대로 그린다', () => {
