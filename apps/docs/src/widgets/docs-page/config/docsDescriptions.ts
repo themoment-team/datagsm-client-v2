@@ -79,6 +79,8 @@ export const DOCS_DESCRIPTIONS: Record<DocPath, string> = {
     'Authorization Code를 Access Token과 Refresh Token으로 바꾸는 토큰 교환 요청의 파라미터, 응답, 오류, 보안 주의 사항을 설명합니다.',
   '/oauth/http/token-refresh':
     'Refresh Token으로 새 Access Token을 받는 토큰 갱신 요청의 파라미터, 응답, 토큰 회전, 오류를 설명합니다.',
+  '/oauth/http/token-revoke':
+    '로그아웃할 때 로그인 하나의 Refresh Token을 인가 서버에서 폐기하는 토큰 폐기 요청의 파라미터, 응답, 폐기 범위, 오류를 설명합니다.',
   '/oauth/http/userinfo':
     'Access Token으로 로그인한 사용자의 계정·학생·선생님·동아리·프로젝트 데이터를 조회하는 /userinfo의 권한 범위와 응답 필드를 설명합니다.',
   '/oauth/oidc':

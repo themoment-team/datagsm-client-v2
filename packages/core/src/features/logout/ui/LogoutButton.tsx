@@ -16,7 +16,7 @@ interface LogoutButtonProps {
 
 // 로그아웃은 두 단계다.
 // 1. 브라우저가 인가 서버의 SSO 세션을 끝낸다. 다른 앱도 다음 로그인에서 로그인 화면을 거치게 된다.
-// 2. 이 앱의 POST /api/logout으로 토큰 쿠키를 지우고 홈으로 이동한다.
+// 2. 이 앱의 POST /api/logout이 이 로그인의 refresh token을 인가 서버에서 폐기하고 토큰 쿠키를 지운 뒤 홈으로 보낸다.
 // JS가 동작하지 않아도 form 제출로 2단계는 실행된다.
 export const LogoutButton = ({
   idpLogoutUrl,
