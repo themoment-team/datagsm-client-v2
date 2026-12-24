@@ -4,7 +4,7 @@ import type { DocsExample } from '@/widgets/docs-page';
 export const EVENT_SDK_GO_EXAMPLES: DocsExample[] = [
   {
     title: '설치',
-    code: 'go get github.com/tmp-it-play/datagsm-sdk-go@v0.3.0',
+    code: 'go get github.com/it-play/datagsm-sdk-go@v0.4.0',
   },
   {
     title: 'HTTP 수신 · webhook.go',
@@ -16,7 +16,7 @@ export const EVENT_SDK_GO_EXAMPLES: DocsExample[] = [
       '    "io"',
       '    "net/http"',
       '',
-      '    "github.com/tmp-it-play/datagsm-sdk-go/event"',
+      '    "github.com/it-play/datagsm-sdk-go/event"',
       ')',
       '',
       'func Handler(secret string, process func(*event.Event) error) http.Handler {',

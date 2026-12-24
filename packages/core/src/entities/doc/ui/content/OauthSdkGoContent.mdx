@@ -1,6 +1,6 @@
-{/* v1 문서 apps/docs/src/app/oauth/sdk/go/page.mdx(최신 develop, v0.3.0 기준)를 옮겼다. 파트너 SDK라 소스는 확인하지 못했고, SDK가 부르는 엔드포인트·필드·토큰 동작은 서버 코드(datagsm-oauth-authorization, datagsm-oauth-userinfo)로 확인했다. 코드는 예시 칸(config/oauthSdkGoExamples.ts)에 있다. */}
+{/* 설치·호출 코드는 예시 칸(config/oauthSdkGoExamples.ts)에 있다. */}
 
-[DataGSM SDK for Go](https://github.com/tmp-it-play/datagsm-sdk-go)의 `oauth` 패키지는 PKCE, 인증 코드 교환, 토큰 갱신, Client Credentials, UserInfo, OIDC 토큰 검증을 제공합니다. 이 문서는 `v0.3.0` 기준입니다.
+[DataGSM SDK for Go](https://github.com/it-play/datagsm-sdk-go)의 `oauth` 패키지는 PKCE, 인증 코드 교환, 토큰 갱신, Client Credentials, UserInfo, OIDC 토큰 검증을 제공합니다. 이 문서는 `v0.4.0` 기준입니다.
 
 ## 파트너 SDK
 
@@ -8,7 +8,7 @@
 
 ## 요구사항
 
-Go 1.25 이상이 필요합니다. 같은 모듈의 OpenAPI·Event 패키지와 함께 쓸 수 있고, 외부 런타임 의존성은 없습니다. `go get github.com/tmp-it-play/datagsm-sdk-go@v0.3.0`으로 설치합니다.
+Go 1.25 이상이 필요합니다. 같은 모듈의 OpenAPI·Event 패키지와 함께 쓸 수 있고, 외부 런타임 의존성은 없습니다. `go get github.com/it-play/datagsm-sdk-go@v0.4.0`으로 설치합니다.
 
 ## 클라이언트 설정
 
@@ -105,6 +105,8 @@ Client Secret이 필요합니다. 사용자 없는 서버 간 호출에 쓰며 R
   ]}
 />
 
+`VerifyAccessToken`은 `scopes` 클레임이 없거나 `null`이면 토큰을 거부합니다. `scopes`가 빈 배열이면 `requiredScopes`에 필수 권한을 지정하지 않은 경우에만 권한 검사를 통과합니다.
+
 DataGSM Access Token에는 `iss`, `aud`가 없습니다. 기대하는 `clientID`와 필요한 권한 범위를 서버 설정으로 넘기세요. 사용자 토큰과 Client Credentials 토큰을 나눠야 한다면 검증된 클레임의 `GrantType`도 확인합니다. ID 토큰을 API 접근 토큰으로 쓰지 마세요.
 
 두 메서드는 `iat`, `nbf`, `exp`를 검증할 때 기본 5초(`oauth.DefaultClockSkew`)의 허용 오차를 둡니다. `oauth.Config`의 `ClockSkew`로 바꾸면 `client.JWKS`가 돌려주는 키에 적용되고, 직접 만든 `oauth.JWKS`에는 `ClockSkew` 필드를 설정합니다. 음수면 허용 오차 없이 검증합니다.
@@ -133,6 +135,6 @@ UserInfo의 공통 오류는 `StatusCode`와 `Message`로 확인합니다. `stat
 
 - [OAuth HTTP API](/oauth/http)
 - [OIDC 가이드](/oauth/oidc)
-- [전체 타입 레퍼런스](https://pkg.go.dev/github.com/tmp-it-play/datagsm-sdk-go@v0.3.0/oauth)
-- [GitHub Releases](https://github.com/tmp-it-play/datagsm-sdk-go/releases)
-- [GitHub Issues](https://github.com/tmp-it-play/datagsm-sdk-go/issues)
+- [전체 타입 레퍼런스](https://pkg.go.dev/github.com/it-play/datagsm-sdk-go@v0.4.0/oauth)
+- [GitHub Releases](https://github.com/it-play/datagsm-sdk-go/releases)
+- [GitHub Issues](https://github.com/it-play/datagsm-sdk-go/issues)

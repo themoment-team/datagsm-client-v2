@@ -32,7 +32,7 @@ it('예시 칸에 설치부터 오류 처리까지 코드 블록을 차례로 �
   expect(blocks[5]).toHaveAccessibleName('Client Credentials');
   expect(blocks[6]).toHaveAccessibleName('오류 처리');
   expect(blocks[0]?.querySelector('code')?.textContent).toContain(
-    'go get github.com/tmp-it-play/datagsm-sdk-go@v0.3.0',
+    'go get github.com/it-play/datagsm-sdk-go@v0.4.0',
   );
   expect(blocks[3]?.querySelector('code')?.textContent).toContain('keys.VerifyIDToken(');
 });

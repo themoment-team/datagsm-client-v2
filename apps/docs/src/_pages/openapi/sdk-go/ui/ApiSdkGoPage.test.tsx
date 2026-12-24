@@ -29,6 +29,6 @@ it('예시 칸에 설치부터 오류 처리까지 코드 블록을 차례로 �
     ),
   ).toEqual(['설치', '빠른 시작', '학생 조회·생성', '동아리·프로젝트', 'NEIS 조회', '오류 처리']);
   expect(blocks[0]?.querySelector('code')?.textContent).toContain(
-    'go get github.com/tmp-it-play/datagsm-sdk-go@v0.3.0',
+    'go get github.com/it-play/datagsm-sdk-go@v0.4.0',
   );
 });
