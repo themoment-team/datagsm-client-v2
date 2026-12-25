@@ -35,6 +35,8 @@ interface ListTableProps {
 
 // 관리자 목록 표와 그 아래 쪽 번호(Figma 1089:51368). 스크롤 없이 Panel fill 본문의 남은 높이를 채우고, 그 높이로 행 수를 정한다.
 // 쪽 수는 서버의 totalPages 대신 totalElements로 계산한다. 행 수를 바꾼 직후 이전 응답을 보여 주는 동안에도 맞는다.
+// 행 수를 재고 없어진 쪽에서 옮기는 일을 이 컴포넌트가 하므로, 응답을 받기 전에도 그려야 한다.
+// EmptyState로 바꾸는 것은 totalElements === 0이거나 불러오기에 실패했을 때뿐이다(지금 쪽의 행이 비었는지로 판단하지 않는다).
 export const ListTable = ({
   columns,
   paging,
