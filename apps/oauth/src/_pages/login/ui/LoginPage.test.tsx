@@ -26,6 +26,12 @@ const renderLoginPage = (props: Partial<ComponentProps<typeof LoginPage>> = {}) 
 const emailInput = () => screen.getByRole('textbox', { name: '이메일 아이디' });
 const passwordInput = () => screen.getByLabelText('비밀번호');
 const submit = () => fireEvent.click(screen.getByRole('button', { name: '로그인' }));
+// jsdom에는 AnimationEvent가 없어 React가 animationstart 대신 webkitAnimationStart를 듣는다(브라우저에서는 animationstart).
+const startAnimation = (element: HTMLElement, animationName: string) =>
+  fireEvent(
+    element,
+    Object.assign(new Event('webkitAnimationStart', { bubbles: true }), { animationName }),
+  );
 
 it('제목, 요청 문구, 권한 목록, 세션 남은 시간을 그린다', () => {
   renderLoginPage();
@@ -66,6 +72,24 @@ it('이메일 아이디와 비밀번호를 모두 채워야 로그인 버튼을 
 
   fireEvent.change(emailInput(), { target: { value: '   ' } });
   expect(button).toBeDisabled();
+});
+
+it('브라우저가 자동 완성하면 값을 읽기 전이라도 로그인 버튼을 켜고, 칸을 고치면 다시 값으로 판단한다', () => {
+  renderLoginPage();
+  const button = screen.getByRole('button', { name: '로그인' });
+
+  // 다른 애니메이션은 자동 완성으로 보지 않는다.
+  startAnimation(passwordInput(), 'fade');
+  expect(button).toBeDisabled();
+
+  startAnimation(passwordInput(), 'autofill');
+  expect(button).toBeEnabled();
+
+  fireEvent.change(passwordInput(), { target: { value: 'secret' } });
+  expect(button).toBeDisabled();
+
+  fireEvent.change(emailInput(), { target: { value: 's25008' } });
+  expect(button).toBeEnabled();
 });
 
 it('형식이 틀린 이메일 아이디는 버튼을 막지 않고, 누르면 칸 아래에 알린다', async () => {
