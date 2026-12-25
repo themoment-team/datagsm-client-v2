@@ -3,6 +3,10 @@ import { type ComponentProps, type ReactNode, useId } from 'react';
 import { cn } from '@datagsm/core/shared/lib';
 import { fieldBoxVariants, FormField } from '@datagsm/core/shared/ui/form-field';
 
+// 브라우저가 칸을 자동 완성하면 input에 이 이름의 애니메이션이 시작된다(shared-styles.css의 --animate-autofill).
+// 값을 스크립트에 주기 전에도 채워졌는지 알아야 하는 화면이 onAnimationStart에서 animationName을 이 값과 비교한다.
+export const AUTOFILL_ANIMATION = 'autofill';
+
 interface TextFieldProps extends ComponentProps<'input'> {
   label?: ReactNode;
   // 라벨 오른쪽 "정보" 링크 자리(예: <TextButton>정보</TextButton>).
@@ -69,7 +73,7 @@ export const TextField = ({
             <input
               {...control}
               disabled={disabled}
-              className="h-full min-w-0 flex-1 text-foreground outline-none placeholder:text-foreground-muted disabled:cursor-not-allowed disabled:text-foreground-muted"
+              className="h-full min-w-0 flex-1 text-foreground outline-none placeholder:text-foreground-muted autofill:animate-autofill disabled:cursor-not-allowed disabled:text-foreground-muted"
               {...props}
             />
             {suffix && (
