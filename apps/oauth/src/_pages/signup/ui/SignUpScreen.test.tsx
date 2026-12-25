@@ -522,3 +522,24 @@ it('인증 코드 칸에 공백만 8칸 넣으면 확인하지 않고 가입하�
   expect(verifyMock).not.toHaveBeenCalled();
   expect(signUpButton()).toBeDisabled();
 });
+
+it('확인에 실패한 코드가 남은 채 재전송을 기다리는 동안에는 가입하기를 막는다', async () => {
+  renderScreen();
+  await sendCode();
+  verifyMock.mockResolvedValueOnce({ ok: false, status: 0, message: '' });
+  type(textbox('인증 코드'), '25095814');
+  await screen.findByText('인증 코드를 확인하지 못했습니다. 코드를 다시 입력하세요');
+  fillPasswordsAndAgree();
+  expect(signUpButton()).toBeEnabled();
+
+  const resend = deferred<{ ok: true }>();
+  sendMock.mockReturnValueOnce(resend.promise);
+  fireEvent.click(screen.getByRole('button', { name: '재전송' }));
+
+  await waitFor(() => expect(signUpButton()).toBeDisabled());
+
+  await act(async () => {
+    resend.resolve({ ok: true });
+    await resend.promise;
+  });
+});

@@ -427,7 +427,8 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
           )}
         </div>
         <div className="flex flex-col items-start gap-4">
-          <Button type="submit" className="w-full" disabled={!filled || submitting}>
+          {/* 재전송을 기다리는 동안에는 남은 코드를 다시 확인하지 않으므로(onInvalidSubmit) 함께 막는다. */}
+          <Button type="submit" className="w-full" disabled={!filled || submitting || sending}>
             {submitting ? '가입하는 중…' : '가입하기'}
           </Button>
           <TextLink href={screen.switchHref}>{screen.switchLabel}</TextLink>
