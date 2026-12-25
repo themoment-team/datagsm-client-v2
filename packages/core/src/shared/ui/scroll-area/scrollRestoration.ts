@@ -34,7 +34,8 @@ export const SCROLL_RESTORE_ATTRIBUTE = 'data-scroll-restore';
 // 데이터를 불러와 내용이 늘어나면 그때 다시 맞춘다. 이 시간 안에 닿지 못하면 그만둔다.
 export const SCROLL_RESTORE_TIMEOUT_MS = 5000;
 
-// 사용자가 직접 스크롤하기 시작하면 되돌리기를 멈춘다. 스크롤바 끌기는 pointerdown이다.
+// 사용자가 복원 영역을 직접 스크롤하기 시작하면 되돌리기를 멈춘다. 스크롤바 끌기는 pointerdown이다.
+// 영역 밖(검색창, 버튼)을 누른 것은 스크롤이 아니다. 거기서 멈추면 아직 맞추지 못한 칸이 맨 위에 남는다.
 const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'pointerdown'] as const;
 
 // 키보드는 스크롤하는 키만 본다. 검색창 입력처럼 스크롤과 상관없는 키로 멈추면 칸 일부만 되돌린 채 남는다.
@@ -55,7 +56,9 @@ const TOP: ScrollPosition = { top: 0, left: 0 };
 
 const positionsByEntry = new Map<string, ScrollPositions>();
 let restore: Restore | null = null;
-let trackedCount = 0;
+// currententrychange를 받는 Navigation. 한 번 등록하면 지우지 않는다.
+// 복원 영역이 없는 화면(랜딩, 카드 404)을 거쳐 뒤로 가면 traverse가 영역이 다시 그려지기 전에 지나가기 때문이다.
+let listeningNavigation: Navigation | null = null;
 
 const getNavigation = (): Navigation | undefined =>
   'navigation' in window ? window.navigation : undefined;
@@ -113,6 +116,13 @@ const pruneEntries = (navigation: Navigation) => {
   });
 };
 
+// 영역이나 그 스크롤바를 눌렀는지 본다. 스크롤바는 영역과 같은 틀(ScrollArea Root) 안에 있다.
+const stopOnAreaInput = (event: Event) => {
+  const target = event.target;
+  if (!(target instanceof Node)) return;
+  if (getViewports().some((viewport) => viewport.parentElement?.contains(target))) stopRestore();
+};
+
 const stopOnScrollKey = (event: KeyboardEvent) => {
   const target = event.target;
   if (
@@ -128,7 +138,7 @@ const stopRestore = () => {
   if (!restore) return;
   cancelAnimationFrame(restore.frame);
   restore.observers.forEach((observer) => observer.disconnect());
-  USER_SCROLL_EVENTS.forEach((type) => window.removeEventListener(type, stopRestore, true));
+  USER_SCROLL_EVENTS.forEach((type) => window.removeEventListener(type, stopOnAreaInput, true));
   window.removeEventListener('keydown', stopOnScrollKey, true);
   restore = null;
 };
@@ -180,7 +190,7 @@ const startRestore = (key: string) => {
     frame: requestAnimationFrame(step),
   };
   USER_SCROLL_EVENTS.forEach((type) =>
-    window.addEventListener(type, stopRestore, { capture: true, passive: true }),
+    window.addEventListener(type, stopOnAreaInput, { capture: true, passive: true }),
   );
   window.addEventListener('keydown', stopOnScrollKey, { capture: true, passive: true });
 };
@@ -207,15 +217,15 @@ export const trackScrollRestoration = (viewport: HTMLElement) => {
   const navigation = getNavigation();
   if (!navigation) return () => {};
 
-  if (trackedCount === 0) navigation.addEventListener('currententrychange', handleEntryChange);
-  trackedCount += 1;
+  if (listeningNavigation !== navigation) {
+    navigation.addEventListener('currententrychange', handleEntryChange);
+    listeningNavigation = navigation;
+  }
   const handleScroll = () => save(viewport);
   viewport.addEventListener('scroll', handleScroll, { passive: true });
 
   return () => {
-    viewport.removeEventListener('scroll', handleScroll);
-    trackedCount -= 1;
     // 되돌리던 것은 멈추지 않는다. 화면이 바뀌면 이전 화면의 영역이 모두 빠졌다가 새 영역이 들어오기 때문이다.
-    if (trackedCount === 0) navigation.removeEventListener('currententrychange', handleEntryChange);
+    viewport.removeEventListener('scroll', handleScroll);
   };
 };

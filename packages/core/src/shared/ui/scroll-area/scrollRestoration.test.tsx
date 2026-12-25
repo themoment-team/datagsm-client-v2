@@ -194,6 +194,23 @@ it('레이아웃에 남는 영역은 새 화면이 그려진 뒤에 되돌린다
   expect(shell!.scrollTop).toBe(200);
 });
 
+it('복원 영역이 없는 화면을 거쳐 뒤로 가도 읽던 위치로 돌아간다', async () => {
+  const first = navigation.currentEntry.key;
+  const { container, rerender } = render(<Page id="a" />);
+  userScroll(getViewports(container)[0]!, 120);
+
+  // 랜딩, 카드 404처럼 ScrollArea가 하나도 없는 화면
+  rerender(<main>랜딩</main>);
+  navigation.change(crypto.randomUUID(), 'push');
+
+  // traverse는 칸이 다시 그려지기 전에 지나간다.
+  navigation.change(first, 'traverse');
+  rerender(<Page id="a" />);
+  await settle();
+
+  expect(getViewports(container).map((viewport) => viewport.scrollTop)).toEqual([120, 0]);
+});
+
 it('되돌리는 중에 사용자가 스크롤하면 멈춘다', async () => {
   const first = navigation.currentEntry.key;
   const { container, rerender } = render(<Page id="a" />);
@@ -208,10 +225,44 @@ it('되돌리는 중에 사용자가 스크롤하면 멈춘다', async () => {
   maxScroll.set(list!, 0);
   await settle();
 
-  window.dispatchEvent(new Event('wheel'));
+  list!.dispatchEvent(new Event('wheel'));
   maxScroll.set(list!, 500);
   flushFrames();
   expect(list!.scrollTop).toBe(0);
+});
+
+it('복원 영역 밖을 누르면 되돌리기를 이어 가고, 영역의 틀(스크롤바)을 누르면 멈춘다', async () => {
+  const first = navigation.currentEntry.key;
+  const WithSearch = ({ id }: { id: string }) => (
+    <>
+      <input aria-label="검색" />
+      <Page id={id} />
+    </>
+  );
+  const { container, rerender, getByLabelText } = render(<WithSearch id="a" />);
+  userScroll(getViewports(container)[0]!, 120);
+  userScroll(getViewports(container)[1]!, 40);
+
+  rerender(<WithSearch id="b" />);
+  navigation.change(crypto.randomUUID(), 'push');
+
+  navigation.change(first, 'traverse');
+  rerender(<WithSearch id="a" />);
+  const [list, detail] = getViewports(container);
+  maxScroll.set(list!, 0);
+  maxScroll.set(detail!, 0);
+  await settle();
+
+  getByLabelText('검색').dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  maxScroll.set(list!, 500);
+  flushFrames();
+  expect(list!.scrollTop).toBe(120);
+
+  // 스크롤바는 영역(Viewport)과 같은 틀(Root) 안에 그려진다. jsdom은 내용이 넘치지 않아 스크롤바가 없으므로 틀을 누른다.
+  detail!.parentElement!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  maxScroll.set(detail!, 500);
+  flushFrames();
+  expect(detail!.scrollTop).toBe(0);
 });
 
 it('정한 시간 안에 닿지 못하면 그만둔다', async () => {
