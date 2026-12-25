@@ -511,3 +511,14 @@ it('코드를 확인하는 중에 가입하기를 누르면 확인을 다시 보
   expect(verifyMock).toHaveBeenCalledTimes(2);
   expect(createMock).not.toHaveBeenCalled();
 });
+
+it('인증 코드 칸에 공백만 8칸 넣으면 확인하지 않고 가입하기도 막는다', async () => {
+  renderScreen();
+  await sendCode();
+  fillPasswordsAndAgree();
+
+  type(textbox('인증 코드'), '        ');
+
+  expect(verifyMock).not.toHaveBeenCalled();
+  expect(signUpButton()).toBeDisabled();
+});

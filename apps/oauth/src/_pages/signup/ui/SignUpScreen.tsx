@@ -111,7 +111,7 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
   const emailFilled = emailId.trim() !== '';
   const filled =
     emailFilled &&
-    code.length === CODE_LENGTH &&
+    code.trim().length === CODE_LENGTH &&
     [password, passwordConfirm, ...(isTeacher ? [name, department] : [])].every(
       (value) => value.trim() !== '',
     ) &&
@@ -209,14 +209,17 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
     onChange: (event: { target: { value: string } }) => {
       const code = event.target.value;
       // 재전송을 기다리는 동안에는 확인하지 않는다. 그 확인이 새 발송과 같은 시도로 묶이기 때문이다.
-      if (code.length === CODE_LENGTH && !codeTimer.expired && !sending) void verifyCode(code);
+      // 공백만 붙여 넣은 값은 확인하지 않는다. 칸이 8자리로 잘리므로 앞뒤 공백을 빼고 8자리면 그대로 보낸 값과 같다.
+      if (code.trim().length === CODE_LENGTH && !codeTimer.expired && !sending) {
+        void verifyCode(code);
+      }
     },
   });
 
   // 코드 확인이 실패해 8자리가 남은 채 '가입하기'를 누르면 확인을 다시 보낸다. 성공하면 인증 오류가 지워진다.
   const onInvalidSubmit = () => {
     const code = getValues('code');
-    if (getValues('verified') || code.length !== CODE_LENGTH) return;
+    if (getValues('verified') || code.trim().length !== CODE_LENGTH) return;
     if (!codeTimer.sent || codeTimer.expired || sending) return;
     void verifyCode(code);
   };
