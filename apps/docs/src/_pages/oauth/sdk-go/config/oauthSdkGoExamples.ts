@@ -1,16 +1,15 @@
 import type { DocsExample } from '@/widgets/docs-page';
 
-// v1 문서 /oauth/sdk/go(v0.3.0 기준)의 코드 블록이다.
 export const OAUTH_SDK_GO_EXAMPLES: DocsExample[] = [
   {
     title: '설치',
-    code: 'go get github.com/tmp-it-play/datagsm-sdk-go@v0.3.0',
+    code: 'go get github.com/it-play/datagsm-sdk-go@v0.4.0',
   },
   {
     title: '클라이언트 설정',
     code: [
       '// 오류를 돌려주는 서버 초기화 함수 안에서 씁니다.',
-      '// import "os", "github.com/tmp-it-play/datagsm-sdk-go/oauth"',
+      '// import "os", "github.com/it-play/datagsm-sdk-go/oauth"',
       'client, err := oauth.NewClient(oauth.Config{',
       '    ClientID:     os.Getenv("DATAGSM_CLIENT_ID"),',
       '    ClientSecret: os.Getenv("DATAGSM_CLIENT_SECRET"),',
@@ -47,7 +46,7 @@ export const OAUTH_SDK_GO_EXAMPLES: DocsExample[] = [
       '    "net/url"',
       '    "time"',
       '',
-      '    "github.com/tmp-it-play/datagsm-sdk-go/oauth"',
+      '    "github.com/it-play/datagsm-sdk-go/oauth"',
       ')',
       '',
       '// attempt는 세션에서 꺼낸 로그인 시도, callback은 콜백 요청의 r.URL.Query()입니다.',
@@ -114,7 +113,7 @@ export const OAUTH_SDK_GO_EXAMPLES: DocsExample[] = [
   {
     title: '오류 처리',
     code: [
-      '// import "github.com/tmp-it-play/datagsm-sdk-go"',
+      '// import "github.com/it-play/datagsm-sdk-go"',
       'var apiErr *datagsm.APIError',
       'if errors.As(err, &apiErr) {',
       '    switch apiErr.Code {',
