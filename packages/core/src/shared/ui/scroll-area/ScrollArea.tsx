@@ -1,5 +1,11 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+
 import { ScrollArea as BaseScrollArea } from '@base-ui/react/scroll-area';
 import { cn } from '@datagsm/core/shared/lib';
+
+import { SCROLL_RESTORE_ATTRIBUTE, trackScrollRestoration } from './scrollRestoration';
 
 type ScrollOrientation = 'vertical' | 'horizontal' | 'both';
 
@@ -18,6 +24,10 @@ interface ScrollAreaProps {
   // 스크롤 영역의 이름. 주면 스크롤되는 상자가 이름 있는 영역(region)이 되어 보조기기에서 찾을 수 있다.
   // 키보드 포커스(tabIndex)는 Base UI가 내용이 넘칠 때 스스로 준다.
   label?: string;
+  // 뒤로/앞으로 가기 때 이 영역의 스크롤 위치를 되돌린다. 화면을 나누는 칸 본문(Panel)과 셸 본문(AppShell)에만 켠다.
+  // 영역은 body에서의 자식 순번 경로와 칸 이름(칸 제목 글자, 셸은 '본문')이 둘 다 같을 때만 되돌린다.
+  // 화면마다 수가 바뀌는 안쪽 목록(표, 코드 블록)에는 켜지 않는다.
+  restoreScroll?: boolean;
 }
 
 // Figma DataGSMv2 "WF/Scrollbar"(node 1366:479). 폭 4, 모서리 2, 트랙 wf/line, 막대 wf/text-muted.
@@ -61,23 +71,35 @@ export const ScrollArea = ({
   orientation = 'vertical',
   scrollbarInset = 'inner',
   label,
-}: ScrollAreaProps) => (
-  <BaseScrollArea.Root className={cn('flex min-h-0 flex-col', className)}>
-    <BaseScrollArea.Viewport
-      className={cn(
-        'min-h-0 flex-1',
-        orientation === 'vertical' && 'overflow-x-hidden!',
-        orientation === 'horizontal' && 'overflow-y-hidden!',
-      )}
-      {...(label && { role: 'region', 'aria-label': label })}
-    >
-      <BaseScrollArea.Content
-        className={cn(orientation === 'vertical' && 'min-w-0!', contentClassName)}
+  restoreScroll = false,
+}: ScrollAreaProps) => {
+  const viewportRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!restoreScroll || !viewportRef.current) return;
+    return trackScrollRestoration(viewportRef.current);
+  }, [restoreScroll]);
+
+  return (
+    <BaseScrollArea.Root className={cn('flex min-h-0 flex-col', className)}>
+      <BaseScrollArea.Viewport
+        ref={viewportRef}
+        className={cn(
+          'min-h-0 flex-1',
+          orientation === 'vertical' && 'overflow-x-hidden!',
+          orientation === 'horizontal' && 'overflow-y-hidden!',
+        )}
+        {...(label && { role: 'region', 'aria-label': label })}
+        {...(restoreScroll && { [SCROLL_RESTORE_ATTRIBUTE]: '' })}
       >
-        {children}
-      </BaseScrollArea.Content>
-    </BaseScrollArea.Viewport>
-    {orientation !== 'horizontal' && <Scrollbar orientation="vertical" inset={scrollbarInset} />}
-    {orientation !== 'vertical' && <Scrollbar orientation="horizontal" inset={scrollbarInset} />}
-  </BaseScrollArea.Root>
-);
+        <BaseScrollArea.Content
+          className={cn(orientation === 'vertical' && 'min-w-0!', contentClassName)}
+        >
+          {children}
+        </BaseScrollArea.Content>
+      </BaseScrollArea.Viewport>
+      {orientation !== 'horizontal' && <Scrollbar orientation="vertical" inset={scrollbarInset} />}
+      {orientation !== 'vertical' && <Scrollbar orientation="horizontal" inset={scrollbarInset} />}
+    </BaseScrollArea.Root>
+  );
+};

@@ -87,6 +87,7 @@ type PanelProps = PanelBaseProps & PanelLabelProps;
 // fill이면 본문이 늘 남은 높이를 채워서 바닥이 처음부터 칸 끝에 있다.
 // 안쪽 여백 24와 머리·본문·바닥 사이 간격 32는 모든 칸이 같은 값이다.
 // 본문 스크롤 영역은 칸 폭 전체를 써서 막대가 오른쪽 여백 안(끝에서 12px)에 온다.
+// 뒤로/앞으로 가기를 하면 본문 스크롤 위치가 되돌아온다(ScrollArea restoreScroll).
 export const Panel = ({
   children,
   header,
@@ -100,6 +101,7 @@ export const Panel = ({
     {header && <div className="flex shrink-0 flex-col gap-8 px-6">{header}</div>}
     <ScrollArea
       scrollbarInset="panel"
+      restoreScroll
       className={fill ? 'flex-1' : undefined}
       // 본문 안 간격은 화면마다 다르므로(Figma 8, 24 등) 정하지 않는다.
       contentClassName={cn('flex flex-col px-6', fill && 'min-h-full')}
