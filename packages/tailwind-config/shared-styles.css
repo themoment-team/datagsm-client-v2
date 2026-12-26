@@ -109,6 +109,18 @@
   --blur-glass: 18px; /* WF/Glass(GLASS 36). 칸 배경 */
   --blur-glass-toast: 8px; /* WF/Glass toast(GLASS 16). 토스트 */
   --blur-table: 6px; /* WF/Table blur(배경 블러 12). 표 */
+
+  /* 자동 완성 감지. 브라우저가 입력칸을 채우면(:autofill) 이 애니메이션이 시작되고, 화면은 animationstart로 알아챈다.
+     크롬은 페이지를 열 때 채운 비밀번호를 사용자가 페이지와 상호작용하기 전까지 스크립트에 주지 않아 값으로는 알 수 없다.
+     보이는 변화가 없도록 화면에 쓰지 않는 사용자 정의 속성만 바꾼다. 빈 @keyframes는 빌드가 지워서 애니메이션이 시작되지 않는다.
+     이름(autofill)은 core TextField의 AUTOFILL_ANIMATION과 같다. */
+  --animate-autofill: autofill 1ms;
+
+  @keyframes autofill {
+    from {
+      --autofill: 1;
+    }
+  }
 }
 
 /* 스크롤바·폼 컨트롤 같은 브라우저 기본 UI도 모드에 맞춘다.

@@ -5,7 +5,7 @@ import { Button } from '@datagsm/core/shared/ui/button';
 import { SelectField } from '@datagsm/core/shared/ui/select-field';
 import { TextField } from '@datagsm/core/shared/ui/text-field';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
 import { AuthWindow } from '@/shared/ui/auth-window';
 
@@ -47,6 +47,7 @@ export interface DataEditPageProps {
 // 창 안: 제목과 단계 배지(1 / 2) → 안내 문구 → 입력칸(간격 8) → 전체폭 버튼. 덩어리 사이 16은 AuthWindow가 준다.
 // Figma처럼 라벨 없이 placeholder만 보이고, 화면 리더에는 aria-label로 항목 이름을 알린다.
 // 단계가 하나뿐이면 배지를 그리지 않는다. 단계마다 폼을 새로 만들도록 쓰는 쪽이 key를 바꾼다.
+// 버튼은 이 단계의 항목을 모두 채우기 전(앞뒤 공백 제외, 선택칸은 고르기 전)과 제출 중에 막는다. 형식 오류는 누른 뒤 칸마다 보인다.
 export const DataEditPage = ({
   step,
   totalSteps,
@@ -57,14 +58,18 @@ export const DataEditPage = ({
   submitting = false,
   onSubmit,
 }: DataEditPageProps) => {
+  const names = fields.map(({ name }) => name);
   const {
+    control,
     register,
     handleSubmit,
     formState: { errors, dirtyFields },
   } = useForm({
-    resolver: zodResolver(createDataEditSchema(fields.map(({ name }) => name))),
+    resolver: zodResolver(createDataEditSchema(names)),
     defaultValues,
   });
+  const values = useWatch({ control, name: names });
+  const filled = values.every((value) => (value ?? '').trim() !== '');
 
   return (
     <AuthWindow
@@ -119,7 +124,7 @@ export const DataEditPage = ({
             );
           })}
         </div>
-        <Button type="submit" className="w-full" disabled={submitting}>
+        <Button type="submit" className="w-full" disabled={!filled || submitting}>
           {submitting ? '저장하는 중…' : submitLabel}
         </Button>
       </form>

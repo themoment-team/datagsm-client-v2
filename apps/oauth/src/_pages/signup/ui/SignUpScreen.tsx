@@ -73,7 +73,10 @@ interface SignUpScreenProps {
 // - 이메일: 아이디 + 고정 도메인 + '코드 전송'(보낸 뒤 '재전송'). 인증을 마치면 이메일·버튼·코드 칸을 잠근다.
 // - 인증 코드: 보내기 전에는 잠겨 있고, 보낸 뒤 칸 오른쪽에 남은 시간을 센다. 8자리를 채우면 바로 확인한다(확인 버튼이 없다).
 // - 처리방침: '전문 보기'는 회원가입 창 옆에(좁은 화면에서는 창 자리에) 전문 창을 띄운다. '동의합니다'를 누르면 체크된다.
-// - 가입하기: 처리방침에 동의하기 전에는 비활성(Flow 9 · 1~4)이고, 나머지 칸 오류는 누른 뒤 칸마다 보인다.
+// - 가입하기: 필수 입력을 마치기 전에는 비활성(Flow 9 · 1~4)이다. 이메일 아이디·비밀번호·비밀번호 확인이 차 있고(앞뒤 공백 제외),
+//   인증 코드 8자리, 처리방침 동의, 선생님은 성함·소속 부서까지다(소개는 선택). 형식과 확인 일치는 누른 뒤 칸마다 보인다.
+//   인증 확인이 실패한 채 8자리가 남아 있으면 버튼이 켜지고, 누르면 확인을 다시 보낸다(onInvalidSubmit).
+// - 코드 전송·재전송: 이메일 아이디가 비어 있으면 비활성이다.
 export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
   const screen = SCREEN[objectType];
   const isTeacher = objectType === 'TEACHER';
@@ -92,7 +95,27 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
     resolver: zodResolver(screen.schema),
     defaultValues: SIGN_UP_DEFAULT_VALUES,
   });
-  const [verified, agreed] = useWatch({ control, name: ['verified', 'agreed'] });
+  const [emailId, code, verified, password, passwordConfirm, name, department, agreed] = useWatch({
+    control,
+    name: [
+      'emailId',
+      'code',
+      'verified',
+      'password',
+      'passwordConfirm',
+      'name',
+      'department',
+      'agreed',
+    ],
+  });
+  const emailFilled = emailId.trim() !== '';
+  const filled =
+    emailFilled &&
+    code.trim().length === CODE_LENGTH &&
+    [password, passwordConfirm, ...(isTeacher ? [name, department] : [])].every(
+      (value) => value.trim() !== '',
+    ) &&
+    agreed;
 
   const [sending, setSending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -186,14 +209,17 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
     onChange: (event: { target: { value: string } }) => {
       const code = event.target.value;
       // 재전송을 기다리는 동안에는 확인하지 않는다. 그 확인이 새 발송과 같은 시도로 묶이기 때문이다.
-      if (code.length === CODE_LENGTH && !codeTimer.expired && !sending) void verifyCode(code);
+      // 공백만 붙여 넣은 값은 확인하지 않는다. 칸이 8자리로 잘리므로 앞뒤 공백을 빼고 8자리면 그대로 보낸 값과 같다.
+      if (code.trim().length === CODE_LENGTH && !codeTimer.expired && !sending) {
+        void verifyCode(code);
+      }
     },
   });
 
   // 코드 확인이 실패해 8자리가 남은 채 '가입하기'를 누르면 확인을 다시 보낸다. 성공하면 인증 오류가 지워진다.
   const onInvalidSubmit = () => {
     const code = getValues('code');
-    if (getValues('verified') || code.length !== CODE_LENGTH) return;
+    if (getValues('verified') || code.trim().length !== CODE_LENGTH) return;
     if (!codeTimer.sent || codeTimer.expired || sending) return;
     void verifyCode(code);
   };
@@ -293,7 +319,7 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
               <Button
                 variant="secondary"
                 className="w-20"
-                disabled={verified || sending || submitting}
+                disabled={!emailFilled || verified || sending || submitting}
                 onClick={() => void sendCode()}
               >
                 {codeSent ? '재전송' : '코드 전송'}
@@ -401,7 +427,8 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
           )}
         </div>
         <div className="flex flex-col items-start gap-4">
-          <Button type="submit" className="w-full" disabled={!agreed || submitting}>
+          {/* 재전송을 기다리는 동안에는 남은 코드를 다시 확인하지 않으므로(onInvalidSubmit) 함께 막는다. */}
+          <Button type="submit" className="w-full" disabled={!filled || submitting || sending}>
             {submitting ? '가입하는 중…' : '가입하기'}
           </Button>
           <TextLink href={screen.switchHref}>{screen.switchLabel}</TextLink>

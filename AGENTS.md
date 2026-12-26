@@ -107,6 +107,20 @@
 - 표는 종류에 따라 스크롤이 다르다(디자이너 확인). 늘어나는 목록(권한 범위, 리다이렉트 URL, 부원 등)은 머리줄을 두고 본문을 `ScrollArea`로 최대 높이 280 안에서 스크롤한다. 항목 수가 정해진 정보 표(학적, 계정, 상세)는 스크롤 없이 모두 펼친다. 관리자 목록 표는 칸을 채우고 페이지 번호로 넘긴다. 문서 안 표는 문서 본문과 함께 스크롤된다.
 - 관리자 목록 표는 `Panel fill` 본문 안에 core `shared/ui/list-table`의 `ListTable`을 두어 만든다(감싸는 요소가 있으면 `flex flex-1 flex-col`). `ListTable`이 남은 높이를 채우고 그 높이로 한 페이지 행 수(`size`)를 계산하며(Figma 1080 화면 기준 17행) 페이지 번호를 표 바로 아래(간격 8)에 그린다. 20 같은 고정 크기를 쓰지 않는다. 화면은 `useListPaging(filters)`가 준 `page`(0부터)·`size`로 목록을 요청한다. `size`가 `null`이면 아직 높이를 재기 전이므로 요청하지 않고(`enabled: size !== null`), 쪽이나 행 수를 바꿀 때 표가 비지 않게 `placeholderData: keepPreviousData`를 쓴다. `filters`에는 요청에 쓰는 값(검색어는 디바운스한 값)을 넘긴다. 이 값이 바뀌면 첫 쪽으로 돌아간다. 모든 줄의 높이가 같다고 보고 계산하므로 줄 높이는 48(`TableCell` 기본)로 두고 칸 글자를 줄바꿈하지 않는다. 응답을 받기 전에도 `ListTable`을 그리고(`totalElements`에 `undefined`를 넘기면 스켈레톤이 나온다), `ListTable` 대신 `EmptyState`를 그리는 것은 `totalElements === 0`이거나 불러오기에 실패했을 때뿐이다. `ListTable`이 높이를 재야 `size`가 정해지므로 `isPending`일 때 다른 것을 그리면 요청이 나가지 않고, 지금 쪽의 행이 비었는지로 판단하면 마지막 쪽의 행을 모두 지웠을 때 앞쪽으로 옮기지 못하고 빈 화면에 갇힌다. 행을 고르는 표(학생 컬럼 초기화)는 `useListSelection(filters, isPlaceholderData)`의 `getCheckboxProps`를 쓴다. `isPlaceholderData`는 목록 query의 값으로, `keepPreviousData` 때문에 이전 필터의 행이 보이는 동안 체크박스를 막는다. `ListTable`의 `selectAll`에는 지금 쪽의 행을 모두 넣은 결과를 넘기고(첫 열 머리가 '전체 선택'으로 바뀐다), 줄마다 첫 칸에는 그 행만 넣은 결과를 `CheckboxOption padding="none"`에 펼친다. 고른 행(`selected`)은 쪽을 넘겨도 남고 `filters`가 바뀌면 풀리므로 `useListPaging`과 같은 `filters`를 넘긴다. `footer`는 수정·삭제처럼 칸 전체에 대한 버튼 자리라 페이지 번호를 두지 않는다.
 - 스크롤 영역은 core `shared/ui/scroll-area`의 `ScrollArea`(Base UI 래퍼)로 만든다. 앱에서 `@base-ui/react`나 `overflow-auto`로 직접 만들지 않는다. 안쪽 스크롤 영역 끝에 닿은 휠은 바깥 칸으로 이어지는 것이 의도된 동작이라 `overscroll-behavior`로 막지 않는다.
+- 브라우저와 Next는 문서(window) 스크롤만 복원하므로, 뒤로/앞으로 가기 때 칸 본문(`Panel`)과 셸 본문(`AppShell`)의 위치는 `ScrollArea`의 `restoreScroll`이 되돌린다. history 항목은 Navigation API의 entry key로 구분한다(Next가 `replaceState`로 `history.state`를 덮어써서 거기에 표시를 남길 수 없다). Navigation API가 없는 브라우저에서는 복원하지 않는다. 위치는 메모리에만 두어 새로고침하면 사라지고, 새 링크로 간 화면은 맨 위에서 시작한다. 영역은 body에서의 자식 순번 경로와 칸 이름(칸 제목 글자, 셸은 '본문')이 둘 다 같을 때만 되돌린다. 경로만 맞추면 칸 앞에 조건부 요소가 생겼을 때 다른 칸의 위치로 조용히 되돌리기 때문이다. 화면마다 수가 바뀌는 안쪽 목록(표, 코드 블록)에는 켜지 않는다.
+
+## 필수 입력과 제출 버튼
+
+모든 앱의 모달과 플로우에 적용한다(디자이너 확인, 2026-12-14). 새 화면도 이 기준으로 만든다.
+
+- 필수 입력을 마치기 전에는 제출 버튼을 비활성화하고, 모두 입력하면 활성화한다. 버튼은 `!입력 완료 || 제출 중`일 때 비활성이다. 칸 값은 `useWatch`로 읽어 계산한다. `data-and-forms` 예시처럼 `disabled={isPending}`만 두지 않는다.
+- 입력 완료는 필수 칸이 비어 있지 않은 것(앞뒤 공백 제외), 필수 체크박스가 체크된 것, 필수 선택 칸이 선택된 것이다.
+- 형식(이메일 아이디 규칙, 비밀번호 규칙 등)과 비밀번호 확인 일치는 입력 완료에 넣지 않는다. 버튼을 누르면 칸 아래 오류 문구로 알린다. 형식까지 버튼을 막으면 사용자가 왜 누를 수 없는지 알 수 없다.
+- 여러 단계로 된 모달·플로우는 단계마다 그 단계의 필수 입력으로 '다음' 버튼에 적용한다.
+- 필수 입력이 없는 창(예: AI 하네스 설정 바꾸기)은 대상이 아니다.
+- 칸 하나를 보내는 보조 버튼('코드 전송' 등)도 그 칸이 비어 있으면 비활성이다.
+- 예외로 회원가입 인증 코드는 8자리를 모두 입력해야 완료로 본다. 8자리를 채우면 바로 확인하므로, 확인이 실패한 채 8자리가 남아 있으면 버튼이 켜지고 누르면 확인을 다시 보낸다.
+- 브라우저가 저장된 값을 자동 완성하는 칸(로그인)은 자동 완성되면 값을 읽기 전이라도 채워진 것으로 본다. 크롬은 페이지를 열 때 채운 비밀번호를 사용자가 페이지와 상호작용하기 전까지 스크립트에 주지 않아(`useWatch` 값이 `''`) 버튼이 꺼진 채로 보이기 때문이다. core `TextField`의 input은 자동 완성되면(`:autofill`) `AUTOFILL_ANIMATION` 애니메이션을 시작하므로, `onAnimationStart`에서 `animationName`을 비교해 알아채고 사용자가 칸을 고치면 다시 값으로 판단한다(`LoginForm`). 애니메이션은 `shared-styles.css`의 `--animate-autofill`이고, 빈 `@keyframes`는 빌드가 지워 이벤트가 오지 않으므로 속성을 하나 둔다.
 
 ## API 연결
 

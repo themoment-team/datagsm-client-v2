@@ -124,3 +124,13 @@ it('칸 이름이 없으면 타입 검사에서 막힌다', () => {
 
   expect(screen.getAllByText('본문')).toHaveLength(2);
 });
+
+it('칸 본문은 뒤로/앞으로 가기 때 스크롤 위치를 되돌리는 영역이다', () => {
+  render(
+    <Panel aria-label="학생 목록">
+      <p>본문</p>
+    </Panel>,
+  );
+
+  expect(screen.getByText('본문').closest('[data-scroll-restore]')).not.toBeNull();
+});

@@ -1,1 +1,1 @@
-export { TextField } from './TextField';
+export { AUTOFILL_ANIMATION, TextField } from './TextField';
