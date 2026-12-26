@@ -1,10 +1,9 @@
 import type { DocsExample } from '@/widgets/docs-page';
 
-// v1 'Go SDK' 문서(v0.3.0)의 코드 블록을 옮겼다. 쿼리·본문 필드는 서버 datagsm-common DTO와 맞다.
 export const SDK_GO_EXAMPLES: DocsExample[] = [
   {
     title: '설치',
-    code: `go get github.com/tmp-it-play/datagsm-sdk-go@v0.3.0`,
+    code: `go get github.com/it-play/datagsm-sdk-go@v0.4.0`,
   },
   {
     title: '빠른 시작',
@@ -17,8 +16,8 @@ import (
     "os"
     "time"
 
-    datagsm "github.com/tmp-it-play/datagsm-sdk-go"
-    "github.com/tmp-it-play/datagsm-sdk-go/openapi"
+    datagsm "github.com/it-play/datagsm-sdk-go"
+    "github.com/it-play/datagsm-sdk-go/openapi"
 )
 
 func main() {
