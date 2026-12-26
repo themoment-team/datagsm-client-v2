@@ -11,7 +11,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 //   State(Checked·Unchecked)는 prop이 아니라 input의 checked 상태를 :checked로 그린다.
 // - Figma에는 hover·disabled·focus 디자인이 없어서 색을 더하지 않았다. 포커스 테두리는 브라우저 기본값이다.
 // - 디자인에 비활성 상태가 없으므로 체크 칸을 비활성으로 쓰지 않는다(디자이너 확인). disabled를 넘기면 눌리지 않지만
-//   겉보기는 활성과 같아 헷갈린다.
+//   겉보기는 활성과 같아 헷갈린다. 목록 응답을 기다리는 동안 잠깐 막는 관리자 목록 표(ListTable)만 예외다.
 const checkboxOptionVariants = cva(
   'flex cursor-pointer items-center gap-4 has-disabled:cursor-not-allowed',
   {
