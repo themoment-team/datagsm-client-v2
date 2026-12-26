@@ -46,9 +46,20 @@ const Screen = ({ grade = 1, total }: { grade?: number; total?: number }) => {
 
 const STUDENTS = Array.from({ length: 40 }, (_, id) => ({ id, name: `학생${id}` }));
 
-const SelectScreen = ({ grade = 1 }: { grade?: number }) => {
+const SelectScreen = ({
+  grade = 1,
+  isLoading = false,
+  isPlaceholderData = false,
+}: {
+  grade?: number;
+  isLoading?: boolean;
+  isPlaceholderData?: boolean;
+}) => {
   const paging = useListPaging({ grade });
-  const { selected, getCheckboxProps } = useListSelection<(typeof STUDENTS)[number]>({ grade });
+  const { selected, getCheckboxProps } = useListSelection<(typeof STUDENTS)[number]>(
+    { grade },
+    isPlaceholderData,
+  );
   const size = paging.size ?? 0;
   const rows = STUDENTS.slice(paging.page * size, (paging.page + 1) * size);
 
@@ -58,7 +69,7 @@ const SelectScreen = ({ grade = 1 }: { grade?: number }) => {
       <ListTable
         columns={[{ label: '이름' }, { label: '번호' }]}
         paging={paging}
-        totalElements={paging.size === null ? undefined : STUDENTS.length}
+        totalElements={isLoading || paging.size === null ? undefined : STUDENTS.length}
         selectAll={getCheckboxProps(rows)}
       >
         {rows.map((row) => (
@@ -238,4 +249,22 @@ it('필터가 바뀌면 선택이 풀리고, 이전 필터로 되돌려도 풀�
 
   rerender(<SelectScreen grade={1} />);
   expect(selectedNames()).toBe('');
+});
+
+it('이전 필터의 행을 보여 주는 동안에는 고를 수 없고, 새 응답이 오면 다시 고를 수 있다', () => {
+  const { rerender } = render(<SelectScreen grade={1} />);
+
+  rerender(<SelectScreen grade={2} isPlaceholderData />);
+  expect(checkbox('학생1')).toBeDisabled();
+  expect(checkbox('전체 선택')).toBeDisabled();
+
+  rerender(<SelectScreen grade={2} />);
+  fireEvent.click(checkbox('학생1'));
+  expect(selectedNames()).toBe('학생1');
+});
+
+it('목록을 받기 전에는 전체 선택을 누를 수 없다', () => {
+  render(<SelectScreen isLoading />);
+
+  expect(checkbox('전체 선택')).toBeDisabled();
 });

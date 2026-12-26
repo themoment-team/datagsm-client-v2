@@ -28,7 +28,7 @@ interface ListTableProps {
   totalElements: number | undefined;
   // 행을 고르는 표에만 넘긴다: useListSelection의 getCheckboxProps(지금 쪽의 행).
   // 첫 열 머리가 '전체 선택' 체크박스로 바뀐다(Figma 884:8487). 줄마다 첫 칸의 체크박스는 children이 그린다.
-  selectAll?: Pick<ComponentProps<'input'>, 'checked' | 'onChange'>;
+  selectAll?: Pick<ComponentProps<'input'>, 'checked' | 'disabled' | 'onChange'>;
   // 본문 줄(TableRow). 줄 높이는 모두 같아야 하므로 칸 글자는 줄바꿈하지 않고 줄인다.
   children?: React.ReactNode;
 }
@@ -106,7 +106,12 @@ export const ListTable = ({
                     className={className}
                   >
                     {selectAll && index === 0 ? (
-                      <CheckboxOption padding="none" label="전체 선택" {...selectAll} />
+                      <CheckboxOption
+                        padding="none"
+                        label="전체 선택"
+                        {...selectAll}
+                        disabled={isLoading || selectAll.disabled}
+                      />
                     ) : (
                       label
                     )}
