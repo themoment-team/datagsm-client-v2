@@ -67,13 +67,49 @@ it('단계가 하나면 배지를 그리지 않는다', () => {
   expect(screen.queryByText('1 / 1')).not.toBeInTheDocument();
 });
 
-it('값이 틀리면 칸마다 오류를 보이고 onSubmit을 부르지 않는다', async () => {
+it('이 단계의 항목을 모두 채워야 버튼을 켜고, 하나라도 비우면 다시 막는다', () => {
+  renderPage();
+  const button = screen.getByRole('button', { name: '다음' });
+  expect(button).toBeDisabled();
+
+  fireEvent.change(screen.getByRole('textbox', { name: '학번' }), { target: { value: '2103' } });
+  expect(button).toBeDisabled();
+
+  fireEvent.change(screen.getByRole('textbox', { name: '기숙사 호실' }), {
+    target: { value: '301' },
+  });
+  expect(button).toBeEnabled();
+
+  fireEvent.change(screen.getByRole('textbox', { name: '학번' }), { target: { value: '  ' } });
+  expect(button).toBeDisabled();
+});
+
+it('동아리 단계는 선택칸을 모두 골라야 버튼을 켠다', () => {
+  renderPage({ step: 2, fields: CLUB_STEP, submitLabel: '저장' });
+  const button = screen.getByRole('button', { name: '저장' });
+
+  fireEvent.change(screen.getByRole('combobox', { name: '자율동아리' }), {
+    target: { value: '0' },
+  });
+  expect(button).toBeDisabled();
+
+  fireEvent.change(screen.getByRole('combobox', { name: '전공동아리' }), {
+    target: { value: '0' },
+  });
+  expect(button).toBeEnabled();
+});
+
+it('형식이 틀리면 누른 뒤 칸마다 오류를 보이고 onSubmit을 부르지 않는다', async () => {
   const { onSubmit } = renderPage();
 
+  fireEvent.change(screen.getByRole('textbox', { name: '학번' }), { target: { value: '21' } });
+  fireEvent.change(screen.getByRole('textbox', { name: '기숙사 호실' }), {
+    target: { value: '1' },
+  });
   submit('다음');
 
-  expect(await screen.findByText('학번을 입력하세요')).toBeInTheDocument();
-  expect(screen.getByText('기숙사 호실을 입력하세요')).toBeInTheDocument();
+  expect(await screen.findByText('학번은 네 자리 숫자입니다')).toBeInTheDocument();
+  expect(screen.getByText('호실은 세 자리 숫자입니다')).toBeInTheDocument();
   expect(onSubmit).not.toHaveBeenCalled();
 });
 

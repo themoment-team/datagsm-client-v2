@@ -8,7 +8,7 @@ import { TextButton } from '@datagsm/core/shared/ui/text-button';
 import { TextField } from '@datagsm/core/shared/ui/text-field';
 import { toast } from '@datagsm/core/shared/ui/toast';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 
 import type { ActionResult } from '@/shared/api/index.server';
@@ -58,12 +58,15 @@ interface ResetPasswordScreenProps {
 
 // Figma DataGSMv2 "비밀번호 초기화"와 케이스들(코드 불일치, 이전 비밀번호와 같음, 확인 불일치, 인증 시간 만료)이다.
 // - 이메일과 인증 코드 칸은 회원가입과 같다(보내기 전 코드 칸 잠김, 보낸 뒤 '재전송'과 남은 시간).
-// - 코드 확인 단계가 따로 없어서 '비밀번호 바꾸기' 한 번에 코드 확인과 변경을 보낸다. 버튼은 처음부터 누를 수 있다.
+// - 코드 확인 단계가 따로 없어서 '비밀번호 바꾸기' 한 번에 코드 확인과 변경을 보낸다.
+// - '비밀번호 바꾸기'는 네 칸을 모두 채우기 전(앞뒤 공백 제외)에, '코드 전송'은 이메일 아이디가 비어 있으면 막는다.
+//   형식(코드 자릿수, 비밀번호 규칙)과 확인 일치는 누른 뒤 칸 아래에 알린다.
 // - '로그인으로 돌아가기'는 로그인 화면이 이 화면을 새 탭으로 열었으므로 이 탭을 닫는다.
 // - Figma "존재하지 않는 이메일" 케이스는 그리지 않는다. 인가 서버가 가입하지 않은 이메일에도 코드 전송을 성공(204)으로
 //   돌려주고 메일만 보내지 않기 때문이다. 그런 이메일은 코드를 입력하면 '인증 시간이 지났습니다'가 된다.
 export const ResetPasswordScreen = ({ clientUrl }: ResetPasswordScreenProps) => {
   const {
+    control,
     register,
     handleSubmit,
     trigger,
@@ -76,6 +79,13 @@ export const ResetPasswordScreen = ({ clientUrl }: ResetPasswordScreenProps) => 
     resolver: zodResolver(ResetPasswordSchema),
     defaultValues: RESET_PASSWORD_DEFAULT_VALUES,
   });
+  const [emailId, code, password, passwordConfirm] = useWatch({
+    control,
+    name: ['emailId', 'code', 'password', 'passwordConfirm'],
+  });
+  const emailFilled = emailId.trim() !== '';
+  const filled =
+    emailFilled && [code, password, passwordConfirm].every((value) => value.trim() !== '');
 
   const [sending, setSending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -175,7 +185,7 @@ export const ResetPasswordScreen = ({ clientUrl }: ResetPasswordScreenProps) => 
               <Button
                 variant="secondary"
                 className="w-20"
-                disabled={sending || submitting}
+                disabled={!emailFilled || sending || submitting}
                 onClick={() => void sendCode()}
               >
                 {codeTimer.sent ? '재전송' : '코드 전송'}
@@ -214,7 +224,7 @@ export const ResetPasswordScreen = ({ clientUrl }: ResetPasswordScreenProps) => 
         </div>
         <div className="flex flex-col items-start gap-4">
           {/* 재전송과 비밀번호 변경이 같은 코드를 두고 동시에 돌지 않게 서로 막는다. */}
-          <Button type="submit" className="w-full" disabled={submitting || sending}>
+          <Button type="submit" className="w-full" disabled={!filled || submitting || sending}>
             {submitting ? '바꾸는 중…' : '비밀번호 바꾸기'}
           </Button>
           <TextButton type="button" onClick={() => closeWindow(clientUrl)}>

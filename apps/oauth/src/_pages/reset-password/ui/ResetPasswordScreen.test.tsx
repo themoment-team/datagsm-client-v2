@@ -42,7 +42,8 @@ it('처음에는 코드 칸을 잠그고, 코드를 보내면 안내와 남은 �
 
   expect(screen.getByRole('heading', { level: 1, name: '비밀번호 초기화' })).toBeInTheDocument();
   expect(textbox('인증 코드')).toBeDisabled();
-  expect(screen.getByRole('button', { name: '비밀번호 바꾸기' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: '코드 전송' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '비밀번호 바꾸기' })).toBeDisabled();
 
   await sendCode();
 
@@ -50,6 +51,36 @@ it('처음에는 코드 칸을 잠그고, 코드를 보내면 안내와 남은 �
   expect(screen.getByText('인증 코드를 보냈습니다. 메일함을 확인하세요')).toBeInTheDocument();
   expect(textbox('인증 코드')).toBeEnabled();
   expect(screen.getByText('05:00')).toBeInTheDocument();
+});
+
+it('네 칸을 모두 채워야 비밀번호 바꾸기를 켜고, 하나라도 비우면 다시 막는다', async () => {
+  render(<ResetPasswordScreen clientUrl="https://datagsm.kr" />);
+  const submitButton = () => screen.getByRole('button', { name: '비밀번호 바꾸기' });
+  await sendCode();
+
+  type(textbox('인증 코드'), '25095814');
+  type(screen.getByLabelText('새 비밀번호'), 'password1');
+  expect(submitButton()).toBeDisabled();
+
+  type(screen.getByLabelText('새 비밀번호 확인'), 'password1');
+  expect(submitButton()).toBeEnabled();
+
+  type(textbox('인증 코드'), '   ');
+  expect(submitButton()).toBeDisabled();
+});
+
+it('형식이 틀린 칸은 비밀번호 바꾸기를 막지 않고, 누르면 칸 아래에 알린다', async () => {
+  render(<ResetPasswordScreen clientUrl="https://datagsm.kr" />);
+  await sendCode();
+
+  type(textbox('인증 코드'), '1234');
+  type(screen.getByLabelText('새 비밀번호'), 'password1');
+  type(screen.getByLabelText('새 비밀번호 확인'), 'password2');
+  fireEvent.click(screen.getByRole('button', { name: '비밀번호 바꾸기' }));
+
+  expect(await screen.findByText('인증 코드는 8자리입니다')).toBeInTheDocument();
+  expect(screen.getByText('비밀번호가 일치하지 않습니다')).toBeInTheDocument();
+  expect(resetMock).not.toHaveBeenCalled();
 });
 
 it('비밀번호를 바꾸면 완료 화면으로 바꾼다', async () => {
@@ -158,6 +189,9 @@ it('코드를 보내는 동안 이메일을 고치면 늦게 온 발송 응답�
 it('재전송을 기다리는 동안에는 코드 입력과 비밀번호 바꾸기를 막는다', async () => {
   render(<ResetPasswordScreen clientUrl="https://datagsm.kr" />);
   await sendCode();
+  type(screen.getByLabelText('새 비밀번호'), 'password1');
+  type(screen.getByLabelText('새 비밀번호 확인'), 'password1');
+  type(textbox('인증 코드'), '25095814');
 
   let resolveResend!: (value: { ok: true }) => void;
   sendMock.mockReturnValueOnce(
@@ -176,6 +210,9 @@ it('재전송을 기다리는 동안에는 코드 입력과 비밀번호 바꾸�
     resolveResend({ ok: true });
     await Promise.resolve();
   });
+  // 재전송하면 코드 칸을 비우므로 새 코드를 넣어야 다시 켜진다.
+  expect(textbox('인증 코드')).toHaveValue('');
+  type(textbox('인증 코드'), '25095815');
   expect(screen.getByRole('button', { name: '비밀번호 바꾸기' })).toBeEnabled();
 });
 
