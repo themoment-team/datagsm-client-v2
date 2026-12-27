@@ -18,7 +18,8 @@ export const ProtectedLayout = async ({
 }>) => {
   const queryClient = getQueryClient();
 
-  await queryClient.query(accountQueries.my(get)).catch(noop);
+  // 다시 시도하는 동안 첫 화면이 비어 있으므로 서버에서는 한 번만 시도한다. 재시도는 브라우저가 한다.
+  await queryClient.query({ ...accountQueries.my(get), retry: false }).catch(noop);
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

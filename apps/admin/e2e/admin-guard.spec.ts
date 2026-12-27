@@ -9,9 +9,10 @@ test('계정을 확인하지 못하면 사이드바와 관리자 화면 대신 �
   await context.addCookies([{ name: 'datagsm_at', value: 'access', url: baseURL }]);
   await page.goto('/students');
 
+  // 브라우저가 1초 뒤 한 번 더 시도한 다음에 안내가 나온다. 여러 앱의 E2E가 함께 도는 CI에서는 기본 5초를 넘긴다.
   await expect(
     page.getByRole('heading', { level: 1, name: '계정 정보를 불러오지 못했습니다' }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('link', { name: '서버 상태 확인' })).toHaveAttribute(
     'href',
     'http://localhost:3003',
