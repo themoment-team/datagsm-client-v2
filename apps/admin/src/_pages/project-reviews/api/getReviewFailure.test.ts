@@ -1,0 +1,69 @@
+import { ApiError } from '@datagsm/core/shared/api';
+import { QueryClient } from '@tanstack/react-query';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { get } from '@/shared/api';
+
+import type { ProjectEditRequest, ProjectRequestStatus, ReviewGroup } from '../model/types';
+import { getReviewFailure } from './getReviewFailure';
+import { projectReviewQueries } from './projectReviewQueries';
+
+vi.mock('@/shared/api', () => ({ get: vi.fn() }));
+
+const getMock = vi.mocked(get);
+const apiError = (status: number) =>
+  new ApiError({ status, code: 'ERR_BAD_REQUEST', message: '실패' });
+
+let queryClient: QueryClient;
+
+beforeEach(() => {
+  getMock.mockReset();
+  queryClient = new QueryClient();
+});
+
+describe('getReviewFailure', () => {
+  it.each<[ReviewGroup, ProjectRequestStatus, string]>([
+    ['edit', 'ACCEPTED', 'processed'],
+    ['edit', 'REJECTED', 'processed'],
+    ['edit', 'PENDING', 'duplicate-name'],
+    ['deletion', 'ACCEPTED', 'processed'],
+    ['deletion', 'PENDING', 'unknown'],
+  ])('409이고 %s 신청이 %s이면 %s', async (group, requestStatus, expected) => {
+    getMock.mockResolvedValueOnce({ data: { id: 3, requestStatus } });
+
+    await expect(getReviewFailure(queryClient, { group, id: 3 }, apiError(409))).resolves.toBe(
+      expected,
+    );
+  });
+
+  it('방금 받은 캐시가 있어도 다시 받는다', async () => {
+    // 앱의 QueryClient처럼 staleTime이 있어도 캐시를 쓰지 않아야 한다.
+    queryClient.setDefaultOptions({ queries: { staleTime: 60_000 } });
+    const target = { group: 'edit', id: 3 } as const;
+    queryClient.setQueryData(projectReviewQueries.detail(target).queryKey, {
+      group: 'edit',
+      request: { id: 3, requestStatus: 'PENDING' } as ProjectEditRequest,
+    });
+    getMock.mockResolvedValueOnce({ data: { id: 3, requestStatus: 'ACCEPTED' } });
+
+    await expect(getReviewFailure(queryClient, target, apiError(409))).resolves.toBe('processed');
+  });
+
+  it('다시 받지 못하면 던지지 않고 unknown이다', async () => {
+    getMock.mockRejectedValueOnce(apiError(500));
+
+    await expect(
+      getReviewFailure(queryClient, { group: 'edit', id: 3 }, apiError(409)),
+    ).resolves.toBe('unknown');
+  });
+
+  it.each([apiError(404), apiError(0), new Error('실패')])(
+    '409가 아니면 다시 받지 않고 unknown이다',
+    async (error) => {
+      await expect(getReviewFailure(queryClient, { group: 'edit', id: 3 }, error)).resolves.toBe(
+        'unknown',
+      );
+      expect(getMock).not.toHaveBeenCalled();
+    },
+  );
+});
