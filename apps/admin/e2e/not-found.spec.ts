@@ -18,10 +18,10 @@ test('존재하지 않는 경로는 사이드바가 있는 404와 학생 관리�
 });
 
 test('이전 페이지는 직전 화면으로 돌아간다', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/previous-missing-page');
   await page.goto('/this-page-does-not-exist');
 
   await page.getByRole('link', { name: '이전 페이지' }).click();
 
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/previous-missing-page');
 });

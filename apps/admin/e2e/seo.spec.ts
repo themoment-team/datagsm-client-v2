@@ -3,8 +3,10 @@ import { expect, test } from '@playwright/test';
 // 로그인 뒤에 쓰는 앱이라 검색 결과에 나오지 않게 한다. 공유 미리보기 정보는 둔다.
 const origin = 'http://localhost:3001';
 
-test('페이지에 noindex가 붙고 미리보기 정보는 절대 URL로 나간다', async ({ page }) => {
-  await page.goto('/');
+test('페이지에 noindex가 붙고 미리보기 정보는 절대 URL로 나간다', async ({ context, page }) => {
+  // 모든 화면이 로그인 뒤에 있으므로 토큰 쿠키가 있는 것처럼 연다. 메타데이터는 계정 확인 결과와 상관없이 나간다.
+  await context.addCookies([{ name: 'datagsm_at', value: 'access', url: origin }]);
+  await page.goto('/students');
 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
