@@ -1,1 +1,1 @@
-export { StudentsPage } from './ui/StudentsPage';
+export { StudentsScreen as StudentsPage } from './ui/StudentsScreen';
