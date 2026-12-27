@@ -1,0 +1,264 @@
+import { type Student, studentQueries } from '@datagsm/core/entities/student';
+import { ApiError } from '@datagsm/core/shared/api';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, expect, it, vi } from 'vitest';
+
+import { StudentFormDialog } from './StudentFormDialog';
+
+const { get, post, put, patch } = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  put: vi.fn(),
+  patch: vi.fn(),
+}));
+const toast = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn() }));
+
+vi.mock('@/shared/api', () => ({ get, post, put, patch }));
+vi.mock('@datagsm/core/shared/ui/toast', () => ({ toast }));
+
+const ok = <T,>(data: T) => ({ status: '200 OK', code: 200, message: 'OK', data });
+
+const student: Student = {
+  id: 7,
+  name: '김유찬',
+  sex: 'MAN',
+  email: 's25008@gsm.hs.kr',
+  grade: 2,
+  classNum: 1,
+  number: 7,
+  studentNumber: 2107,
+  major: 'SW_DEVELOPMENT',
+  specialty: '백엔드',
+  role: 'GENERAL_STUDENT',
+  dormitoryFloor: 3,
+  dormitoryRoom: 315,
+  // 운영 중인 동아리 목록에 없는(폐지된) 동아리다.
+  majorClub: { id: 9, name: '옛동아리' },
+  autonomousClub: { id: 2, name: '그순간' },
+  githubId: 'octocat',
+  githubUrl: 'https://github.com/octocat',
+};
+
+const graduate: Student = {
+  ...student,
+  role: 'GRADUATE',
+  grade: null,
+  classNum: null,
+  number: null,
+  studentNumber: null,
+  major: null,
+  dormitoryFloor: null,
+  dormitoryRoom: null,
+  majorClub: null,
+  autonomousClub: null,
+};
+
+const clubs = [
+  { id: 1, name: '더모먼트', type: 'MAJOR_CLUB', status: 'ACTIVE' },
+  { id: 2, name: '그순간', type: 'AUTONOMOUS_CLUB', status: 'ACTIVE' },
+];
+
+const serverError = new ApiError({ status: 500, code: 'ERR_BAD_RESPONSE', message: '오류' });
+
+const onClose = vi.fn();
+const onCreated = vi.fn();
+const onSaved = vi.fn();
+
+const renderDialog = (editing?: Student) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+
+  render(
+    <QueryClientProvider client={client}>
+      <StudentFormDialog
+        student={editing}
+        onClose={onClose}
+        onCreated={onCreated}
+        onSaved={onSaved}
+      />
+    </QueryClientProvider>,
+  );
+
+  return { invalidate };
+};
+
+const change = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const waitForClubs = () => waitFor(() => expect(screen.getByLabelText('전공동아리')).toBeEnabled());
+
+const fillRequired = () => {
+  change('이름', '오지후');
+  change('이메일', 's26022@gsm.hs.kr');
+  change('성별', 'WOMAN');
+  change('구분', 'GENERAL_STUDENT');
+  change('학번', '1305');
+};
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  get.mockResolvedValue(ok({ totalPages: 1, totalElements: clubs.length, clubs }));
+  post.mockResolvedValue(ok(student));
+  put.mockResolvedValue(ok(student));
+  patch.mockResolvedValue(undefined);
+});
+
+it('필수 칸을 모두 채우면 추가할 수 있고, 추가한 학생을 넘긴다', async () => {
+  const { invalidate } = renderDialog();
+  await waitForClubs();
+  expect(screen.getByRole('button', { name: '추가' })).toBeDisabled();
+  expect(screen.queryByRole('option', { name: '졸업생' })).not.toBeInTheDocument();
+
+  fillRequired();
+  expect(screen.getByLabelText('학과')).toHaveValue('스마트IoT과');
+  change('전공동아리', '1');
+  click('추가');
+
+  await waitFor(() => expect(onCreated).toHaveBeenCalledWith(student));
+  expect(post).toHaveBeenCalledWith('/v1/students', {
+    name: '오지후',
+    email: 's26022@gsm.hs.kr',
+    sex: 'WOMAN',
+    role: 'GENERAL_STUDENT',
+    grade: 1,
+    classNum: 3,
+    number: 5,
+    dormitoryRoomNumber: null,
+    majorClubId: 1,
+    autonomousClubId: null,
+  });
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: studentQueries.lists() });
+});
+
+it('형식이 틀리면 버튼은 켜 두고, 누른 뒤 칸 아래에 알린다', async () => {
+  renderDialog();
+  fillRequired();
+  change('학번', '4101');
+  click('추가');
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('1~3학년, 1~4반, 1~18번');
+  expect(post).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['이미 존재하는 이메일입니다.', '이메일'],
+  ['이미 존재하는 학번입니다.', '학번'],
+])('409 "%s"는 %s 칸 아래에 보여 준다', async (message, label) => {
+  post.mockRejectedValue(new ApiError({ status: 409, code: 'ERR_BAD_REQUEST', message }));
+  renderDialog();
+  fillRequired();
+  click('추가');
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true');
+  expect(toast.error).not.toHaveBeenCalled();
+});
+
+it('재학생 수정은 PUT만 보내고 폐지된 동아리와 화면에 없는 값을 남긴다', async () => {
+  renderDialog(student);
+  await waitForClubs();
+  expect(screen.getByLabelText('전공동아리')).toHaveDisplayValue('옛동아리');
+
+  change('구분', 'STUDENT_COUNCIL');
+  click('저장');
+
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(put).toHaveBeenCalledWith(
+    '/v1/students/7',
+    expect.objectContaining({
+      role: 'STUDENT_COUNCIL',
+      dormitoryRoomNumber: 315,
+      majorClubId: 9,
+      autonomousClubId: 2,
+      specialty: '백엔드',
+      githubId: 'octocat',
+    }),
+  );
+  expect(patch).not.toHaveBeenCalled();
+});
+
+it('동아리를 불러오지 못하면 칸을 막고, 저장해도 지금 동아리를 남긴다', async () => {
+  get.mockRejectedValue(serverError);
+  renderDialog(student);
+  expect(await screen.findByRole('button', { name: '다시 시도' })).toBeInTheDocument();
+  expect(screen.getByLabelText('자율동아리')).toBeDisabled();
+  expect(screen.getByLabelText('자율동아리')).toHaveDisplayValue('그순간');
+
+  change('이름', '김유진');
+  click('저장');
+
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(put.mock.lastCall?.[1]).toMatchObject({
+    name: '김유진',
+    majorClubId: 9,
+    autonomousClubId: 2,
+  });
+});
+
+it('바뀐 내용이 없으면 보내지 않고 알린다', async () => {
+  renderDialog(student);
+  click('저장');
+
+  await waitFor(() =>
+    expect(toast).toHaveBeenCalledWith('바뀐 내용이 없습니다', expect.anything()),
+  );
+  expect(put).not.toHaveBeenCalled();
+});
+
+it('졸업생으로 바꾸면 확인을 받은 뒤 구분만 보낸다', async () => {
+  renderDialog(student);
+  await waitForClubs();
+  change('학번', '');
+  change('구분', 'GRADUATE');
+  expect(screen.getByLabelText('이름')).toBeDisabled();
+  click('저장');
+
+  expect(screen.getByRole('alertdialog')).toHaveTextContent('김유찬 학생을 졸업생으로 바꿀까요?');
+  expect(patch).not.toHaveBeenCalled();
+
+  click('이전');
+  expect(screen.getByLabelText('구분')).toHaveValue('GRADUATE');
+  expect(screen.getByLabelText('이름')).toHaveValue('김유찬');
+
+  click('저장');
+  click('바꾸기');
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(patch).toHaveBeenCalledExactlyOnceWith('/v1/students/7/status', { status: 'GRADUATE' });
+  expect(put).not.toHaveBeenCalled();
+});
+
+it('졸업생을 그대로 저장하면 보내지 않고, 자퇴생으로는 확인 없이 바꾼다', async () => {
+  renderDialog(graduate);
+  click('저장');
+  expect(toast).toHaveBeenCalledWith('바뀐 내용이 없습니다', expect.anything());
+  expect(patch).not.toHaveBeenCalled();
+
+  change('구분', 'WITHDRAWN');
+  click('저장');
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(patch).toHaveBeenCalledWith('/v1/students/7/status', { status: 'WITHDRAWN' });
+  expect(put).not.toHaveBeenCalled();
+});
+
+it('졸업생을 재학생으로 되돌리다 PUT만 실패하면 목록을 다시 받고, 다시 저장할 때 PUT만 보낸다', async () => {
+  put.mockRejectedValueOnce(serverError);
+  const { invalidate } = renderDialog(graduate);
+  change('구분', 'GENERAL_STUDENT');
+  await waitForClubs();
+  expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
+  change('학번', '3101');
+  click('저장');
+
+  await waitFor(() => expect(toast.error).toHaveBeenCalled());
+  expect(patch).toHaveBeenCalledWith('/v1/students/7/status', { status: 'GENERAL_STUDENT' });
+  expect(patch.mock.invocationCallOrder[0]).toBeLessThan(put.mock.invocationCallOrder[0]!);
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: studentQueries.lists() });
+  expect(onSaved).not.toHaveBeenCalled();
+
+  await waitFor(() => expect(screen.getByRole('button', { name: '저장' })).toBeEnabled());
+  click('저장');
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(patch).toHaveBeenCalledTimes(1);
+  expect(put).toHaveBeenCalledTimes(2);
+});
