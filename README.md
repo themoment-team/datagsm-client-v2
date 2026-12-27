@@ -16,7 +16,9 @@ DataGSM Client는 [DataGSM](https://github.com/themoment-team/datagsm-server) �
 | **projects** | 프로젝트(공개 사이트)        | 3005 |
 | **core**     | 앱이 함께 쓰는 공통 패키지   | -    |
 
-로그인이 필요한 화면(콘솔)은 모두 client에 있고, docs·status·projects는 로그인 없이 보는 공개 사이트입니다.
+로그인이 필요한 화면은 사용자 콘솔(client)과 관리자 콘솔(admin)에 있고, docs·status·projects는 로그인 없이 보는 공개 사이트입니다.
+
+앱을 띄우려면 앱 폴더의 `.env.example`을 `.env.local`로 복사해 값을 채웁니다. admin은 계정 정보를 불러오지 못했을 때 서버 상태 화면으로 보내므로 `APP_STATUS_URL`도 필요합니다.
 
 Next.js, React, TypeScript, Tailwind CSS로 만들고 pnpm과 Turborepo로 관리합니다.
 
