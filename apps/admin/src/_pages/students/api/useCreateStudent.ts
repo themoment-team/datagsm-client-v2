@@ -1,7 +1,7 @@
-import { type Student, STUDENT_URL, studentQueries } from '@datagsm/core/entities/student';
 import type { ApiResponse } from '@datagsm/core/shared/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { type Student, STUDENT_URL, studentQueries } from '@/entities/student';
 import { post } from '@/shared/api';
 
 import type { CreateStudentRequest } from '../model/studentFormSchema';

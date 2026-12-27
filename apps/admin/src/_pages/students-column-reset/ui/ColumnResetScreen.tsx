@@ -4,11 +4,11 @@ import { useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
-import type { Student } from '@datagsm/core/entities/student';
 import { useListSelection } from '@datagsm/core/shared/ui/list-table';
 import { Panel, PanelLayout, PanelTitle } from '@datagsm/core/shared/ui/panel-layout';
 import { toast } from '@datagsm/core/shared/ui/toast';
 
+import type { Student } from '@/entities/student';
 import { toastApiError } from '@/shared/lib/toast-api-error';
 import { StudentList, useStudentList } from '@/widgets/student-list';
 

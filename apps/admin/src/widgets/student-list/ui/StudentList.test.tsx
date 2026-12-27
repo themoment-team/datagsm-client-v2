@@ -1,11 +1,12 @@
 import { useState } from 'react';
 
-import type { Student } from '@datagsm/core/entities/student';
 import { ApiError } from '@datagsm/core/shared/api';
 import { useListSelection } from '@datagsm/core/shared/ui/list-table';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
+
+import type { Student } from '@/entities/student';
 
 import { useStudentList } from '../model/useStudentList';
 import { StudentList } from './StudentList';

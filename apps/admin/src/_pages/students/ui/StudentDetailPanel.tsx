@@ -1,10 +1,3 @@
-import {
-  type Student,
-  STUDENT_MAJOR_LABEL,
-  STUDENT_ROLE_LABEL,
-  STUDENT_SEX_LABEL,
-  type StudentRole,
-} from '@datagsm/core/entities/student';
 import { Badge } from '@datagsm/core/shared/ui/badge';
 import { Button } from '@datagsm/core/shared/ui/button';
 import { EmptyState } from '@datagsm/core/shared/ui/empty-state';
@@ -19,6 +12,14 @@ import {
   TableHeaderCell,
   TableRow,
 } from '@datagsm/core/shared/ui/table';
+
+import {
+  type Student,
+  STUDENT_MAJOR_LABEL,
+  STUDENT_ROLE_LABEL,
+  STUDENT_SEX_LABEL,
+  type StudentRole,
+} from '@/entities/student';
 
 const TITLE_ID = 'student-detail-title';
 const PANEL_CLASS = 'bg-glass-fill backdrop-blur-glass';

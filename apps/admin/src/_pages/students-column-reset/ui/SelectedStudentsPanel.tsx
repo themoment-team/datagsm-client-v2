@@ -1,6 +1,5 @@
 import Link from 'next/link';
 
-import type { Student } from '@datagsm/core/entities/student';
 import { Badge } from '@datagsm/core/shared/ui/badge';
 import { Button, buttonVariants } from '@datagsm/core/shared/ui/button';
 import { CloseIcon } from '@datagsm/core/shared/ui/icon';
@@ -14,6 +13,8 @@ import {
   TableHeaderCell,
   TableRow,
 } from '@datagsm/core/shared/ui/table';
+
+import type { Student } from '@/entities/student';
 
 const TITLE_ID = 'column-reset-title';
 const STUDENTS_TITLE_ID = 'column-reset-students-title';

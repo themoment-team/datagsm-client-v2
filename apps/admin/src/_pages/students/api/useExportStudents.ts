@@ -1,6 +1,6 @@
-import { STUDENT_URL } from '@datagsm/core/entities/student';
 import { useMutation } from '@tanstack/react-query';
 
+import { STUDENT_URL } from '@/entities/student';
 import { get } from '@/shared/api';
 
 import { downloadFile } from '../lib/downloadFile';

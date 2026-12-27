@@ -3,7 +3,7 @@ import type {
   StudentListParams,
   StudentSex,
   StudentSortBy,
-} from '@datagsm/core/entities/student';
+} from '@/entities/student';
 
 export type StudentStatus = 'ENROLLED' | 'GRADUATE' | 'WITHDRAWN';
 

@@ -1,7 +1,7 @@
-import { STUDENT_URL, studentQueries } from '@datagsm/core/entities/student';
 import type { ApiMessageResponse } from '@datagsm/core/shared/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { STUDENT_URL, studentQueries } from '@/entities/student';
 import { post } from '@/shared/api';
 
 // Excel의 값으로 재학생 전체를 고친다. 새 학생은 만들지 않는다.

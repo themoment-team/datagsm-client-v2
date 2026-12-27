@@ -9,7 +9,6 @@ export {
   STUDENT_ROLE_LABEL,
   STUDENT_SEX_LABEL,
   type StudentClub,
-  type StudentList,
   type StudentListParams,
   type StudentMajor,
   type StudentRole,

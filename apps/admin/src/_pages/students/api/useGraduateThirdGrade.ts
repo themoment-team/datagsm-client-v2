@@ -1,7 +1,7 @@
-import { STUDENT_URL, studentQueries } from '@datagsm/core/entities/student';
 import type { ApiResponse } from '@datagsm/core/shared/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { STUDENT_URL, studentQueries } from '@/entities/student';
 import { post } from '@/shared/api';
 
 // 3학년 전체를 졸업생으로 바꾸고 바꾼 학생 수를 준다.

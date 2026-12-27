@@ -2,11 +2,10 @@
 
 import { useState } from 'react';
 
-import { studentQueries } from '@datagsm/core/entities/student';
 import { useListPaging } from '@datagsm/core/shared/ui/list-table';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import { get } from '@/shared/api';
+import { studentQueries } from '@/entities/student';
 
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import {
@@ -24,7 +23,7 @@ export const useStudentList = () => {
   const params = toStudentListParams({ ...filters, name });
   const paging = useListPaging(params);
   const { data, isError, isPlaceholderData, refetch } = useQuery({
-    ...studentQueries.list(get, { ...params, page: paging.page, size: paging.size ?? 0 }),
+    ...studentQueries.list({ ...params, page: paging.page, size: paging.size ?? 0 }),
     enabled: paging.size !== null,
     placeholderData: keepPreviousData,
   });

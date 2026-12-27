@@ -1,8 +1,9 @@
-import { type Student, studentQueries } from '@datagsm/core/entities/student';
 import { ApiError } from '@datagsm/core/shared/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
+
+import { type Student, studentQueries } from '@/entities/student';
 
 import { StudentFormDialog } from './StudentFormDialog';
 
@@ -61,6 +62,10 @@ const clubs = [
 
 const serverError = new ApiError({ status: 500, code: 'ERR_BAD_RESPONSE', message: '오류' });
 
+const conflict = (message: string) =>
+  new ApiError({ status: 409, code: 'ERR_BAD_REQUEST', message });
+const PARTLY_SAVED = /재학생으로는 바뀌었지만 학번 등 나머지 정보는 저장되지 않았습니다/;
+
 const onClose = vi.fn();
 const onCreated = vi.fn();
 const onSaved = vi.fn();
@@ -69,7 +74,7 @@ const renderDialog = (editing?: Student) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const invalidate = vi.spyOn(client, 'invalidateQueries');
 
-  render(
+  const { unmount } = render(
     <QueryClientProvider client={client}>
       <StudentFormDialog
         student={editing}
@@ -80,7 +85,7 @@ const renderDialog = (editing?: Student) => {
     </QueryClientProvider>,
   );
 
-  return { invalidate };
+  return { invalidate, unmount };
 };
 
 const change = (label: string, value: string) =>
@@ -250,7 +255,10 @@ it('졸업생을 재학생으로 되돌리다 PUT만 실패하면 목록을 다�
   change('학번', '3101');
   click('저장');
 
-  await waitFor(() => expect(toast.error).toHaveBeenCalled());
+  expect(await screen.findByText(PARTLY_SAVED)).toBeInTheDocument();
+  expect(
+    screen.getByText('학생 정보를 저장하지 못했습니다. 잠시 뒤 다시 시도하세요.'),
+  ).toBeInTheDocument();
   expect(patch).toHaveBeenCalledWith('/v1/students/7/status', { status: 'GENERAL_STUDENT' });
   expect(patch.mock.invocationCallOrder[0]).toBeLessThan(put.mock.invocationCallOrder[0]!);
   expect(invalidate).toHaveBeenCalledWith({ queryKey: studentQueries.lists() });
@@ -261,4 +269,72 @@ it('졸업생을 재학생으로 되돌리다 PUT만 실패하면 목록을 다�
   await waitFor(() => expect(onSaved).toHaveBeenCalled());
   expect(patch).toHaveBeenCalledTimes(1);
   expect(put).toHaveBeenCalledTimes(2);
+});
+
+it('이미 쓰는 학번으로 되돌리면 구분만 바뀌었다고 알리고, 닫았다 다시 열어도 PUT만으로 저장한다', async () => {
+  put.mockRejectedValueOnce(conflict('이미 존재하는 학번입니다.'));
+  const { unmount } = renderDialog(graduate);
+  change('구분', 'GENERAL_STUDENT');
+  change('학번', '3101');
+  click('저장');
+
+  expect(await screen.findByText(PARTLY_SAVED)).toBeInTheDocument();
+  expect(screen.getByText('이미 존재하는 학번입니다.')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole('button', { name: '취소' })).toBeEnabled());
+  click('취소');
+  expect(onClose).toHaveBeenCalled();
+  unmount();
+
+  // 목록을 다시 받으면 학번이 없는 재학생으로 온다.
+  renderDialog({ ...graduate, role: 'GENERAL_STUDENT' });
+  expect(screen.queryByText(PARTLY_SAVED)).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
+  change('학번', '3102');
+  click('저장');
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(patch).toHaveBeenCalledTimes(1);
+  expect(put).toHaveBeenLastCalledWith(
+    '/v1/students/7',
+    expect.objectContaining({ grade: 3, classNum: 1, number: 2, role: 'GENERAL_STUDENT' }),
+  );
+});
+
+it('구분을 바꾸는 요청부터 실패하면 일부만 저장됐다고 알리지 않는다', async () => {
+  patch.mockRejectedValueOnce(serverError);
+  renderDialog(graduate);
+  change('구분', 'GENERAL_STUDENT');
+  change('학번', '3101');
+  click('저장');
+
+  expect(await screen.findByText(/^학생 정보를 저장하지 못했습니다/)).toBeInTheDocument();
+  expect(screen.queryByText(PARTLY_SAVED)).not.toBeInTheDocument();
+  expect(put).not.toHaveBeenCalled();
+});
+
+it('칸을 알 수 없는 서버 오류는 창 안에 보여 주고, 다시 보내면 지운다', async () => {
+  post.mockRejectedValueOnce(conflict('지금은 추가할 수 없습니다.'));
+  renderDialog();
+  fillRequired();
+  click('추가');
+
+  const message = await screen.findByText('지금은 추가할 수 없습니다.');
+  expect(message.closest('[role="alert"]')).toBeInTheDocument();
+  expect(toast.error).not.toHaveBeenCalled();
+
+  await waitFor(() => expect(screen.getByRole('button', { name: '추가' })).toBeEnabled());
+  click('추가');
+  await waitFor(() => expect(onCreated).toHaveBeenCalled());
+  expect(screen.queryByText('지금은 추가할 수 없습니다.')).not.toBeInTheDocument();
+});
+
+it('졸업·자퇴로 바꾸지 못하면 확인 창 안에 알린다', async () => {
+  patch.mockRejectedValueOnce(serverError);
+  renderDialog(student);
+  change('구분', 'WITHDRAWN');
+  click('저장');
+  click('바꾸기');
+
+  expect(await screen.findByText(/^학생 정보를 저장하지 못했습니다/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '바꾸기' })).toBeInTheDocument();
+  expect(onSaved).not.toHaveBeenCalled();
 });

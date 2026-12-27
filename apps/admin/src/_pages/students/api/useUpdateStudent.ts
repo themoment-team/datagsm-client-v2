@@ -1,15 +1,15 @@
 import { useState } from 'react';
 
+import type { ApiResponse } from '@datagsm/core/shared/api';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+
 import {
   isEnrolledRole,
   type Student,
   STUDENT_URL,
   studentQueries,
   type StudentRole,
-} from '@datagsm/core/entities/student';
-import type { ApiResponse } from '@datagsm/core/shared/api';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-
+} from '@/entities/student';
 import { patch, put } from '@/shared/api';
 
 import type { UpdateStudentRequest } from '../model/studentFormSchema';
@@ -39,16 +39,11 @@ export const useUpdateStudent = (student?: Student) => {
       }
 
       if ('email' in variables) {
-        const { data } = await put<ApiResponse<Student>, UpdateStudentRequest>(
+        await put<ApiResponse<Student>, UpdateStudentRequest>(
           STUDENT_URL.detail(student.id),
           variables,
         );
-
-        return data;
       }
-
-      // 구분만 바꾸는 PATCH는 본문이 없다.
-      return undefined;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: studentQueries.lists() }),
     // PATCH만 반영됐을 수 있어 실패해도 목록을 다시 받는다. 오류를 늦게 알리지 않게 기다리지는 않는다.

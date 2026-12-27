@@ -1,8 +1,9 @@
-import { studentQueries } from '@datagsm/core/entities/student';
 import { ApiError } from '@datagsm/core/shared/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
+
+import { studentQueries } from '@/entities/student';
 
 import { GraduateThirdGradeButton } from './GraduateThirdGradeButton';
 

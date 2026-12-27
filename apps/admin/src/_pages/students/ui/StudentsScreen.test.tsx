@@ -1,9 +1,10 @@
-import type { Student } from '@datagsm/core/entities/student';
-import { studentQueries } from '@datagsm/core/entities/student';
 import { ApiError } from '@datagsm/core/shared/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
+
+import type { Student } from '@/entities/student';
+import { studentQueries } from '@/entities/student';
 
 import { StudentsScreen } from './StudentsScreen';
 
@@ -28,12 +29,10 @@ vi.mock('./StudentFormDialog', () => ({
   }: {
     student?: Student;
     onCreated: (student: Student) => void;
-    onSaved: (saved?: Student) => void;
+    onSaved: () => void;
   }) => (
     <div role="dialog" aria-label={student ? `${student.name} 수정` : '학생 추가'}>
-      <button onClick={() => (student ? onSaved(saved) : onCreated(createStudent(99)))}>
-        제출
-      </button>
+      <button onClick={() => (student ? onSaved() : onCreated(createStudent(99)))}>제출</button>
     </div>
   ),
 }));
@@ -66,11 +65,9 @@ const respond = (students: Student[]) => ({
   data: { totalPages: 1, totalElements: students.length, students },
 });
 
-// 목록에 보이는 학생과, 추가한 학생을 이름으로 다시 찾을 때(name을 보냄) 나오는 학생.
+// 목록에 보이는 학생과, 추가한 학생을 id로 다시 찾을 때(studentId를 보냄) 나오는 학생.
 let listed: Student[];
 let searched: Student[];
-// 수정 창이 저장하고 돌려주는 학생.
-let saved: Student | undefined;
 let queryClient: QueryClient;
 
 const renderScreen = () =>
@@ -95,9 +92,8 @@ beforeEach(() => {
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   listed = [createStudent(1), createStudent(2, { role: 'STUDENT_COUNCIL' })];
   searched = [createStudent(99)];
-  saved = undefined;
-  get.mockImplementation((_url: string, { params }: { params: { name?: string } }) =>
-    Promise.resolve(respond(params.name ? searched : listed)),
+  get.mockImplementation((_url: string, { params }: { params: { studentId?: number } }) =>
+    Promise.resolve(respond(params.studentId ? searched : listed)),
   );
 });
 
@@ -187,18 +183,15 @@ it('지금 쪽에 없는 추가한 학생도 다시 받은 최신 값으로 바�
   expect(await detail('학생1')).toBeInTheDocument();
 });
 
-it('지금 쪽에 없는 추가한 학생의 이름을 고쳐도 새 이름으로 찾아 계속 보여 준다', async () => {
-  get.mockImplementation((_url: string, { params }: { params: { name?: string } }) =>
-    Promise.resolve(
-      respond(params.name ? searched.filter(({ name }) => name === params.name) : listed),
-    ),
-  );
+it('지금 쪽에 없는 추가한 학생의 이름을 고쳐도 id로 찾아 계속 보여 준다', async () => {
   renderScreen();
   await createNewStudent();
   await detail('학생99');
+  expect(get).toHaveBeenCalledWith('/v1/students', {
+    params: { page: 0, size: 1, sortBy: 'ID', studentId: 99 },
+  });
 
-  saved = createStudent(99, { name: '새이름' });
-  searched = [saved];
+  searched = [createStudent(99, { name: '새이름' })];
   fireEvent.click(screen.getByRole('button', { name: '추가 완료 확인' }));
   fireEvent.click(screen.getByRole('button', { name: '수정' }));
   fireEvent.click(screen.getByRole('button', { name: '제출' }));

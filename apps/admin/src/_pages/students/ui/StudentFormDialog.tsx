@@ -2,14 +2,6 @@
 
 import { type SubmitEvent, useState } from 'react';
 
-import {
-  isEnrolledRole,
-  type Student,
-  STUDENT_MAJOR_LABEL,
-  STUDENT_ROLE_LABEL,
-  STUDENT_SEX_LABEL,
-  type StudentRole,
-} from '@datagsm/core/entities/student';
 import { ApiError } from '@datagsm/core/shared/api';
 import { Button } from '@datagsm/core/shared/ui/button';
 import { ConfirmDialog, Dialog } from '@datagsm/core/shared/ui/dialog';
@@ -21,7 +13,14 @@ import { toast } from '@datagsm/core/shared/ui/toast';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 
-import { toastApiError } from '@/shared/lib/toast-api-error';
+import {
+  isEnrolledRole,
+  type Student,
+  STUDENT_MAJOR_LABEL,
+  STUDENT_ROLE_LABEL,
+  STUDENT_SEX_LABEL,
+  type StudentRole,
+} from '@/entities/student';
 
 import { useCreateStudent } from '../api/useCreateStudent';
 import { useUpdateStudent } from '../api/useUpdateStudent';
@@ -49,13 +48,12 @@ interface StudentFormDialogProps {
   student?: Student;
   onClose: () => void;
   onCreated: (student: Student) => void;
-  // 서버가 준 저장된 학생. 졸업·자퇴로 바꾸면 응답 본문이 없어 넘기지 않는다.
-  onSaved: (saved?: Student) => void;
+  onSaved: () => void;
 }
 
 // 409 문구("이미 존재하는 이메일입니다."·"이미 존재하는 학번입니다.")로 칸을 찾는다. 서버는 칸 이름을 따로 주지 않는다.
-const getConflictField = (error: unknown) => {
-  if (!(error instanceof ApiError) || error.status !== 409) return null;
+const getConflictField = (error: ApiError) => {
+  if (error.status !== 409) return null;
   if (error.message.includes('이메일')) return 'email';
   if (error.message.includes('학번')) return 'studentNumber';
 
@@ -81,6 +79,7 @@ export const StudentFormDialog = ({
     control,
     handleSubmit,
     setError,
+    clearErrors,
     formState: { errors, isDirty },
   } = useForm({
     resolver: zodResolver(StudentFormSchema),
@@ -90,30 +89,50 @@ export const StudentFormDialog = ({
   const leftRole = LEFT_ROLES.find((role) => role === input.role);
   const isLeft = leftRole !== undefined;
   const major = getMajorByStudentNumber(input.studentNumber ?? '');
+  // 재학생으로 되돌리다 구분(PATCH)만 바뀌고 나머지(PUT)는 실패했다. 창을 닫아도 서버에는 학번 없는 재학생으로 남는다.
+  const isPartlySaved =
+    update.isError &&
+    student !== undefined &&
+    !isEnrolledRole(student.role) &&
+    update.serverRole !== undefined &&
+    isEnrolledRole(update.serverRole);
+  const serverErrorNotice = errors.root?.server && (
+    <Notice kind="warning" role="alert">
+      {errors.root.server.message}
+    </Notice>
+  );
 
   const close = () => {
     if (!isSubmitting) onClose();
   };
 
   const handleError = (error: unknown, fallback: string) => {
+    if (!(error instanceof ApiError)) throw error;
+
     const field = getConflictField(error);
 
-    if (field && error instanceof ApiError) {
+    if (field) {
       setError(field, { message: error.message }, { shouldFocus: true });
       return;
     }
 
-    toastApiError(error, fallback);
+    // 4xx는 서버 문구가 이유를 알려 준다. 그 밖의 실패(5xx, 응답 없음)는 정한 문구를 쓴다.
+    const isClientError = error.status >= 400 && error.status < 500;
+    setError('root.server', {
+      message: isClientError ? error.message : `${fallback}. 잠시 뒤 다시 시도하세요.`,
+    });
   };
 
   const toastUnchanged = () => toast('바뀐 내용이 없습니다', { icon: <InfoIcon /> });
 
   const saveLeftRole = async (role: LeftRole) => {
+    // handleSubmit을 거치지 않아 앞서 난 오류를 직접 지운다.
+    clearErrors('root.server');
     try {
       await update.mutateAsync({ role });
       onSaved();
     } catch (error) {
-      toastApiError(error, '학생 정보를 저장하지 못했습니다');
+      handleError(error, '학생 정보를 저장하지 못했습니다');
     }
   };
 
@@ -133,7 +152,8 @@ export const StudentFormDialog = ({
     }
 
     try {
-      onSaved(await update.mutateAsync(toUpdateStudentRequest(student, values)));
+      await update.mutateAsync(toUpdateStudentRequest(student, values));
+      onSaved();
     } catch (error) {
       handleError(error, '학생 정보를 저장하지 못했습니다');
     }
@@ -172,6 +192,7 @@ export const StudentFormDialog = ({
           학과, 학번, 기숙사 호실, 전공동아리, 자율동아리가 지워집니다.
         </p>
         <Notice kind="warning">지워진 정보는 되돌릴 수 없습니다.</Notice>
+        {serverErrorNotice}
       </ConfirmDialog>
     );
   }
@@ -288,6 +309,13 @@ export const StudentFormDialog = ({
           hasMajorClub={Boolean(input.majorClubId)}
           disabled={isLeft}
         />
+        {isPartlySaved && (
+          <Notice kind="warning" role="alert">
+            재학생으로는 바뀌었지만 학번 등 나머지 정보는 저장되지 않았습니다. 확인하고 다시
+            저장하세요.
+          </Notice>
+        )}
+        {serverErrorNotice}
       </form>
     </Dialog>
   );

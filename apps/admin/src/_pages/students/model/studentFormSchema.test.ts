@@ -1,5 +1,6 @@
-import type { Student } from '@datagsm/core/entities/student';
 import { expect, it } from 'vitest';
+
+import type { Student } from '@/entities/student';
 
 import {
   EMPTY_STUDENT_FORM,

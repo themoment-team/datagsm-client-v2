@@ -1,9 +1,3 @@
-import {
-  type Student,
-  STUDENT_MAJOR_LABEL,
-  STUDENT_ROLE_LABEL,
-  STUDENT_SEX_LABEL,
-} from '@datagsm/core/entities/student';
 import { cn } from '@datagsm/core/shared/lib';
 import { Button } from '@datagsm/core/shared/ui/button';
 import { CheckboxOption } from '@datagsm/core/shared/ui/checkbox-option';
@@ -12,6 +6,13 @@ import { ReloadIcon } from '@datagsm/core/shared/ui/icon';
 import { ListTable } from '@datagsm/core/shared/ui/list-table';
 import { TableCell, TableRow } from '@datagsm/core/shared/ui/table';
 import type { ComponentProps } from 'react';
+
+import {
+  type Student,
+  STUDENT_MAJOR_LABEL,
+  STUDENT_ROLE_LABEL,
+  STUDENT_SEX_LABEL,
+} from '@/entities/student';
 
 import type { StudentListState } from '../model/useStudentList';
 import { StudentFilterBar } from './StudentFilterBar';

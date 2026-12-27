@@ -1,12 +1,12 @@
-import { clubQueries, type ClubType } from '@datagsm/core/entities/club';
-import type { Student, StudentClub } from '@datagsm/core/entities/student';
 import { SelectField } from '@datagsm/core/shared/ui/select-field';
 import { TextButton } from '@datagsm/core/shared/ui/text-button';
 import { useQuery } from '@tanstack/react-query';
 import type { UseFormRegister } from 'react-hook-form';
 
-import { get } from '@/shared/api';
+import type { Student, StudentClub } from '@/entities/student';
 
+import { clubQueries } from '../api/clubQueries';
+import type { ClubType } from '../model/club';
 import type { StudentFormInput } from '../model/studentFormSchema';
 
 interface StudentFormClubFieldsProps {
@@ -35,7 +35,7 @@ export const StudentFormClubFields = ({
   disabled,
 }: StudentFormClubFieldsProps) => {
   const { data, isError, refetch } = useQuery(
-    clubQueries.list(get, { page: 0, size: 1000, sortBy: 'NAME', clubStatus: 'ACTIVE' }),
+    clubQueries.list({ page: 0, size: 1000, sortBy: 'NAME', clubStatus: 'ACTIVE' }),
   );
   const getClubs = (type: ClubType, current?: StudentClub | null) =>
     withCurrentClub(data?.clubs.filter((club) => club.type === type) ?? [], current);

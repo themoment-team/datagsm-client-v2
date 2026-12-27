@@ -1,10 +1,7 @@
-import {
-  STUDENT_ROLE_LABEL,
-  STUDENT_SEX_LABEL,
-  type StudentSortBy,
-} from '@datagsm/core/entities/student';
 import { SelectField } from '@datagsm/core/shared/ui/select-field';
 import { TextField } from '@datagsm/core/shared/ui/text-field';
+
+import { STUDENT_ROLE_LABEL, STUDENT_SEX_LABEL, type StudentSortBy } from '@/entities/student';
 
 import type { StudentFilters, StudentStatus } from '../model/studentFilters';
 

@@ -51,6 +51,8 @@ export interface StudentListParams {
   size: number;
   // 서버는 정렬 값이 없으면 순서를 정하지 않아 쪽을 넘길 때 학생이 겹치거나 빠진다. 그래서 꼭 받는다.
   sortBy: StudentSortBy;
+  // 정확히 일치하는 학생 하나만 찾는다.
+  studentId?: number;
   name?: string;
   grade?: number;
   classNum?: number;

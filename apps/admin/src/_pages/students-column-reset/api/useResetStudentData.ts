@@ -1,6 +1,6 @@
-import { STUDENT_URL, studentQueries } from '@datagsm/core/entities/student';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { STUDENT_URL, studentQueries } from '@/entities/student';
 import { post } from '@/shared/api';
 
 import type { ResetField } from '../model/resetField';

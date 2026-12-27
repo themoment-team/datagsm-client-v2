@@ -4,14 +4,13 @@ import { useState } from 'react';
 
 import Link from 'next/link';
 
-import { type Student, studentQueries } from '@datagsm/core/entities/student';
 import { Button, buttonVariants } from '@datagsm/core/shared/ui/button';
 import { PlusIcon } from '@datagsm/core/shared/ui/icon';
 import { Panel, PanelLayout, PanelTitle } from '@datagsm/core/shared/ui/panel-layout';
 import { toast } from '@datagsm/core/shared/ui/toast';
 import { useQuery } from '@tanstack/react-query';
 
-import { get } from '@/shared/api';
+import { type Student, studentQueries } from '@/entities/student';
 import { StudentList, type StudentListState, useStudentList } from '@/widgets/student-list';
 
 import { GraduateThirdGradeButton } from './GraduateThirdGradeButton';
@@ -34,7 +33,8 @@ interface CreatedStudent {
 
 // 상세에 보여 줄 학생을 정한다. 고르지 않았거나 고른 학생이 목록에서 사라지면 지금 쪽의 첫 학생이다.
 // 추가한 학생은 지금 쪽에 없을 수 있어 필터나 쪽을 바꾸기 전까지 따로 보여 준다. 응답을 그대로 들고 있으면
-// 수정·일괄 졸업·Excel 업로드 뒤에 옛 정보가 남으므로, 이름으로 다시 찾은 값이 오면 그 값을 쓴다.
+// 수정·일괄 졸업·Excel 업로드 뒤에 옛 정보가 남으므로, id로 다시 찾은 값이 오면 그 값을 쓴다.
+// 졸업·자퇴로 재학생에서 빠지면 찾지 못해 첫 학생으로 돌아간다.
 const useSelectedStudent = ({ students, filters, paging }: StudentListState) => {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [created, setCreated] = useState<CreatedStudent | null>(null);
@@ -48,11 +48,10 @@ const useSelectedStudent = ({ students, filters, paging }: StudentListState) => 
       ? created.student
       : null;
   const { data: found } = useQuery({
-    ...studentQueries.list(get, { page: 0, size: 100, sortBy: 'ID', name: offPage?.name }),
+    ...studentQueries.list({ page: 0, size: 1, sortBy: 'ID', studentId: offPage?.id }),
     enabled: offPage !== null,
   });
-  const latestOffPage =
-    offPage && found ? found.students.find(({ id }) => id === offPage.id) : offPage;
+  const latestOffPage = offPage && found ? found.students[0] : offPage;
 
   return {
     selected: listed ?? latestOffPage ?? students?.[0] ?? null,
@@ -61,18 +60,13 @@ const useSelectedStudent = ({ students, filters, paging }: StudentListState) => 
       setSelectedId(student.id);
       setCreated({ student, filters, page: paging.page });
     },
-    // 추가한 학생의 이름을 고치면 옛 이름으로는 다시 찾을 수 없으므로 저장된 값으로 바꿔 둔다.
-    updateCreated: (student: Student) =>
-      setCreated((current) =>
-        current?.student.id === student.id ? { ...current, student } : current,
-      ),
   };
 };
 
 // Figma "학생 관리"(1089:51368): 목록 · 상세. 추가·수정·졸업 창은 오른쪽 상세 자리에 뜬다.
 export const StudentsScreen = () => {
   const list = useStudentList();
-  const { selected, select, selectCreated, updateCreated } = useSelectedStudent(list);
+  const { selected, select, selectCreated } = useSelectedStudent(list);
   const [dialog, setDialog] = useState<DialogState>(null);
   const closeDialog = () => setDialog(null);
 
@@ -131,8 +125,7 @@ export const StudentsScreen = () => {
           student={dialog.student}
           onClose={closeDialog}
           onCreated={closeDialog}
-          onSaved={(saved) => {
-            if (saved) updateCreated(saved);
+          onSaved={() => {
             closeDialog();
             toast('학생 정보를 저장했습니다');
           }}

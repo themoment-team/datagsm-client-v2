@@ -1,11 +1,12 @@
+import { z } from 'zod';
+
 import {
   type EnrolledStudentRole,
   getMajorByClassNum,
   type Student,
   type StudentMajor,
   type StudentSex,
-} from '@datagsm/core/entities/student';
-import { z } from 'zod';
+} from '@/entities/student';
 
 // 서버 CreateStudentReqDto·UpdateStudentReqDto와 같은 규칙이다.
 const NAME_MAX_LENGTH = 30;
