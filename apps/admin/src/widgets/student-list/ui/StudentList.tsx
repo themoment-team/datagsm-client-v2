@@ -21,7 +21,7 @@ const EMPTY_VALUE = '—';
 // 1800px부터는 Figma 1920 화면의 폭, 그보다 좁으면 글자가 들어가는 최소 폭이다. 이메일 칸이 나머지를 채운다.
 // 체크박스를 켜면 첫 칸이 체크 칸 폭만큼 넓어진다(Figma 884:8349).
 const getColumns = (hasCheckbox: boolean) => [
-  { label: '이름', className: hasCheckbox ? 'w-26 min-[1800px]:w-35' : 'w-16 min-[1800px]:w-25' },
+  { label: '이름', className: hasCheckbox ? 'w-28 min-[1800px]:w-35' : 'w-16 min-[1800px]:w-25' },
   { label: '성별', className: 'w-12' },
   { label: '학번', className: 'w-14 min-[1800px]:w-16' },
   { label: '이메일' },
