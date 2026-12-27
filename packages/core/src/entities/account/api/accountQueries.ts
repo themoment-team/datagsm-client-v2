@@ -1,0 +1,16 @@
+import type { ApiGet, ApiResponse } from '@datagsm/core/shared/api';
+import { queryOptions } from '@tanstack/react-query';
+
+import type { MyAccount } from '../model/account';
+import { ACCOUNT_URL } from './accountUrl';
+
+// core는 앱의 HTTP 메서드를 가져올 수 없으므로 get을 받는다. 브라우저에서는 앱의 @/shared/api,
+// 서버(RSC)에서 미리 받을 때는 @/shared/api/index.server의 get을 넘긴다. 키가 같아 서버가 받은 값을 브라우저가 이어 쓴다.
+export const accountQueries = {
+  all: () => ['accounts'] as const,
+  my: (get: ApiGet) =>
+    queryOptions({
+      queryKey: [...accountQueries.all(), 'my'],
+      queryFn: async () => (await get<ApiResponse<MyAccount>>(ACCOUNT_URL.my)).data,
+    }),
+};

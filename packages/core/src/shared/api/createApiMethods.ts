@@ -29,3 +29,6 @@ export const createApiMethods = (instance: AxiosInstance) => ({
   del: async <TResponse = void>(url: string, config?: AxiosRequestConfig): Promise<TResponse> =>
     (await instance.delete<TResponse>(url, config)).data,
 });
+
+// core entities의 조회 코드가 앱의 get을 인자로 받을 때 쓰는 타입이다.
+export type ApiGet = ReturnType<typeof createApiMethods>['get'];
