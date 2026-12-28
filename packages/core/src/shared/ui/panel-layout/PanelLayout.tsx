@@ -9,8 +9,9 @@ import { cva, type VariantProps } from 'class-variance-authority';
 // 관련 문서 칸을 접은 채로 시작한다(useHelpCollapsed). docs-*는 사이드바가 없어 1280 화면에서도 1168에 닿지 않는다.
 // 최소 폭보다 좁으면 AppShell 본문이 가로로 스크롤된다.
 // 구성을 바꾸면 칸 폭이 300ms 동안 이어서 바뀐다(관련 문서 접기·펼치기). 움직임 줄이기 설정이면 바로 바뀐다.
+// 최소 폭이 다른 구성으로 바뀔 때 칸이 순간 튀지 않게 min-width도 함께 이어서 바꾼다.
 const panelLayoutVariants = cva(
-  'grid h-dvh min-w-[1168px] grid-rows-1 transition-[grid-template-columns] duration-300 ease-in-out motion-reduce:transition-none',
+  'grid h-dvh min-w-[1168px] grid-rows-1 transition-[grid-template-columns,min-width] duration-300 ease-in-out motion-reduce:transition-none',
   {
     variants: {
       layout: {

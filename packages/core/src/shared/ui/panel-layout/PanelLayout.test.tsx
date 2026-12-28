@@ -23,7 +23,7 @@ it('구성을 바꾸면 칸 폭이 이어서 바뀌고, 움직임 줄이기 설�
   const { container } = render(<PanelLayout layout="triple">칸</PanelLayout>);
 
   expect(container.firstChild).toHaveClass(
-    'transition-[grid-template-columns]',
+    'transition-[grid-template-columns,min-width]',
     'duration-300',
     'motion-reduce:transition-none',
   );
