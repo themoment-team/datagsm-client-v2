@@ -48,6 +48,8 @@ export const TeacherApprovalsScreen = () => {
       return (
         <TeacherApprovalDetailPanel
           account={selected}
+          // 다음 쪽을 받는 동안 보이는 이전 쪽의 신청은 처리하지 못하게 한다.
+          disabled={list.isPlaceholderData}
           onReview={(decision) => setReview({ account: selected, decision })}
         />
       );

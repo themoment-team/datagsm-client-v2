@@ -58,11 +58,13 @@ const InfoTable = ({ email, department, description, createdAt }: InfoTableProps
 
 interface TeacherApprovalDetailPanelProps {
   account: Account;
+  disabled: boolean;
   onReview: (decision: ReviewDecision) => void;
 }
 
 export const TeacherApprovalDetailPanel = ({
   account,
+  disabled,
   onReview,
 }: TeacherApprovalDetailPanelProps) => {
   const { email, teacher, createdAt } = account;
@@ -78,10 +80,10 @@ export const TeacherApprovalDetailPanel = ({
       }
       footer={
         <div className="flex gap-2 [&>*]:flex-1">
-          <Button variant="secondary" onClick={() => onReview('reject')}>
+          <Button variant="secondary" disabled={disabled} onClick={() => onReview('reject')}>
             거절
           </Button>
-          <Button onClick={() => onReview('approve')}>
+          <Button disabled={disabled} onClick={() => onReview('approve')}>
             <CheckIcon />
             승인
           </Button>

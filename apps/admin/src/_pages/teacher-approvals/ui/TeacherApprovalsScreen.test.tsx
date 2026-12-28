@@ -350,6 +350,37 @@ it('마지막 쪽의 신청을 모두 처리하면 목록을 다시 받지 못�
   expect(screen.getByRole('button', { name: '1쪽' })).toHaveAttribute('aria-current', 'page');
 });
 
+it('다음 쪽을 받는 동안에는 이전 쪽의 신청을 승인·거절할 수 없다', async () => {
+  pending = Array.from({ length: 18 }, (_, index) =>
+    teacherAccount(index + 1, `선생님${index + 1}`),
+  );
+  renderScreen();
+  await findDetail('선생님1');
+  const respond = get.getMockImplementation()!;
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  get.mockImplementation(async (...args) => {
+    await released;
+    return respond(...args);
+  });
+
+  fireEvent.click(screen.getByRole('button', { name: '다음 쪽' }));
+
+  const previous = await findDetail('선생님1');
+  for (const name of ['승인', '거절']) {
+    const button = within(previous).getByRole('button', { name });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+  }
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+  release();
+  const next = await findDetail('선생님18');
+  for (const name of ['승인', '거절']) {
+    expect(within(next).getByRole('button', { name })).toBeEnabled();
+  }
+});
+
 it('불러오는 동안 알리고 승인 버튼을 두지 않는다', async () => {
   const respond = get.getMockImplementation()!;
   let release = () => {};
