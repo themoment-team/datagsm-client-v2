@@ -88,15 +88,17 @@ const findProject = async (projectId: number, status: ProjectStatus) => {
 export const projectReviewQueries = {
   all: () => ['project-reviews'] as const,
   lists: () => [...projectReviewQueries.all(), 'list'] as const,
+  groupLists: (group: ReviewGroup) => [...projectReviewQueries.lists(), group] as const,
   list: (group: ReviewGroup, params: ProjectReviewListParams) =>
     queryOptions({
-      queryKey: [...projectReviewQueries.lists(), group, params] as const,
+      queryKey: [...projectReviewQueries.groupLists(group), params] as const,
       queryFn: () => getReviewList(group, params),
     }),
   details: () => [...projectReviewQueries.all(), 'detail'] as const,
+  groupDetails: (group: ReviewGroup) => [...projectReviewQueries.details(), group] as const,
   detail: ({ group, id }: ReviewTarget) =>
     queryOptions({
-      queryKey: [...projectReviewQueries.details(), group, id],
+      queryKey: [...projectReviewQueries.groupDetails(group), id],
       queryFn: () => getReview({ group, id }),
     }),
   // 지금 등록된 프로젝트. 이미 삭제됐으면 null이다.

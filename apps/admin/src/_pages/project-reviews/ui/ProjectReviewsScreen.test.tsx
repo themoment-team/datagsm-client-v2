@@ -145,6 +145,41 @@ it('승인하면 목록에서 빠지고 다음 신청이 선택된다', async ()
   await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
 });
 
+it.each([
+  ['승인', 'alertdialog', '승인'],
+  ['거절', 'dialog', '거절'],
+])(
+  '%s한 뒤 다시 받기가 모두 실패해도 같은 신청을 또 처리할 수 없다',
+  async (action, role, statusLabel) => {
+    renderScreen();
+    fireEvent.click(within(await detail('GSM 버스')).getByRole('button', { name: action }));
+    const dialog = within(await screen.findByRole(role));
+    if (action === '거절') {
+      fireEvent.change(dialog.getByRole('textbox', { name: '거절 사유' }), {
+        target: { value: '저장소가 비공개입니다.' },
+      });
+    }
+    post.mockResolvedValue(ok({}));
+    get.mockClear();
+    get.mockRejectedValue(new ApiError({ status: 500, code: 'ERR_BAD_RESPONSE', message: '' }));
+
+    fireEvent.click(dialog.getByRole('button', { name: action }));
+
+    await waitFor(() => expect(screen.queryByRole(role)).not.toBeInTheDocument());
+    expect(toast).toHaveBeenCalledOnce();
+    // 상세와 목록을 실제로 다시 받으려다 실패한 상태다.
+    expect(get.mock.calls.map(([url]) => url as string).toSorted()).toEqual([
+      '/v1/projects/requests',
+      '/v1/projects/requests/1',
+    ]);
+    const panel = within(await detail('GSM 버스'));
+    expect(panel.getByText(statusLabel)).toBeInTheDocument();
+    expect(panel.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /GSM 버스/ })).toHaveTextContent(statusLabel);
+    expect(post).toHaveBeenCalledOnce();
+  },
+);
+
 it('신청이 없으면 안내만 보여 주고 상세를 부르지 않는다', async () => {
   edits = [];
   renderScreen();

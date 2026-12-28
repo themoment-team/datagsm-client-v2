@@ -74,7 +74,7 @@ it.each<[ReviewKind, string, string, string, string]>([
     fireEvent.click(button(confirmLabel));
 
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
-    expect(mutateAsync).toHaveBeenCalledExactlyOnceWith(target);
+    expect(mutateAsync).toHaveBeenCalledExactlyOnceWith(review);
     expect(toast).toHaveBeenCalledExactlyOnceWith(message);
     expect(toast.error).not.toHaveBeenCalled();
   },

@@ -61,7 +61,7 @@ export const AcceptReviewDialog = ({ review, onClose }: AcceptReviewDialogProps)
     setIsProcessing(true);
 
     try {
-      await mutateAsync(target);
+      await mutateAsync(review);
       toast(`${object} 승인했습니다`);
     } catch (error) {
       toastReviewFailure(queryClient, await getReviewFailure(queryClient, target, error));
