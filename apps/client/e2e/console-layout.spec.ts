@@ -64,6 +64,47 @@ test('좁은 화면에서 3칸을 펼치면 칸을 더 줄이지 않고 본문�
   ).toBe(0);
 });
 
+test.describe('접기·펼치기 애니메이션', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+  // 버튼을 누른 뒤 전환을 멈추고 시점마다 칸 폭을 잰다. 실제 시간에 기대지 않아 느린 CI에서도 결과가 같다.
+  const measureTransition = (page: Page, name: string) =>
+    page.getByRole('button', { name }).evaluate(async (button: HTMLElement) => {
+      const layout = document.querySelector('[data-panel-layout]')!;
+      const before = layout.getAttribute('data-panel-layout');
+      button.click();
+      while (layout.getAttribute('data-panel-layout') === before) {
+        await new Promise(requestAnimationFrame);
+      }
+      const transitions = layout.getAnimations();
+      transitions.forEach((transition) => transition.pause());
+      const frames = [0, 100, 200, 299].map((time) => {
+        transitions.forEach((transition) => (transition.currentTime = time));
+        return [...layout.children].map((panel) => Math.round(panel.getBoundingClientRect().width));
+      });
+      transitions.forEach((transition) => transition.finish());
+      return frames;
+    });
+
+  test('좁은 화면에서 3칸을 접고 펼쳐도 칸 폭이 튀지 않고 한 방향으로 바뀐다', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto(TRIPLE_PATH);
+    await expect(page.getByRole('button', { name: '관련 문서 펼치기' })).toBeVisible();
+
+    const expanding = await measureTransition(page, '관련 문서 펼치기');
+    expect(expanding[0]).toEqual([72, 468, 468]);
+    expect(expanding.map(([, list]) => list)).toEqual(
+      expanding.map(([, list]) => list).sort((a, b) => b - a),
+    );
+
+    const collapsing = await measureTransition(page, '관련 문서 접기');
+    expect(collapsing[0]).toEqual([386, 386, 397]);
+    expect(collapsing.map(([docs]) => docs)).toEqual(
+      collapsing.map(([docs]) => docs).sort((a, b) => b - a),
+    );
+  });
+});
+
 test.describe('하이드레이션 전', () => {
   test.use({ javaScriptEnabled: false });
 
