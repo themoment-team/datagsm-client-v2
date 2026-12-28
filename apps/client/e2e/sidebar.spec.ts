@@ -48,8 +48,8 @@ test('계정 메뉴의 로그아웃은 POST /api/logout을 제출하는 버튼�
 test('페이지는 화면 높이로 고정되고 사이드바는 Figma 폭(272)으로 제자리에 있다', async ({
   page,
 }) => {
-  // 지원하는 가장 좁은 화면: 15.6인치 FHD, 125% 배율
-  await page.setViewportSize({ width: 1536, height: 750 });
+  // 지원하는 가장 좁은 화면: 2880×1800, 200% 배율
+  await page.setViewportSize({ width: 1440, height: 750 });
   await page.goto(SHELL_PAGE);
 
   // 레이아웃 상자로 폭·높이와 위치(왼쪽 위에 붙어 있는지)를 함께 본다.
@@ -64,7 +64,7 @@ test('페이지는 화면 높이로 고정되고 사이드바는 Figma 폭(272)�
 });
 
 test('셸 안 화면은 본문 높이만큼만 채워서 본문이 스크롤되지 않는다', async ({ page }) => {
-  await page.setViewportSize({ width: 1536, height: 750 });
+  await page.setViewportSize({ width: 1440, height: 750 });
   await page.goto(SHELL_PAGE);
 
   // 404 화면의 main이 본문을 꼭 채운다. 100vh로 채우면 모바일에서 h-dvh보다 커져 본문이 스크롤된다.
