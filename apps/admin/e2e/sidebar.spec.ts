@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 
 // 관리자 웹은 core의 공용 틀(AppShell)에 관리자 메뉴를 넘긴다. 메뉴는 모두 이 앱 안 경로다.
 test('관리자 사이드바가 관리자 배지와 관리자 메뉴를 보여 준다', async ({ page }) => {
-  await page.goto('/');
+  // 관리자 화면은 계정을 확인해야 사이드바가 나오므로, 백엔드 없이도 사이드바가 있는 404로 확인한다.
+  await page.goto('/this-page-does-not-exist');
 
   await expect(page.getByText('관리자', { exact: true })).toBeVisible();
 

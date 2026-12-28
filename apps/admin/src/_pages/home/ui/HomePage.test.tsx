@@ -1,10 +1,13 @@
-import { render, screen } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { HomePage } from './HomePage';
 
-it('HomePage가 heading을 렌더한다', () => {
-  render(<HomePage />);
+const { redirect } = vi.hoisted(() => ({ redirect: vi.fn() }));
 
-  expect(screen.getByRole('heading', { level: 1, name: 'DataGSM Admin' })).toBeInTheDocument();
+vi.mock('next/navigation', () => ({ redirect }));
+
+it('학생 관리로 넘긴다', () => {
+  HomePage();
+
+  expect(redirect).toHaveBeenCalledWith('/students');
 });

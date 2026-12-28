@@ -2,7 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 const port = 3001;
 const baseURL = `http://localhost:${port}`;
-const apiBaseURL = 'http://localhost:8080';
+// 아무도 쓰지 않는 포트라 요청이 늘 바로 실패한다. 8080을 쓰면 로컬에 떠 있는 백엔드에 따라 계정 확인 결과가 달라진다.
+const apiBaseURL = 'http://localhost:1';
 
 export default defineConfig({
   testDir: './e2e',
@@ -26,10 +27,12 @@ export default defineConfig({
     command: process.env.CI
       ? `pnpm exec next start --port ${port}`
       : `pnpm build && pnpm exec next start --port ${port}`,
-    url: baseURL,
+    // 홈(/)은 학생 관리를 거쳐 인가 서버로 넘어가 띄웠는지 확인할 수 없으므로, 로그인 없이 바로 답하는 주소로 확인한다.
+    url: `${baseURL}/robots.txt`,
     env: {
       // 이 앱의 배포 주소다. 메타데이터의 절대 URL이 띄운 주소를 가리키게 한다.
       APP_ADMIN_URL: baseURL,
+      APP_STATUS_URL: 'http://localhost:3003',
       API_BASE_URL: apiBaseURL,
       OAUTH_AUTHORIZATION_BASE_URL: 'http://localhost:8083',
       OAUTH_CLIENT_ID: 'e2e-client-id',
