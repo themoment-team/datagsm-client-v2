@@ -87,6 +87,7 @@ beforeEach(() => {
 
 it('학생과 비울 정보를 고르고 확인하면 요청을 한 번 보내고 학생 관리로 돌아가 알린다', async () => {
   await openConfirm();
+  expect(screen.getByText(/선택한 학생은 최대 1시간 안에 로그아웃됩니다/)).toBeInTheDocument();
   click('초기화');
   // 응답을 기다리는 동안과 화면이 넘어가는 동안 다시 누를 수 없다.
   await waitFor(() => expect(screen.getByRole('button', { name: '초기화' })).toBeDisabled());
