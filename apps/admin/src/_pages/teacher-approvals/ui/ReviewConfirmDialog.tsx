@@ -1,4 +1,5 @@
 import type { Account } from '@datagsm/core/entities/account';
+import { ApiError } from '@datagsm/core/shared/api';
 import { ConfirmDialog } from '@datagsm/core/shared/ui/dialog';
 import { Notice } from '@datagsm/core/shared/ui/notice';
 import { toast } from '@datagsm/core/shared/ui/toast';
@@ -29,6 +30,8 @@ export const ReviewConfirmDialog = ({ account, decision, onClose }: ReviewConfir
     } catch (error) {
       if (isAlreadyReviewed(error)) {
         toast.error('다른 관리자가 먼저 처리한 요청입니다');
+      } else if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
+        toast.error(error.message);
       } else {
         toast.error('요청을 처리하지 못했습니다', { description: '잠시 뒤 다시 시도하세요.' });
       }

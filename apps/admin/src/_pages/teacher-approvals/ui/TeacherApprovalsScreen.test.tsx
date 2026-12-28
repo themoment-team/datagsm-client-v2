@@ -255,6 +255,24 @@ it.each(decisions)('$action: 실패하면 알리고 신청을 목록에 남긴�
 });
 
 it.each([
+  { action: '승인', request: patch, status: 400 },
+  { action: '거절', request: del, status: 400 },
+] as const)(
+  '$action: 요청이 잘못됐으면($status) 서버 문구로 알리고 신청을 목록에 남긴다',
+  async ({ action, request, status }) => {
+    request.mockRejectedValue(apiError(status));
+    renderScreen();
+    const dialog = await openConfirm('가나다', action);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: action }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledExactlyOnceWith('서버 문구'));
+    expect(toast).not.toHaveBeenCalled();
+    expect(queryRowButton(first)).toHaveAttribute('aria-pressed', 'true');
+  },
+);
+
+it.each([
   { result: '승인한', error: null },
   { result: '다른 관리자가 먼저 처리한', error: apiError(409) },
 ])('$result 신청은 목록을 다시 받지 못해도 목록에서 빠진다', async ({ error }) => {
