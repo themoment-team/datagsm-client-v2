@@ -4,11 +4,11 @@ import { cva, type VariantProps } from 'class-variance-authority';
 
 // 칸 폭은 Figma 1920 화면(사이드바 272 + 본문 1648)의 값을 비율(fr)로 옮긴 것이다. 화면이 좁아지면 같은 비율로 준다.
 // minmax(0, …)는 긴 글자가 칸을 넓히지 못하게 한다.
-// 최소 폭 1264는 지원하는 가장 좁은 화면 1536(15.6인치 FHD, 125% 배율)에서 사이드바 272를 뺀 본문 폭이다.
+// 최소 폭 1168은 지원하는 가장 좁은 화면 1440(2880×1800, 200% 배율)에서 사이드바 272를 뺀 본문 폭이다.
 // 그보다 좁으면 AppShell 본문이 가로로 스크롤된다.
 // 구성을 바꾸면 칸 폭이 300ms 동안 이어서 바뀐다(관련 문서 접기·펼치기). 움직임 줄이기 설정이면 바로 바뀐다.
 const panelLayoutVariants = cva(
-  'grid h-dvh min-w-[1264px] grid-rows-1 transition-[grid-template-columns] duration-300 ease-in-out motion-reduce:transition-none',
+  'grid h-dvh min-w-[1168px] grid-rows-1 transition-[grid-template-columns] duration-300 ease-in-out motion-reduce:transition-none',
   {
     variants: {
       layout: {

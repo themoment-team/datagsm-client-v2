@@ -29,10 +29,10 @@ it('구성을 바꾸면 칸 폭이 이어서 바뀌고, 움직임 줄이기 설�
   );
 });
 
-it('화면 높이로 고정되고, 지원하는 가장 좁은 화면(1536)의 본문 폭보다 줄지 않는다', () => {
+it('화면 높이로 고정되고, 지원하는 가장 좁은 화면(1440)의 본문 폭보다 줄지 않는다', () => {
   const { container } = render(<PanelLayout layout="half">칸</PanelLayout>);
 
-  expect(container.firstChild).toHaveClass('h-dvh', 'min-w-[1264px]', 'grid-rows-1');
+  expect(container.firstChild).toHaveClass('h-dvh', 'min-w-[1168px]', 'grid-rows-1');
 });
 
 // 내용 상자 → Viewport → ScrollArea 바깥 틀
