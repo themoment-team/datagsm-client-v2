@@ -29,10 +29,22 @@ it('구성을 바꾸면 칸 폭이 이어서 바뀌고, 움직임 줄이기 설�
   );
 });
 
-it('화면 높이로 고정되고, 지원하는 가장 좁은 화면(1440)의 본문 폭보다 줄지 않는다', () => {
-  const { container } = render(<PanelLayout layout="half">칸</PanelLayout>);
+// 1008 = 1280 화면 − 사이드바 272, 1168 = 1440 화면 − 사이드바 272. 펼친 3칸은 1168보다 줄이면 목록의 이름 열이 읽히지 않는다.
+it.each([
+  ['main-side', 1008],
+  ['half', 1008],
+  ['half-collapsed', 1008],
+  ['triple-collapsed', 1008],
+  ['single', 1008],
+  ['triple', 1168],
+  ['docs-toc', 1168],
+  ['docs-example', 1168],
+  ['docs-single', 1168],
+] as const)('%s 구성은 화면 높이로 고정되고 본문 폭 %i보다 줄지 않는다', (layout, minWidth) => {
+  const { container } = render(<PanelLayout layout={layout}>칸</PanelLayout>);
 
-  expect(container.firstChild).toHaveClass('h-dvh', 'min-w-[1168px]', 'grid-rows-1');
+  expect(container.firstChild).toHaveClass('h-dvh', `min-w-[${minWidth}px]`, 'grid-rows-1');
+  expect((container.firstChild as HTMLElement).className.match(/(?<=^| )min-w-/g)).toHaveLength(1);
 });
 
 // 내용 상자 → Viewport → ScrollArea 바깥 틀

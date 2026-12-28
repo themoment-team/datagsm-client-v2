@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { cn } from '@datagsm/core/shared/lib';
 import { HelpTitle } from '@datagsm/core/shared/ui/help-title';
@@ -11,7 +11,7 @@ import { SearchField } from '@datagsm/core/shared/ui/search-field';
 import { TextAnchor, TextLink } from '@datagsm/core/shared/ui/text-button';
 
 interface HelpPanelProps {
-  // 접힘 여부. 저장하지 않으므로 화면을 옮기거나 새로고침하면 다시 펼쳐진다(이슈 #54).
+  // 접힘 여부. useHelpCollapsed가 준 값을 넘긴다(1440보다 좁은 화면은 접힌 채로 시작한다).
   // 기능 화면은 core widgets/related-docs의 RelatedDocsLayout이 이 값과 칸 폭을 함께 들고 바꾼다.
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
@@ -36,6 +36,11 @@ const fadeInClassName =
 // 펼침은 칸(section)이 유리 바탕이라 그대로 두고 머리·본문·바닥만 나타나게 한다.
 const childrenFadeInClassName =
   '*:transition-opacity *:delay-300 *:duration-150 *:starting:opacity-0 motion-reduce:*:transition-none';
+
+// 서버가 보낸 HTML은 화면 폭을 몰라 늘 펼친 모양이다. 1440보다 좁은 화면에서 펼쳐 보였다가 접히지 않도록,
+// 하이드레이션 전에는 data-help-prerendered를 보고 PanelLayout이 칸을 72로 줄이고 여기서는 내용을 숨긴다.
+const prerenderedClassName = 'max-[1439.98px]:overflow-hidden max-[1439.98px]:*:invisible';
+const subscribeNever = () => () => {};
 
 // Figma DataGSMv2 "WF/Help panel"(970:390)을 옮겼다. 화면 왼쪽의 관련 문서 칸이다.
 // - 바탕: 펼침·접힘 모두 wf/glass-fill 칠, 오른쪽 1px wf/glass-line 선, WF/Glass(36) 블러(backdrop-blur-glass).
@@ -68,6 +73,11 @@ export const HelpPanel = ({
   // collapsed가 바뀔 때 엉뚱하게 포커스를 가져가지 않게 한다.
   const focusTargetRef = useRef<boolean | null>(null);
   const [toggled, setToggled] = useState(false);
+  const prerendered = useSyncExternalStore(
+    subscribeNever,
+    () => false,
+    () => true,
+  );
 
   const toggle = (next: boolean) => {
     focusTargetRef.current = next;
@@ -104,9 +114,11 @@ export const HelpPanel = ({
     <Panel
       aria-label="관련 문서"
       fill
+      data-help-prerendered={prerendered ? '' : undefined}
       className={cn(
         'border-r border-glass-line bg-glass-fill backdrop-blur-glass',
         toggled && childrenFadeInClassName,
+        prerendered && prerenderedClassName,
         className,
       )}
       header={

@@ -163,6 +163,15 @@ describe('HelpPanel', () => {
     );
   });
 
+  // 서버 HTML에만 붙는 표시다. 서버 HTML이 좁은 화면에서 접혀 보이는지는 client e2e/console-layout.spec.ts가 확인한다.
+  it('브라우저에서 그린 칸에는 하이드레이션 전 표시가 없다', () => {
+    renderPanel();
+
+    const panel = screen.getByRole('region', { name: '관련 문서' });
+    expect(panel).not.toHaveAttribute('data-help-prerendered');
+    expect(panel).not.toHaveClass('max-[1439.98px]:*:invisible');
+  });
+
   it('처음 그릴 때는 포커스를 가져가지 않는다', () => {
     renderPanel({ collapsed: true });
 
