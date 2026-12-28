@@ -38,6 +38,7 @@ const GuardNotice = ({ title, description, children }: GuardNoticeProps) => (
 
 // 로그인한 계정이 관리자(ADMIN, ROOT)일 때만 children을 보여 준다. 로그인 여부는 proxy.ts가 먼저 확인한다.
 // 화면을 가리는 용도이고, 데이터는 서버 API가 역할을 확인해 막는다.
+// 권한이 없어도 페이지 서버 컴포넌트는 실행되고 결과가 RSC payload로 브라우저에 간다. 페이지에서 서버 API가 막지 않는 민감한 값(env, 서버 전용 설정 등)을 그리지 않는다.
 // 계정은 ProtectedLayout이 서버에서 미리 받으므로 보통은 첫 HTML부터 맞는 화면이 나온다. 서버에서 실패했을 때만 브라우저가 다시 조회한다.
 export const AdminGuard = ({ idpLogoutUrl, statusUrl, children }: AdminGuardProps) => {
   const { data: account, errorUpdateCount, isFetching, refetch } = useQuery(accountQueries.my(get));

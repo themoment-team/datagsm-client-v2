@@ -11,7 +11,11 @@ export const accountQueries = {
   my: (get: ApiGet) =>
     queryOptions({
       queryKey: [...accountQueries.all(), 'my'],
-      queryFn: async () => (await get<ApiResponse<MyAccount>>(ACCOUNT_URL.my)).data,
+      // 서버는 학생·동아리·프로젝트까지 함께 준다. 그대로 돌려주면 dehydrate로 화면마다 HTML에 실리므로 쓰는 값만 고른다.
+      queryFn: async (): Promise<MyAccount> => {
+        const { id, email, role } = (await get<ApiResponse<MyAccount>>(ACCOUNT_URL.my)).data;
+        return { id, email, role };
+      },
     }),
   lists: () => [...accountQueries.all(), 'list'] as const,
   // 목록 응답에 상세 화면이 쓰는 값이 모두 있어 계정 하나를 따로 조회하지 않는다.
