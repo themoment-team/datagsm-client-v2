@@ -227,6 +227,16 @@ describe('수정 신청', () => {
     expect(getProject).toHaveBeenCalledWith(30);
   });
 
+  it('비교 표에서 비운 값은 입력하지 않음으로 적는다', async () => {
+    await renderReview(edit({ originalProjectId: 30, techStacks: [] }));
+
+    expect(
+      await within(await section('바뀐 항목')).findByRole('row', {
+        name: '기술 스택 Kotlin, Next.js 입력하지 않음',
+      }),
+    ).toBeInTheDocument();
+  });
+
   it('바뀐 항목이 없으면 표 대신 알린다', async () => {
     await renderReview(edit({ originalProjectId: 30 }));
 

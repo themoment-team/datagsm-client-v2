@@ -29,7 +29,13 @@ import type {
   ReviewTarget,
   Student,
 } from '../model/types';
-import { DetailSection, InfoRow, InfoTable, ProjectContentSection } from './ProjectContentSection';
+import {
+  DetailSection,
+  EmptyValue,
+  InfoRow,
+  InfoTable,
+  ProjectContentSection,
+} from './ProjectContentSection';
 import { ProjectIcon } from './ProjectIcon';
 
 const TITLE_ID = 'project-review-detail-title';
@@ -183,9 +189,11 @@ const ChangeSection = ({
               <TableRow key={label}>
                 <TableCell className="py-3 text-foreground-muted">{label}</TableCell>
                 <TableCell className="py-3 whitespace-pre-line text-foreground-muted">
-                  {before}
+                  {before ?? <EmptyValue />}
                 </TableCell>
-                <TableCell className="py-3 whitespace-pre-line">{after}</TableCell>
+                <TableCell className="py-3 whitespace-pre-line">
+                  {after ?? <EmptyValue />}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

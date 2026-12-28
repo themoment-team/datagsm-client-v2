@@ -78,12 +78,12 @@ describe('diffProject', () => {
         after: 'https://github.com/a/web',
       },
       { label: '기술 스택', before: 'React, Kotlin', after: 'React, Kotlin, Redis' },
-      { label: '참여자', before: '김하나, 이두리', after: '김하나' },
+      { label: '참여자', before: '김하나(2101), 이두리(2102)', after: '김하나(2101)' },
       { label: '아이콘', before: '지금 아이콘', after: '새 아이콘' },
     ]);
   });
 
-  it('지운 값은 빈 값 문구로 적는다', () => {
+  it('지운 값은 null이나 정해진 문구로 적는다', () => {
     expect(
       diffProject(original, {
         ...original,
@@ -97,12 +97,12 @@ describe('diffProject', () => {
         techStacks: [],
       }).map(({ label, after }) => [label, after]),
     ).toEqual([
-      ['카테고리', '입력하지 않음'],
+      ['카테고리', null],
       ['동아리', '무소속'],
-      ['사이트 주소', '입력하지 않음'],
-      ['저장소', '입력하지 않음'],
-      ['기술 스택', '입력하지 않음'],
-      ['참여자', '입력하지 않음'],
+      ['사이트 주소', null],
+      ['저장소', null],
+      ['기술 스택', null],
+      ['참여자', null],
       ['아이콘', '없음'],
     ]);
   });
@@ -113,12 +113,36 @@ describe('diffProject', () => {
     ]);
   });
 
-  it('이름이 같아도 다른 학생이면 참여자가 바뀐 것이다', () => {
-    const changes = diffProject(original, {
-      ...original,
-      participants: [student(1, '김하나'), student(3, '이두리')],
-    });
+  it('빈 값을 화면의 빈 값 문구와 같은 글자로 바꿔도 바뀐 것이다', () => {
+    expect(
+      diffProject(
+        { ...original, deploymentUrl: null },
+        { ...original, deploymentUrl: '입력하지 않음' },
+      ),
+    ).toEqual([{ label: '사이트 주소', before: null, after: '입력하지 않음' }]);
+  });
 
-    expect(changes.map(({ label }) => label)).toEqual(['참여자']);
+  it('null과 빈 문자열은 둘 다 입력하지 않은 값이라 바뀐 것으로 보지 않는다', () => {
+    expect(
+      diffProject({ ...original, deploymentUrl: null }, { ...original, deploymentUrl: '' }),
+    ).toEqual([]);
+  });
+
+  it('이름이 같은 다른 학생으로 바뀌면 학번이나 이메일로 구분해 적는다', () => {
+    expect(
+      diffProject(
+        { ...original, participants: [student(1, '김하나'), student(2, '이두리')] },
+        {
+          ...original,
+          participants: [student(3, '김하나'), { ...student(4, '이두리'), studentNumber: null }],
+        },
+      ),
+    ).toEqual([
+      {
+        label: '참여자',
+        before: '김하나(2101), 이두리(2102)',
+        after: '김하나(2103), 이두리(s4@gsm.hs.kr)',
+      },
+    ]);
   });
 });

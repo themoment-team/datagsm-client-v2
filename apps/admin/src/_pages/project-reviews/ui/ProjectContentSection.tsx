@@ -61,7 +61,7 @@ export const InfoRow = ({ label, children }: { label: string; children: React.Re
   </TableRow>
 );
 
-const EmptyValue = () => <span className="text-foreground-muted">입력하지 않음</span>;
+export const EmptyValue = () => <span className="text-foreground-muted">입력하지 않음</span>;
 
 const EmptySectionValue = () => (
   <p className="text-body-16-regular text-foreground-muted">입력하지 않음</p>
