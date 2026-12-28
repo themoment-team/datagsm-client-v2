@@ -254,6 +254,25 @@ it.each(decisions)('$action: 실패하면 알리고 신청을 목록에 남긴�
   expect(queryRowButton(first)).toHaveAttribute('aria-pressed', 'true');
 });
 
+it.each([
+  { result: '승인한', error: null },
+  { result: '다른 관리자가 먼저 처리한', error: apiError(409) },
+])('$result 신청은 목록을 다시 받지 못해도 목록에서 빠진다', async ({ error }) => {
+  patch.mockImplementation(async () => {
+    get.mockRejectedValue(apiError(500));
+    if (error) throw error;
+  });
+  renderScreen();
+  const dialog = await openConfirm('가나다', '승인');
+
+  fireEvent.click(within(dialog).getByRole('button', { name: '승인' }));
+
+  await waitForDialogToClose();
+  expect(get).toHaveBeenCalledTimes(2);
+  expect(await findDetail('라마바')).toBeInTheDocument();
+  expect(queryRowButton(first)).not.toBeInTheDocument();
+});
+
 it('창이 열린 사이 목록이 바뀌어도 처음 연 사람의 이름을 닫힐 때까지 두고 그 사람의 id로 요청한다', async () => {
   let finish = () => {};
   patch.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
@@ -305,6 +324,25 @@ it('마지막 쪽의 신청을 모두 처리하면 앞쪽으로 옮겨 첫 신�
   expect(get).toHaveBeenLastCalledWith('/v1/accounts', {
     params: expect.objectContaining({ page: 1, size: 17 }),
   });
+  fireEvent.click(within(dialog).getByRole('button', { name: '승인' }));
+
+  await waitForDialogToClose();
+  expect(await findDetail('선생님1')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '1쪽' })).toHaveAttribute('aria-current', 'page');
+});
+
+it('마지막 쪽의 신청을 모두 처리하면 목록을 다시 받지 못해도 앞쪽으로 옮긴다', async () => {
+  pending = Array.from({ length: 18 }, (_, index) =>
+    teacherAccount(index + 1, `선생님${index + 1}`),
+  );
+  patch.mockImplementation(async () => {
+    get.mockRejectedValue(apiError(500));
+  });
+  renderScreen();
+  await findDetail('선생님1');
+  fireEvent.click(screen.getByRole('button', { name: '다음 쪽' }));
+  const dialog = await openConfirm('선생님18', '승인');
+
   fireEvent.click(within(dialog).getByRole('button', { name: '승인' }));
 
   await waitForDialogToClose();

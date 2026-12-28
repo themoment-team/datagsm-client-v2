@@ -1,4 +1,4 @@
-import { ACCOUNT_URL, accountQueries } from '@datagsm/core/entities/account';
+import { ACCOUNT_URL, type AccountList, accountQueries } from '@datagsm/core/entities/account';
 import { ApiError } from '@datagsm/core/shared/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -15,18 +15,36 @@ interface ReviewTeacherAccountVariables {
 export const isAlreadyReviewed = (error: unknown) =>
   error instanceof ApiError && (error.status === 409 || error.status === 404);
 
+// 처리가 끝난 신청을 받아 둔 목록에서 뺀다. 그 신청이 없는 목록은 이미 새로 받은 것이라 개수를 줄이지 않는다.
+const removeAccount = (list: AccountList | undefined, accountId: number) => {
+  if (!list?.accounts.some(({ id }) => id === accountId)) return list;
+
+  return {
+    ...list,
+    totalElements: list.totalElements - 1,
+    accounts: list.accounts.filter(({ id }) => id !== accountId),
+  };
+};
+
 // 선생님 계정을 승인하거나 거절한다. 거절하면 서버가 계정과 선생님 정보를 지운다.
-// 목록을 새로 받을 때까지 끝나지 않으므로(isPending) 처리한 신청이 목록에 남은 채 확인 창이 닫히지 않는다.
+// 처리한 신청은 승인 대기 목록에서 바로 빼고 목록을 다시 받는다. 다시 받지 못해도 처리한 신청이 남지 않는다.
 export const useReviewTeacherAccount = () => {
   const queryClient = useQueryClient();
-  const refreshList = () => queryClient.invalidateQueries({ queryKey: accountQueries.lists() });
+  const removeAndRefresh = (accountId: number) => {
+    queryClient.setQueriesData<AccountList>(
+      { queryKey: [...accountQueries.lists(), { status: 'PENDING' }] },
+      (list) => removeAccount(list, accountId),
+    );
+    return queryClient.invalidateQueries({ queryKey: accountQueries.lists() });
+  };
 
   return useMutation({
     mutationFn: ({ accountId, decision }: ReviewTeacherAccountVariables) =>
       decision === 'approve'
         ? patch<void>(ACCOUNT_URL.approval(accountId))
         : del<void>(ACCOUNT_URL.approval(accountId)),
-    onSuccess: refreshList,
-    onError: (error) => (isAlreadyReviewed(error) ? refreshList() : undefined),
+    onSuccess: (_, { accountId }) => removeAndRefresh(accountId),
+    onError: (error, { accountId }) =>
+      isAlreadyReviewed(error) ? removeAndRefresh(accountId) : undefined,
   });
 };
