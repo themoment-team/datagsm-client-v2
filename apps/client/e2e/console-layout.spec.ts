@@ -108,16 +108,15 @@ test.describe('접기·펼치기 애니메이션', () => {
 test.describe('하이드레이션 전', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('좁은 화면은 서버 HTML부터 관련 문서 칸이 접혀 보인다', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto(TRIPLE_PATH);
+  // /clients는 칸 폭을 인라인 style로 넘기는 RelatedDocsLayout, AI 하네스는 PanelLayout을 직접 쓰는 화면이다.
+  for (const { path, columns } of CONSOLE_LAYOUTS) {
+    test(`좁은 화면에서 ${path}는 서버 HTML부터 관련 문서 칸이 접혀 보인다`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.goto(path);
 
-    const boxes = await page
-      .locator('[data-panel-layout] > *')
-      .evaluateAll((panels) =>
-        panels.map((panel) => Math.round(panel.getBoundingClientRect().width)),
-      );
-    expect(boxes).toEqual([72, 468, 468]);
-    await expect(page.getByRole('searchbox', { name: '문서 검색' })).toBeHidden();
-  });
+      expect(await measureLayout(page)).toEqual({ overflow: 0, columns: columns[1280] });
+      await expect(page.getByRole('searchbox', { name: '문서 검색' })).toBeHidden();
+      await expect(page.getByRole('separator', { name: '관련 문서 폭' })).toBeHidden();
+    });
+  }
 });
