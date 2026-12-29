@@ -168,7 +168,8 @@ export const RelatedDocsLayout = ({
             onPointerCancel={endResize}
             onDoubleClick={resetWidth}
             onKeyDown={resizeWithKeyboard}
-            className="group absolute inset-y-0 -right-1 z-10 flex w-2 cursor-col-resize touch-none justify-center"
+            // 1440보다 좁은 화면은 하이드레이션 전에 칸이 접혀 보이므로(HelpPanel) 손잡이도 함께 숨긴다.
+            className="group absolute inset-y-0 -right-1 z-10 flex w-2 cursor-col-resize touch-none justify-center max-[1439.98px]:in-has-[[data-help-prerendered]]:hidden"
           >
             <span
               className={cn(
