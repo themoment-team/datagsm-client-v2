@@ -28,7 +28,7 @@ export const COLLECTION_CONSENT: Record<SignUpObjectType, AgreementDocument> = {
         title: '2. 수집 항목',
         items: [
           `가입할 때 입력(필수): ${ACCOUNT_ITEMS}`,
-          `학교가 관리하는 정보를 연동(필수): ${STUDENT_SCHOOL_ITEMS}`,
+          `선생님이 학교 디스코드에 올린 자료를 운영팀이 모아 정리(필수): ${STUDENT_SCHOOL_ITEMS}`,
           `가입한 뒤 입력(선택): ${STUDENT_OPTIONAL_ITEMS}`,
         ],
       },

@@ -57,7 +57,7 @@ const PRIVACY_POLICY_SECTIONS: readonly AgreementSection[] = [
       `공통(필수): ${ACCOUNT_ITEMS}`,
       `선생님(필수): ${TEACHER_REQUIRED_ITEMS}`,
       '선생님(선택): 소개',
-      `학생(필수, 학교가 관리하는 정보를 연동): ${STUDENT_SCHOOL_ITEMS}`,
+      `학생(필수, 선생님이 학교 디스코드에 올린 자료를 운영팀이 모아 정리): ${STUDENT_SCHOOL_ITEMS}`,
       `학생(선택, 가입한 뒤 입력): ${STUDENT_OPTIONAL_ITEMS}`,
     ],
   },
