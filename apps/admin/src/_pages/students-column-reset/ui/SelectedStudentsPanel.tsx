@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Badge } from '@datagsm/core/shared/ui/badge';
 import { Button, buttonVariants } from '@datagsm/core/shared/ui/button';
 import { CloseIcon } from '@datagsm/core/shared/ui/icon';
+import { IconButton } from '@datagsm/core/shared/ui/icon-button';
 import { Panel, PanelTitle } from '@datagsm/core/shared/ui/panel-layout';
 import { ScrollArea } from '@datagsm/core/shared/ui/scroll-area';
 import {
@@ -21,12 +22,18 @@ const STUDENTS_TITLE_ID = 'column-reset-students-title';
 
 interface SelectedStudentsPanelProps {
   students: Student[];
+  onRemove: (studentId: number) => void;
   onNext: () => void;
 }
 
 // 1단계(Figma 884:8349)의 오른쪽 칸. 왼쪽 목록에서 고른 학생을 보여 준다.
 // 창(Dialog)이 아니라 칸이다. 이 단계에서는 왼쪽 목록을 계속 눌러야 하기 때문이다.
-export const SelectedStudentsPanel = ({ students, onNext }: SelectedStudentsPanelProps) => (
+// 다른 검색어로 고른 학생은 왼쪽 목록에 없을 수 있어 줄마다 빼기 버튼을 둔다(Figma에 없다).
+export const SelectedStudentsPanel = ({
+  students,
+  onRemove,
+  onNext,
+}: SelectedStudentsPanelProps) => (
   <Panel
     aria-labelledby={TITLE_ID}
     className="bg-glass-fill backdrop-blur-glass"
@@ -74,6 +81,9 @@ export const SelectedStudentsPanel = ({ students, onNext }: SelectedStudentsPane
               <TableRow>
                 <TableHeaderCell className="w-21">학번</TableHeaderCell>
                 <TableHeaderCell>이름</TableHeaderCell>
+                <TableHeaderCell className="w-13">
+                  <span className="sr-only">빼기</span>
+                </TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -81,6 +91,11 @@ export const SelectedStudentsPanel = ({ students, onNext }: SelectedStudentsPane
                 <TableRow key={id}>
                   <TableCell>{studentNumber ?? '—'}</TableCell>
                   <TableCell>{name}</TableCell>
+                  <TableCell>
+                    <IconButton aria-label={`${name} 빼기`} onClick={() => onRemove(id)}>
+                      <CloseIcon />
+                    </IconButton>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

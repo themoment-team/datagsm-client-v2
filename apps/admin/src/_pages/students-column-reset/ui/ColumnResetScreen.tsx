@@ -30,7 +30,7 @@ export const ColumnResetScreen = () => {
   const [step, setStep] = useState<Step>('students');
   const [fields, setFields] = useState<ResetField[]>([]);
   const list = useStudentList();
-  const { selected, getCheckboxProps } = useListSelection<Student>(
+  const { selected, getCheckboxProps, deselect } = useListSelection<Student>(
     KEEP_SELECTION,
     list.isPlaceholderData,
   );
@@ -67,7 +67,11 @@ export const ColumnResetScreen = () => {
           <StudentList list={list} enrolledOnly getCheckboxProps={getCheckboxProps} />
         </div>
       </Panel>
-      <SelectedStudentsPanel students={selected} onNext={() => setStep('fields')} />
+      <SelectedStudentsPanel
+        students={selected}
+        onRemove={deselect}
+        onNext={() => setStep('fields')}
+      />
       {step === 'fields' && (
         <ResetFieldsDialog
           fields={fields}

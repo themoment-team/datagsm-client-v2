@@ -141,6 +141,27 @@ it('검색어를 바꿔도 고른 학생이 남는다', async () => {
   expect(within(selectedPanel()).getByText('김유찬')).toBeInTheDocument();
 });
 
+it('왼쪽 목록에 없는 학생도 오른쪽 칸에서 뺄 수 있다', async () => {
+  await renderScreen();
+  check('김유찬');
+  check('강태현');
+  fireEvent.change(screen.getByRole('textbox', { name: '학생 이름' }), {
+    target: { value: '강태현' },
+  });
+  await waitFor(() =>
+    expect(screen.queryByRole('checkbox', { name: '김유찬' })).not.toBeInTheDocument(),
+  );
+
+  click('김유찬 빼기');
+  expect(within(selectedPanel()).getByText('1명')).toBeInTheDocument();
+  expect(within(selectedPanel()).queryByText('김유찬')).not.toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: '강태현' })).toBeChecked();
+
+  click('강태현 빼기');
+  expect(screen.getByRole('checkbox', { name: '강태현' })).not.toBeChecked();
+  expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
+});
+
 it('비울 정보를 고르기 전에는 초기화를 누를 수 없고, 이전으로 가도 고른 것이 남는다', async () => {
   await renderScreen();
   check('김유찬');
