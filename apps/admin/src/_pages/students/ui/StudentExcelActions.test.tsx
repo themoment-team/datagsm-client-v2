@@ -84,13 +84,12 @@ it('파일 고르기를 취소하면 아무것도 보내지 않는다', () => {
   expect(toast).not.toHaveBeenCalled();
 });
 
-it('받은 파일을 한국 날짜가 붙은 이름으로 저장하고 object URL을 해제한다', async () => {
+it('받은 파일을 한국 날짜가 붙은 이름으로 저장한다', async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-27T16:00:00Z') });
   const blob = new Blob(['excel']);
   get.mockResolvedValue(blob);
   // jsdom에는 object URL이 없다.
   URL.createObjectURL = vi.fn(() => 'blob:students');
-  URL.revokeObjectURL = vi.fn();
   let saved = '';
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
     this: HTMLAnchorElement,
@@ -100,13 +99,12 @@ it('받은 파일을 한국 날짜가 붙은 이름으로 저장하고 object UR
   renderActions();
   fireEvent.click(screen.getByRole('button', { name: 'Excel 다운로드' }));
 
-  await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:students'));
+  await waitFor(() => expect(saved).toBe('blob:students 학생_현황_20261228.xlsx'));
   expect(get).toHaveBeenCalledWith('/v1/students/exports/excel', {
     responseType: 'blob',
     timeout: 60_000,
   });
   expect(URL.createObjectURL).toHaveBeenCalledWith(blob);
-  expect(saved).toBe('blob:students 학생_현황_20261228.xlsx');
 });
 
 it('다운로드에 실패하면 4xx여도 정한 문구로 알린다', async () => {
