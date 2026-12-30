@@ -9,7 +9,8 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { getReviewFailure } from '../api/getReviewFailure';
 import { useAcceptProjectReview } from '../api/useAcceptProjectReview';
-import { getReviewKind, getReviewName } from '../lib/formatReview';
+import { useReviewName } from '../api/useReviewName';
+import { getReviewKind } from '../lib/formatReview';
 import type { ProjectReview, ReviewKind } from '../model/types';
 import { toastReviewFailure } from './toastReviewFailure';
 
@@ -55,6 +56,7 @@ export const AcceptReviewDialog = ({ review, onClose, onDone }: AcceptReviewDial
   const { mutateAsync } = useAcceptProjectReview();
   // mutation의 isPending은 실패하면 바로 꺼진다. 실패 이유를 알아보는 동안에도 버튼을 막으려고 따로 둔다.
   const [isProcessing, setIsProcessing] = useState(false);
+  const { name, previousName, isUnverified } = useReviewName(review);
   const { object, description, warning, confirmLabel } = ACCEPT_TEXT[getReviewKind(review)];
 
   // 승인하면 목록을 다시 받으면서 화면 구성이 바뀔 수 있다. mutate의 콜백은 창이 사라지면 불리지 않으므로
@@ -78,7 +80,7 @@ export const AcceptReviewDialog = ({ review, onClose, onDone }: AcceptReviewDial
   return (
     <ConfirmDialog
       open
-      title={`'${getReviewName(review)}' ${object} 승인할까요?`}
+      title={`'${name}' ${object} 승인할까요?`}
       step="1 / 1"
       confirmLabel={isProcessing ? '승인하는 중…' : confirmLabel}
       pending={isProcessing}
@@ -86,6 +88,8 @@ export const AcceptReviewDialog = ({ review, onClose, onDone }: AcceptReviewDial
       onCancel={onClose}
     >
       <p>{description}</p>
+      {previousName !== null && <p>신청할 때 이름: {previousName}</p>}
+      {isUnverified && <Notice>지금 이름을 확인하지 못해 신청할 때 이름을 보여 줍니다.</Notice>}
       {warning && <Notice kind="warning">{warning}</Notice>}
     </ConfirmDialog>
   );

@@ -6,7 +6,8 @@ import type { ReviewFailure } from '../api/getReviewFailure';
 import type { ProjectReview, ReviewKind } from '../model/types';
 import { AcceptReviewDialog } from './AcceptReviewDialog';
 
-const { mutateAsync, getReviewFailure, getReviewKind } = vi.hoisted(() => ({
+const { mutateAsync, getReviewFailure, getReviewKind, useReviewName } = vi.hoisted(() => ({
+  useReviewName: vi.fn(),
   mutateAsync: vi.fn(),
   getReviewFailure: vi.fn(),
   getReviewKind: vi.fn(),
@@ -24,7 +25,8 @@ vi.mock('../api/projectReviewQueries', () => ({
     lists: () => ['project-reviews', 'list'],
   },
 }));
-vi.mock('../lib/formatReview', () => ({ getReviewKind, getReviewName: () => 'GSM 버스' }));
+vi.mock('../api/useReviewName', () => ({ useReviewName }));
+vi.mock('../lib/formatReview', () => ({ getReviewKind }));
 
 // 이름과 종류는 위에서 바꿔 정하므로 신청 내용은 창이 직접 읽는 값만 채운다.
 const review = { group: 'edit', request: { id: 3 } } as ProjectReview;
@@ -48,6 +50,7 @@ const button = (name: string) => screen.getByRole('button', { name });
 beforeEach(() => {
   vi.resetAllMocks();
   getReviewKind.mockReturnValue('create');
+  useReviewName.mockReturnValue({ name: 'GSM 버스', previousName: null, isUnverified: false });
 });
 
 it.each<[ReviewKind, string, string, string, string]>([
@@ -84,6 +87,24 @@ it.each<[ReviewKind, string, string, string, string]>([
     expect(toast.error).not.toHaveBeenCalled();
   },
 );
+
+it('삭제할 프로젝트의 이름이 신청 뒤에 바뀌었으면 두 이름을 함께 보여 준다', () => {
+  getReviewKind.mockReturnValue('delete');
+  useReviewName.mockReturnValue({ name: '새 이름', previousName: '옛 이름', isUnverified: false });
+  renderDialog();
+
+  expect(
+    screen.getByRole('alertdialog', { name: "'새 이름' 삭제를 승인할까요?" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText('신청할 때 이름: 옛 이름')).toBeInTheDocument();
+});
+
+it('지금 이름을 확인하지 못했으면 알린다', () => {
+  useReviewName.mockReturnValue({ name: '옛 이름', previousName: null, isUnverified: true });
+  renderDialog();
+
+  expect(screen.getByText(/지금 이름을 확인하지 못해/)).toBeInTheDocument();
+});
 
 it.each<[ReviewFailure, string, string]>([
   [

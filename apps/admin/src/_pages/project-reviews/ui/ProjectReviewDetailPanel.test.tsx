@@ -339,6 +339,22 @@ describe('삭제 신청', () => {
     expect(screen.getByRole('button', { name: '삭제 승인' })).toBeEnabled();
   });
 
+  it('신청한 뒤 이름이 바뀌었으면 지금 이름을 제목으로 쓰고 신청할 때 이름도 보여 준다', async () => {
+    getProject.mockResolvedValue({ ...published, name: '기숙사 점호 2' });
+    await renderReview(deletion());
+
+    const panel = await screen.findByRole('region', { name: '기숙사 점호 2' });
+    expect(row(panel, '신청할 때 이름')).toHaveTextContent('기숙사 점호');
+  });
+
+  it('이름이 그대로면 신청할 때 이름을 따로 적지 않는다', async () => {
+    getProject.mockResolvedValue({ ...published, name: '기숙사 점호' });
+    await renderReview(deletion());
+
+    expect(await screen.findByRole('cell', { name: '운영 상태' })).toBeInTheDocument();
+    expect(screen.queryByText('신청할 때 이름')).not.toBeInTheDocument();
+  });
+
   it('지금 공개된 내용을 불러오지 못하면 다시 시도할 수 있다', async () => {
     getProject.mockRejectedValueOnce(new Error('failed'));
     await renderReview(deletion());

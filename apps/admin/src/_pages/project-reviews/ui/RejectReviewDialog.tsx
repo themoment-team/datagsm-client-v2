@@ -10,7 +10,7 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import { getReviewFailure } from '../api/getReviewFailure';
 import { useRejectProjectReview } from '../api/useRejectProjectReview';
-import { getReviewName } from '../lib/formatReview';
+import { useReviewName } from '../api/useReviewName';
 import { type RejectReasonRequest, RejectReasonSchema } from '../model/rejectReasonSchema';
 import type { ProjectReview } from '../model/types';
 import { toastReviewFailure } from './toastReviewFailure';
@@ -30,6 +30,7 @@ interface RejectReviewDialogProps {
 export const RejectReviewDialog = ({ review, onClose, onDone }: RejectReviewDialogProps) => {
   const queryClient = useQueryClient();
   const { mutateAsync } = useRejectProjectReview();
+  const { name } = useReviewName(review);
   // isSubmitting은 onSubmit이 끝날 때까지 켜져 있어, 실패 이유를 알아보는 동안에도 닫기와 다시 보내기를 막는다.
   const {
     register,
@@ -67,7 +68,7 @@ export const RejectReviewDialog = ({ review, onClose, onDone }: RejectReviewDial
     <Dialog
       open
       onClose={close}
-      title={`'${getReviewName(review)}' 신청을 거절할까요?`}
+      title={`'${name}' 신청을 거절할까요?`}
       step="1 / 1"
       actions={
         <>

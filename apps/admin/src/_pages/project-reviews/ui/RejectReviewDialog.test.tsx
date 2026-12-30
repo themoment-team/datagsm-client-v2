@@ -23,7 +23,7 @@ vi.mock('../api/projectReviewQueries', () => ({
     lists: () => ['project-reviews', 'list'],
   },
 }));
-vi.mock('../lib/formatReview', () => ({ getReviewName: () => 'Hello, GSM' }));
+vi.mock('../api/useReviewName', () => ({ useReviewName: () => ({ name: 'Hello, GSM' }) }));
 
 // 이름은 위에서 바꿔 정하므로 신청 내용은 창이 직접 읽는 값만 채운다.
 const review = { group: 'deletion', request: { id: 5 } } as ProjectReview;

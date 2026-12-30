@@ -20,9 +20,10 @@ import {
 import { useQuery } from '@tanstack/react-query';
 
 import { projectReviewQueries } from '../api/projectReviewQueries';
+import { useReviewName } from '../api/useReviewName';
 import { MAJOR_LABEL, REQUEST_STATUS_LABEL, REVIEW_KIND_LABEL } from '../config/labels';
 import { diffProject } from '../lib/diffProject';
-import { formatReviewDateTime, getReviewKind, getReviewName } from '../lib/formatReview';
+import { formatReviewDateTime, getReviewKind } from '../lib/formatReview';
 import type {
   Project,
   ProjectDeletionRequest,
@@ -295,6 +296,7 @@ const ReviewDetail = ({ review, onAccept, onReject }: ReviewDetailProps) => {
   const [firstRequestedAt] = useState(requestedAt);
   const isChanged = isPending && requestedAt !== firstRequestedAt;
 
+  const { name, previousName } = useReviewName(review);
   const projectId = getProjectId(review);
   const projectQuery = useQuery({
     ...projectReviewQueries.project(projectId ?? 0),
@@ -334,7 +336,7 @@ const ReviewDetail = ({ review, onAccept, onReject }: ReviewDetailProps) => {
         >
           <span className="flex items-center gap-2">
             <ProjectIcon iconUrl={iconUrl} />
-            <span className="min-w-0 wrap-anywhere">{getReviewName(review)}</span>
+            <span className="min-w-0 wrap-anywhere">{name}</span>
           </span>
         </PanelTitle>
       }
@@ -370,6 +372,7 @@ const ReviewDetail = ({ review, onAccept, onReject }: ReviewDetailProps) => {
         )}
         <InfoTable>
           <RequesterRows requester={isDeletion ? fetchedRequester : request.requestedBy} />
+          {previousName !== null && <InfoRow label="신청할 때 이름">{previousName}</InfoRow>}
           <InfoRow label="신청일">{formatReviewDateTime(requestedAt)}</InfoRow>
           {processedAt && <InfoRow label="처리일">{formatReviewDateTime(processedAt)}</InfoRow>}
         </InfoTable>
