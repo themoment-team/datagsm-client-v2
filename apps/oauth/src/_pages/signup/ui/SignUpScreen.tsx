@@ -8,6 +8,7 @@ import { Button } from '@datagsm/core/shared/ui/button';
 import { CheckboxOption } from '@datagsm/core/shared/ui/checkbox-option';
 import { fieldBoxVariants, FormField } from '@datagsm/core/shared/ui/form-field';
 import { WarningIcon } from '@datagsm/core/shared/ui/icon';
+import { ScrollArea } from '@datagsm/core/shared/ui/scroll-area';
 import { SelectField } from '@datagsm/core/shared/ui/select-field';
 import { TextButton, TextLink } from '@datagsm/core/shared/ui/text-button';
 import { TextField } from '@datagsm/core/shared/ui/text-field';
@@ -399,20 +400,28 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
                   </option>
                 ))}
               </SelectField>
-              {/* Figma 설명 칸: 높이 74, 위아래 11. 여러 줄 입력이라 TextField(input) 대신 textarea를 같은 선으로 그린다. */}
+              {/* Figma 설명 칸: 높이 74, 위아래 11(선 1 + 여백 10). 여러 줄 입력이라 TextField(input) 대신 textarea를 같은 선으로 그린다.
+                  두 줄까지는 그대로 들어가고, 넘치면 textarea가 글만큼 늘어나(field-sizing) 바깥 ScrollArea가 디자인 스크롤바로 스크롤한다. */}
               <FormField error={errors.description?.message}>
                 {(fieldControl) => (
-                  <textarea
-                    {...fieldControl}
-                    {...register('description')}
-                    maxLength={100}
-                    aria-label="소개"
-                    placeholder="학생에게 보일 소개를 입력하세요"
+                  <div
                     className={cn(
                       fieldBoxVariants({ invalid: Boolean(errors.description) }),
-                      'h-18.5 resize-none bg-transparent px-4 py-2.75 text-body-16-regular text-foreground outline-none placeholder:text-foreground-muted',
+                      'h-18.5',
                     )}
-                  />
+                  >
+                    <ScrollArea className="h-full">
+                      <textarea
+                        {...fieldControl}
+                        {...register('description')}
+                        rows={2}
+                        maxLength={100}
+                        aria-label="소개"
+                        placeholder="학생에게 보일 소개를 입력하세요"
+                        className="block field-sizing-content min-h-18 w-full resize-none bg-transparent px-4 py-2.5 text-body-16-regular text-foreground outline-none placeholder:text-foreground-muted"
+                      />
+                    </ScrollArea>
+                  </div>
                 )}
               </FormField>
             </>
