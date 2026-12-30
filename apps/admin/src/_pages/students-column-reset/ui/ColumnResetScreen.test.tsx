@@ -94,10 +94,11 @@ it('학생과 비울 정보를 고르고 확인하면 요청을 한 번 보내�
   click('초기화');
 
   await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/students'));
-  expect(post).toHaveBeenCalledExactlyOnceWith('/v1/students/data-edit-requests', {
-    studentIds: [1, 3],
-    fields: ['MAJOR_CLUB', 'AUTONOMOUS_CLUB'],
-  });
+  expect(post).toHaveBeenCalledExactlyOnceWith(
+    '/v1/students/data-edit-requests',
+    { studentIds: [1, 3], fields: ['MAJOR_CLUB', 'AUTONOMOUS_CLUB'] },
+    { timeout: 60_000 },
+  );
   expect(toast).toHaveBeenCalledWith('학생 2명의 정보를 초기화했습니다');
   expect(screen.getByRole('button', { name: '초기화' })).toBeDisabled();
 });

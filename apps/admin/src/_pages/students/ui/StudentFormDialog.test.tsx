@@ -380,12 +380,14 @@ it('구분을 바꾸는 요청부터 실패하면 일부만 저장됐다고 알�
 
 it('칸을 알 수 없는 서버 오류는 창 안에 보여 주고, 다시 보내면 지운다', async () => {
   post.mockRejectedValueOnce(conflict('지금은 추가할 수 없습니다.'));
-  renderDialog();
+  const { invalidate } = renderDialog();
   fillRequired();
   click('추가');
 
   const message = await screen.findByText('지금은 추가할 수 없습니다.');
   expect(message.closest('[role="alert"]')).toBeInTheDocument();
+  // 응답만 받지 못한 실패일 수 있어 목록도 다시 받는다.
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: studentQueries.lists() });
   expect(toast.error).not.toHaveBeenCalled();
 
   await waitFor(() => expect(screen.getByRole('button', { name: '추가' })).toBeEnabled());
