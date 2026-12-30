@@ -228,7 +228,9 @@ it('전문 보기로 처리방침 창을 열고, 동의하면 체크하고 닫�
 
   fireEvent.click(screen.getByRole('button', { name: '전문 보기' }));
   const panel = screen.getByRole('region', { name: '개인정보 처리방침' });
-  expect(within(panel).getByText('1. 수집하는 개인정보')).toBeInTheDocument();
+  expect(
+    within(panel).getByRole('heading', { level: 3, name: '1. 처리 목적' }),
+  ).toBeInTheDocument();
 
   fireEvent.click(within(panel).getByRole('button', { name: '동의합니다' }));
 
