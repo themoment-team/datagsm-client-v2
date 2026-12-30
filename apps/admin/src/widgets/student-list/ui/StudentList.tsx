@@ -18,19 +18,23 @@ import type { StudentListState } from '../model/useStudentList';
 import { StudentFilterBar } from './StudentFilterBar';
 
 const EMPTY_VALUE = '—';
+// 1536보다 좁으면 이메일 칸 자리가 남지 않아 동아리 두 칸을 숨긴다.
+const CLUB_COLUMN = 'hidden min-[1536px]:table-cell';
+// 체크박스를 켜면 첫 칸이 넓어져 1600보다 좁을 때 이메일이 잘린다. 고르는 데 덜 필요한 성별을 숨긴다.
+const SEX_COLUMN_WITH_CHECKBOX = 'hidden min-[1600px]:table-cell';
 
 // 1800px부터는 Figma 1920 화면의 폭, 그보다 좁으면 글자가 들어가는 최소 폭이다. 이메일 칸이 나머지를 채운다.
 // 체크박스를 켜면 첫 칸이 체크 칸 폭만큼 넓어진다(Figma 884:8349).
 const getColumns = (hasCheckbox: boolean) => [
   { label: '이름', className: hasCheckbox ? 'w-28 min-[1800px]:w-35' : 'w-16 min-[1800px]:w-25' },
-  { label: '성별', className: 'w-12' },
+  { label: '성별', className: cn('w-12', hasCheckbox && SEX_COLUMN_WITH_CHECKBOX) },
   { label: '학번', className: 'w-14 min-[1800px]:w-16' },
   { label: '이메일' },
   { label: '학과', className: 'w-30 min-[1800px]:w-34' },
   { label: '구분', className: 'w-18 min-[1800px]:w-22' },
   { label: '기숙사 호실', className: 'w-21 min-[1800px]:w-24' },
-  { label: '전공동아리', className: 'w-21 min-[1800px]:w-24' },
-  { label: '자율동아리', className: 'w-22 min-[1800px]:w-25' },
+  { label: '전공동아리', className: cn(CLUB_COLUMN, 'w-21 min-[1800px]:w-24') },
+  { label: '자율동아리', className: cn(CLUB_COLUMN, 'w-22 min-[1800px]:w-25') },
 ];
 
 type StudentListProps = {
@@ -117,7 +121,9 @@ export const StudentList = ({ list, selectedId, onSelect, getCheckboxProps }: St
             )}
           >
             <TableCell>{renderName(student)}</TableCell>
-            <TableCell>{STUDENT_SEX_LABEL[student.sex]}</TableCell>
+            <TableCell className={cn(getCheckboxProps && SEX_COLUMN_WITH_CHECKBOX)}>
+              {STUDENT_SEX_LABEL[student.sex]}
+            </TableCell>
             <TableCell>{student.studentNumber ?? EMPTY_VALUE}</TableCell>
             <TableCell>{student.email}</TableCell>
             <TableCell>
@@ -127,8 +133,10 @@ export const StudentList = ({ list, selectedId, onSelect, getCheckboxProps }: St
             <TableCell>
               {student.dormitoryRoom === null ? EMPTY_VALUE : `${student.dormitoryRoom}호`}
             </TableCell>
-            <TableCell>{student.majorClub?.name ?? EMPTY_VALUE}</TableCell>
-            <TableCell>{student.autonomousClub?.name ?? EMPTY_VALUE}</TableCell>
+            <TableCell className={CLUB_COLUMN}>{student.majorClub?.name ?? EMPTY_VALUE}</TableCell>
+            <TableCell className={CLUB_COLUMN}>
+              {student.autonomousClub?.name ?? EMPTY_VALUE}
+            </TableCell>
           </TableRow>
         ))}
       </ListTable>

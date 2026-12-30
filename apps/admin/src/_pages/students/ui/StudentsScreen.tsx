@@ -81,6 +81,8 @@ export const StudentsScreen = () => {
           <PanelTitle
             as="h1"
             id={TITLE_ID}
+            // 좁은 화면에서는 버튼이 제목 자리까지 차지하므로 제목 아래 줄로 내린다.
+            className="max-[1535.98px]:flex-col"
             actions={
               <>
                 <StudentExcelActions />

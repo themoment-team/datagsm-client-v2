@@ -1,3 +1,4 @@
+import { cn } from '@datagsm/core/shared/lib';
 import { SelectField } from '@datagsm/core/shared/ui/select-field';
 import { TextField } from '@datagsm/core/shared/ui/text-field';
 
@@ -51,18 +52,21 @@ const FilterSelect = <T extends string>({
   options,
   value,
   disabled,
+  className,
   onChange,
 }: {
   label: string;
   options: Options<T>;
   value: T;
   disabled?: boolean;
+  className?: string;
   onChange: (value: T) => void;
 }) => (
   <SelectField
     aria-label={label}
     value={value}
     disabled={disabled}
+    className={cn('min-w-0 flex-auto min-[1800px]:w-30 min-[1800px]:flex-none', className)}
     onChange={(event) => onChange(event.target.value as T)}
   >
     {options.map(([option, text]) => (
@@ -79,7 +83,7 @@ interface StudentFilterBarProps {
 }
 
 // Figma 학생 관리(1089:51368)의 검색·필터 줄. 1920에서 필터 폭은 120, 재학 여부만 128이고 검색 칸이 나머지를 채운다.
-// 좁은 화면(1536)에서는 필터를 줄여 검색 칸 자리를 남긴다.
+// 1800보다 좁으면 한 줄에 다 들어가지 않아 검색 칸을 윗줄로 올리고, 필터는 가장 긴 글자 폭부터 남는 폭을 나눠 가진다.
 export const StudentFilterBar = ({ filters, onChange }: StudentFilterBarProps) => {
   const isEnrolled = filters.status === 'ENROLLED';
 
@@ -87,11 +91,12 @@ export const StudentFilterBar = ({ filters, onChange }: StudentFilterBarProps) =
     <div
       role="search"
       aria-label="학생 검색"
-      className="grid grid-cols-[minmax(0,1fr)_repeat(3,6rem)_7rem_6rem_7rem] gap-2 min-[1800px]:grid-cols-[minmax(0,1fr)_repeat(4,7.5rem)_8rem_7.5rem]"
+      className="flex flex-wrap gap-x-1 gap-y-2 min-[1440px]:gap-x-2"
     >
       <TextField
         aria-label="학생 이름"
         placeholder="학생 이름으로 검색하세요"
+        className="min-w-0 basis-full min-[1800px]:flex-1 min-[1800px]:basis-0"
         value={filters.name}
         onChange={(event) => onChange({ name: event.target.value })}
       />
@@ -126,6 +131,7 @@ export const StudentFilterBar = ({ filters, onChange }: StudentFilterBarProps) =
         label="재학 여부"
         options={STATUSES}
         value={filters.status}
+        className="min-[1800px]:w-32"
         onChange={(status) => onChange({ status })}
       />
       <FilterSelect
