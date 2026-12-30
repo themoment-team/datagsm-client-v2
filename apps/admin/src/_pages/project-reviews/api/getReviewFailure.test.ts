@@ -52,12 +52,15 @@ describe('getReviewFailure', () => {
     );
   });
 
-  it('다시 받지 못하면 던지지 않고 unknown이다', async () => {
-    getMock.mockRejectedValueOnce(apiError(500));
+  it.each([
+    [500, 'unknown'],
+    [404, 'missing'],
+  ])('승인의 409 뒤 상세가 %i이면 던지지 않고 %s이다', async (status, expected) => {
+    getMock.mockRejectedValueOnce(apiError(status));
 
     await expect(
       getReviewFailure(queryClient, 'accept', { group: 'edit', id: 3 }, apiError(409)),
-    ).resolves.toBe('unknown');
+    ).resolves.toBe(expected);
   });
 
   it.each([
