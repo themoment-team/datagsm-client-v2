@@ -63,7 +63,8 @@ export const ColumnResetScreen = () => {
       >
         <div className="flex flex-1 flex-col gap-2">
           <p className="text-label-14 text-foreground-muted">초기화할 학생을 고르세요</p>
-          <StudentList list={list} getCheckboxProps={getCheckboxProps} />
+          {/* 졸업생이나 자퇴생이 한 명이라도 있으면 서버가 요청 전체를 거절하므로 재학생만 고르게 한다. */}
+          <StudentList list={list} enrolledOnly getCheckboxProps={getCheckboxProps} />
         </div>
       </Panel>
       <SelectedStudentsPanel students={selected} onNext={() => setStep('fields')} />

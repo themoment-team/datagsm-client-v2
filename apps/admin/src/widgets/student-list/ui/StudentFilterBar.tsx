@@ -79,12 +79,14 @@ const FilterSelect = <T extends string>({
 
 interface StudentFilterBarProps {
   filters: StudentFilters;
+  // 재학생만 다루는 화면은 재학 여부 칸을 숨긴다. 필터의 기본값이 재학이다.
+  enrolledOnly?: boolean;
   onChange: (change: Partial<StudentFilters>) => void;
 }
 
 // Figma 학생 관리(1089:51368)의 검색·필터 줄. 1920에서 필터 폭은 120, 재학 여부만 128이고 검색 칸이 나머지를 채운다.
 // 1800보다 좁으면 한 줄에 다 들어가지 않아 검색 칸을 윗줄로 올리고, 필터는 가장 긴 글자 폭부터 남는 폭을 나눠 가진다.
-export const StudentFilterBar = ({ filters, onChange }: StudentFilterBarProps) => {
+export const StudentFilterBar = ({ filters, enrolledOnly, onChange }: StudentFilterBarProps) => {
   const isEnrolled = filters.status === 'ENROLLED';
 
   return (
@@ -127,13 +129,15 @@ export const StudentFilterBar = ({ filters, onChange }: StudentFilterBarProps) =
         disabled={!isEnrolled}
         onChange={(role) => onChange({ role })}
       />
-      <FilterSelect
-        label="재학 여부"
-        options={STATUSES}
-        value={filters.status}
-        className="min-[1800px]:w-32"
-        onChange={(status) => onChange({ status })}
-      />
+      {!enrolledOnly && (
+        <FilterSelect
+          label="재학 여부"
+          options={STATUSES}
+          value={filters.status}
+          className="min-[1800px]:w-32"
+          onChange={(status) => onChange({ status })}
+        />
+      )}
       <FilterSelect
         label="정렬"
         options={SORTS}

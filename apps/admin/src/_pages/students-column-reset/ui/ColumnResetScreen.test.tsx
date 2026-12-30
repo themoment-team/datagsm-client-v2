@@ -115,6 +115,16 @@ it('고른 학생을 오른쪽에 보여 주고, 고르기 전에는 다음으�
   expect(screen.getByRole('button', { name: '다음' })).toBeEnabled();
 });
 
+it('재학생만 고르도록 재학 여부 필터를 두지 않는다', async () => {
+  await renderScreen();
+
+  expect(screen.getByRole('combobox', { name: '구분' })).toBeInTheDocument();
+  expect(screen.queryByRole('combobox', { name: '재학 여부' })).not.toBeInTheDocument();
+  const { params } = get.mock.lastCall![1];
+  expect(params.includeGraduates).toBeUndefined();
+  expect(params.includeWithdrawn).toBeUndefined();
+});
+
 it('검색어를 바꿔도 고른 학생이 남는다', async () => {
   await renderScreen();
   check('김유찬');
@@ -155,6 +165,7 @@ it('실패하면 알리고 확인 단계에 남아 다시 보낼 수 있다', as
     new ApiError({ status: 500, code: 'ERR_BAD_RESPONSE', message: '서버 오류' }),
   );
   await openConfirm();
+  const listRequests = get.mock.calls.length;
   click('초기화');
 
   await waitFor(() =>
@@ -163,6 +174,8 @@ it('실패하면 알리고 확인 단계에 남아 다시 보낼 수 있다', as
     }),
   );
   expect(router.replace).not.toHaveBeenCalled();
+  // 서버에서는 처리됐을 수 있어 목록을 다시 받는다.
+  await waitFor(() => expect(get.mock.calls.length).toBeGreaterThan(listRequests));
 
   await waitFor(() => expect(screen.getByRole('button', { name: '초기화' })).toBeEnabled());
   click('초기화');

@@ -39,6 +39,8 @@ const getColumns = (hasCheckbox: boolean) => [
 
 type StudentListProps = {
   list: StudentListState;
+  // 재학생만 고르는 화면은 재학 여부 필터를 숨긴다.
+  enrolledOnly?: boolean;
 } & (
   | {
       // 줄을 눌러 상세를 여는 목록(학생 관리).
@@ -57,7 +59,13 @@ type StudentListProps = {
 );
 
 // 학생 관리(Figma 1089:51368)와 컬럼 초기화(884:8349)가 함께 쓰는 검색·필터 줄과 학생 표다. Panel fill 본문에 둔다.
-export const StudentList = ({ list, selectedId, onSelect, getCheckboxProps }: StudentListProps) => {
+export const StudentList = ({
+  list,
+  enrolledOnly,
+  selectedId,
+  onSelect,
+  getCheckboxProps,
+}: StudentListProps) => {
   const { filters, changeFilters, paging, students = [], totalElements, isFailed, refetch } = list;
 
   const renderName = (student: Student) =>
@@ -145,7 +153,7 @@ export const StudentList = ({ list, selectedId, onSelect, getCheckboxProps }: St
 
   return (
     <div className="flex flex-1 flex-col gap-2">
-      <StudentFilterBar filters={filters} onChange={changeFilters} />
+      <StudentFilterBar filters={filters} enrolledOnly={enrolledOnly} onChange={changeFilters} />
       {renderBody()}
     </div>
   );
