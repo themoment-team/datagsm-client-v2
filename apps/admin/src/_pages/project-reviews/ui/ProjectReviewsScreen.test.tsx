@@ -1,6 +1,6 @@
 import { ApiError } from '@datagsm/core/shared/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import type { Project, ProjectDeletionRequest, ProjectEditRequest, Student } from '../model/types';
@@ -92,14 +92,16 @@ beforeEach(() => {
   );
 });
 
-const renderScreen = () =>
+const renderScreen = () => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={queryClient}>
       <ProjectReviewsScreen />
     </QueryClientProvider>,
   );
+  // 다른 탭에 다녀왔을 때처럼 화면의 조회를 모두 다시 받는다.
+  return { refetch: () => act(() => queryClient.refetchQueries({ type: 'active' })) };
+};
 
 const detail = (name: string) => screen.findByRole('region', { name: new RegExp(name) });
 
@@ -159,9 +161,12 @@ it.each([
         target: { value: '저장소가 비공개입니다.' },
       });
     }
-    post.mockResolvedValue(ok({}));
-    get.mockClear();
-    get.mockRejectedValue(new ApiError({ status: 500, code: 'ERR_BAD_RESPONSE', message: '' }));
+    // 처리 직전 확인까지는 되고, 처리한 뒤의 다시 받기만 실패한다.
+    post.mockImplementation(async () => {
+      get.mockClear();
+      get.mockRejectedValue(new ApiError({ status: 500, code: 'ERR_BAD_RESPONSE', message: '' }));
+      return ok({});
+    });
 
     fireEvent.click(dialog.getByRole('button', { name: action }));
 
@@ -179,6 +184,107 @@ it.each([
     expect(post).toHaveBeenCalledOnce();
   },
 );
+
+it.each([
+  ['처음 보여 준 신청', 'GSM 버스', false],
+  ['직접 고른 신청', '급식 알리미', true],
+])(
+  '%s은 목록을 다시 받아 순서가 바뀌거나 빠져도 그대로 보여 준다',
+  async (_case, name, isPicked) => {
+    const { refetch } = renderScreen();
+    await detail('GSM 버스');
+    if (isPicked) fireEvent.click(screen.getByRole('button', { name: /급식 알리미/ }));
+    await detail(name);
+
+    const listed = edits;
+    edits = [editRequest({ id: 9, name: '새로 온 신청' }), ...listed];
+    await refetch();
+    expect(await screen.findByRole('row', { name: /새로 온 신청/ })).toBeInTheDocument();
+    expect(await detail(name)).toBeInTheDocument();
+
+    // 보던 신청이 다음 쪽으로 밀려 목록에 없는 경우. 상세는 계속 받을 수 있다.
+    const respond = get.getMockImplementation()!;
+    get.mockImplementation(async (url: string, config?: object) =>
+      url === '/v1/projects/requests'
+        ? ok({ totalPages: 2, totalElements: 18, requests: [edits[0]] })
+        : respond(url, config),
+    );
+    await refetch();
+    await waitFor(() =>
+      expect(screen.queryByRole('row', { name: new RegExp(name) })).not.toBeInTheDocument(),
+    );
+    expect(await detail(name)).toBeInTheDocument();
+  },
+);
+
+it('쪽을 넘기면 새 쪽의 첫 신청을 보여 준다', async () => {
+  const nextPage = Promise.withResolvers<void>();
+  const respond = get.getMockImplementation()!;
+  get.mockImplementation(async (url: string, config?: { params?: { page?: number } }) => {
+    if (url !== '/v1/projects/requests') return respond(url, config);
+    const page = config?.params?.page ?? 0;
+    if (page === 1) await nextPage.promise;
+    return ok({ totalPages: 2, totalElements: 18, requests: [edits[page]] });
+  });
+  renderScreen();
+  await detail('GSM 버스');
+
+  fireEvent.click(screen.getByRole('button', { name: '2쪽' }));
+  // 새 쪽을 기다리는 동안 이전 쪽의 첫 신청을 다시 고르지 않는다.
+  expect(await detail('신청 상세')).toBeInTheDocument();
+  await act(async () => nextPage.resolve());
+
+  expect(await detail('급식 알리미')).toBeInTheDocument();
+});
+
+it('승인 직전에 다시 신청된 것을 알면 멈추고 새 내용을 보여 준다', async () => {
+  renderScreen();
+  fireEvent.click(within(await detail('GSM 버스')).getByRole('button', { name: '승인' }));
+  const dialog = within(await screen.findByRole('alertdialog'));
+  edits = [
+    editRequest({ id: 2, name: '급식 알리미' }),
+    editRequest({ name: 'GSM 버스 개정', requestedAt: '2026-11-18T15:30:00' }),
+  ];
+
+  fireEvent.click(dialog.getByRole('button', { name: '승인' }));
+
+  const panel = within(await detail('GSM 버스 개정'));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+  expect(post).not.toHaveBeenCalled();
+  expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+    '신청 내용이 바뀌었습니다',
+    expect.anything(),
+  );
+  expect(panel.getByText(/보는 동안 학생이 다시 신청해/)).toBeInTheDocument();
+
+  // 새 내용을 보고 다시 누르면 처리된다.
+  post.mockResolvedValue(ok({}));
+  fireEvent.click(panel.getByRole('button', { name: '승인' }));
+  fireEvent.click(
+    within(await screen.findByRole('alertdialog')).getByRole('button', { name: '승인' }),
+  );
+  await waitFor(() => expect(post).toHaveBeenCalledOnce());
+});
+
+it('사라진 신청을 처리하면 알리고 목록을 다시 받아 다음 신청으로 옮긴다', async () => {
+  renderScreen();
+  fireEvent.click(within(await detail('GSM 버스')).getByRole('button', { name: '승인' }));
+  const dialog = within(await screen.findByRole('alertdialog'));
+  edits = edits.slice(1);
+  const respond = get.getMockImplementation()!;
+  get.mockImplementation(async (url: string, config?: object) => {
+    if (url === '/v1/projects/requests/1')
+      throw new ApiError({ status: 404, code: 'ERR_BAD_REQUEST', message: '' });
+    return respond(url, config);
+  });
+
+  fireEvent.click(dialog.getByRole('button', { name: '승인' }));
+
+  expect(await detail('급식 알리미')).toBeInTheDocument();
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  expect(toast.error).toHaveBeenCalledExactlyOnceWith('신청을 찾을 수 없습니다', expect.anything());
+  expect(screen.queryByRole('row', { name: /GSM 버스/ })).not.toBeInTheDocument();
+});
 
 it('신청이 없으면 안내만 보여 주고 상세를 부르지 않는다', async () => {
   edits = [];

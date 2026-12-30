@@ -19,24 +19,28 @@ vi.mock('../api/useAcceptProjectReview', () => ({
 }));
 vi.mock('../api/getReviewFailure', () => ({ getReviewFailure }));
 vi.mock('../api/projectReviewQueries', () => ({
-  projectReviewQueries: { all: () => ['project-reviews'] },
+  projectReviewQueries: {
+    all: () => ['project-reviews'],
+    lists: () => ['project-reviews', 'list'],
+  },
 }));
 vi.mock('../lib/formatReview', () => ({ getReviewKind, getReviewName: () => 'GSM 버스' }));
 
-// 이름과 종류는 formatReview를 바꿔 정하므로 신청 내용은 창이 직접 읽는 값만 채운다.
+// 이름과 종류는 위에서 바꿔 정하므로 신청 내용은 창이 직접 읽는 값만 채운다.
 const review = { group: 'edit', request: { id: 3 } } as ProjectReview;
 const target = { group: 'edit', id: 3 };
 
 const renderDialog = () => {
   const queryClient = new QueryClient();
-  const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+  const refetchQueries = vi.spyOn(queryClient, 'refetchQueries');
   const onClose = vi.fn();
+  const onDone = vi.fn();
   render(
     <QueryClientProvider client={queryClient}>
-      <AcceptReviewDialog review={review} onClose={onClose} />
+      <AcceptReviewDialog review={review} onClose={onClose} onDone={onDone} />
     </QueryClientProvider>,
   );
-  return { onClose, invalidateQueries };
+  return { onClose, onDone, refetchQueries };
 };
 
 const button = (name: string) => screen.getByRole('button', { name });
@@ -61,7 +65,7 @@ it.each<[ReviewKind, string, string, string, string]>([
   async (kind, object, description, confirmLabel, message) => {
     getReviewKind.mockReturnValue(kind);
     mutateAsync.mockResolvedValue(undefined);
-    const { onClose } = renderDialog();
+    const { onClose, onDone } = renderDialog();
 
     expect(
       screen.getByRole('alertdialog', { name: `'GSM 버스' ${object} 승인할까요?` }),
@@ -73,7 +77,8 @@ it.each<[ReviewKind, string, string, string, string]>([
 
     fireEvent.click(button(confirmLabel));
 
-    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+    expect(onClose).not.toHaveBeenCalled();
     expect(mutateAsync).toHaveBeenCalledExactlyOnceWith(review);
     expect(toast).toHaveBeenCalledExactlyOnceWith(message);
     expect(toast.error).not.toHaveBeenCalled();
@@ -81,6 +86,12 @@ it.each<[ReviewKind, string, string, string, string]>([
 );
 
 it.each<[ReviewFailure, string, string]>([
+  [
+    'changed',
+    '신청 내용이 바뀌었습니다',
+    '학생이 다시 신청했습니다. 새 내용을 확인한 뒤 처리하세요.',
+  ],
+  ['missing', '신청을 찾을 수 없습니다', '목록을 다시 불러옵니다.'],
   ['processed', '이미 처리된 신청입니다', '목록을 다시 불러옵니다.'],
   [
     'duplicate-name',
@@ -92,17 +103,21 @@ it.each<[ReviewFailure, string, string]>([
   const error = new Error('실패');
   mutateAsync.mockRejectedValue(error);
   getReviewFailure.mockResolvedValue(failure);
-  const { onClose, invalidateQueries } = renderDialog();
+  const { onClose, onDone, refetchQueries } = renderDialog();
+  // 더 처리할 수 없는 신청일 때만 다른 신청으로 옮긴다.
+  const [called, notCalled] =
+    failure === 'processed' || failure === 'missing' ? [onDone, onClose] : [onClose, onDone];
 
   fireEvent.click(button('승인'));
 
-  await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
-  expect(getReviewFailure).toHaveBeenCalledWith(expect.any(QueryClient), target, error);
+  await waitFor(() => expect(called).toHaveBeenCalledOnce());
+  expect(notCalled).not.toHaveBeenCalled();
+  expect(getReviewFailure).toHaveBeenCalledWith(expect.any(QueryClient), 'accept', target, error);
   expect(toast.error).toHaveBeenCalledExactlyOnceWith(title, { description });
   expect(toast).not.toHaveBeenCalled();
-  // 이미 처리된 신청일 때만 목록이 낡은 것이므로 다시 받는다.
-  expect(invalidateQueries.mock.calls).toEqual(
-    failure === 'processed' ? [[{ queryKey: ['project-reviews'] }]] : [],
+  // 화면의 신청이 서버와 달라진 실패일 때만 목록을 다시 받는다.
+  expect(refetchQueries).toHaveBeenCalledTimes(
+    failure === 'unknown' || failure === 'duplicate-name' ? 0 : 1,
   );
 });
 

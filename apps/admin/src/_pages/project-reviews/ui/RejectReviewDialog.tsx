@@ -19,12 +19,15 @@ const FORM_ID = 'reject-review-form';
 
 interface RejectReviewDialogProps {
   review: ProjectReview;
+  // 처리하지 못하고 닫는다. 같은 신청을 계속 본다.
   onClose: () => void;
+  // 처리했거나 더 처리할 수 없는 신청이라 닫는다.
+  onDone: () => void;
 }
 
 // Figma "거절 사유 입력"(1089:69766). 사유가 비어 있으면 거절 버튼을 막으므로(AGENTS.md "필수 입력과 제출 버튼")
 // "사유 비어 있음"(1089:71744)의 오류 문구는 나오지 않는다.
-export const RejectReviewDialog = ({ review, onClose }: RejectReviewDialogProps) => {
+export const RejectReviewDialog = ({ review, onClose, onDone }: RejectReviewDialogProps) => {
   const queryClient = useQueryClient();
   const { mutateAsync } = useRejectProjectReview();
   // isSubmitting은 onSubmit이 끝날 때까지 켜져 있어, 실패 이유를 알아보는 동안에도 닫기와 다시 보내기를 막는다.
@@ -48,15 +51,15 @@ export const RejectReviewDialog = ({ review, onClose }: RejectReviewDialogProps)
     const target = { group: review.group, id: review.request.id };
 
     try {
-      await mutateAsync({ ...target, ...values });
+      await mutateAsync({ review, ...values });
       toast('신청을 거절했습니다');
-      onClose();
+      onDone();
     } catch (error) {
-      // 이미 처리된 신청이 아니면 적은 사유를 잃지 않게 창을 열어 둔다.
-      // 이름 중복 알림은 "신청을 거절하고…"라고 안내하므로 거절에서는 쓰지 않고 그 밖의 실패로 알린다.
-      const isProcessed = (await getReviewFailure(queryClient, target, error)) === 'processed';
-      toastReviewFailure(queryClient, isProcessed ? 'processed' : 'unknown');
-      if (isProcessed) onClose();
+      const failure = await getReviewFailure(queryClient, 'reject', target, error);
+      await toastReviewFailure(queryClient, failure);
+      // 다시 보낼 수 있는 실패(unknown)면 적은 사유를 잃지 않게 창을 열어 둔다.
+      if (failure === 'processed' || failure === 'missing') onDone();
+      if (failure === 'changed') onClose();
     }
   };
 

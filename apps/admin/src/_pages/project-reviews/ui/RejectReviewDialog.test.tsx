@@ -18,23 +18,27 @@ vi.mock('../api/useRejectProjectReview', () => ({
 }));
 vi.mock('../api/getReviewFailure', () => ({ getReviewFailure }));
 vi.mock('../api/projectReviewQueries', () => ({
-  projectReviewQueries: { all: () => ['project-reviews'] },
+  projectReviewQueries: {
+    all: () => ['project-reviews'],
+    lists: () => ['project-reviews', 'list'],
+  },
 }));
 vi.mock('../lib/formatReview', () => ({ getReviewName: () => 'Hello, GSM' }));
 
-// 이름은 formatReview를 바꿔 정하므로 신청 내용은 창이 직접 읽는 값만 채운다.
+// 이름은 위에서 바꿔 정하므로 신청 내용은 창이 직접 읽는 값만 채운다.
 const review = { group: 'deletion', request: { id: 5 } } as ProjectReview;
 
 const renderDialog = () => {
   const queryClient = new QueryClient();
-  const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+  const refetchQueries = vi.spyOn(queryClient, 'refetchQueries');
   const onClose = vi.fn();
+  const onDone = vi.fn();
   render(
     <QueryClientProvider client={queryClient}>
-      <RejectReviewDialog review={review} onClose={onClose} />
+      <RejectReviewDialog review={review} onClose={onClose} onDone={onDone} />
     </QueryClientProvider>,
   );
-  return { onClose, invalidateQueries };
+  return { onClose, onDone, refetchQueries };
 };
 
 const button = (name: string) => screen.getByRole('button', { name });
@@ -60,15 +64,14 @@ it('사유가 비었거나 공백뿐이면 거절 버튼을 막는다', () => {
 
 it('앞뒤 공백을 뗀 사유를 보내고 알림을 띄운 뒤 닫는다', async () => {
   mutateAsync.mockResolvedValue(undefined);
-  const { onClose } = renderDialog();
+  const { onDone } = renderDialog();
 
   typeReason('  저장소가 비공개입니다.  ');
   fireEvent.click(button('거절'));
 
-  await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+  await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
   expect(mutateAsync).toHaveBeenCalledExactlyOnceWith({
-    group: 'deletion',
-    id: 5,
+    review,
     reason: '저장소가 비공개입니다.',
   });
   expect(toast).toHaveBeenCalledExactlyOnceWith('신청을 거절했습니다');
@@ -87,46 +90,56 @@ it('500자를 넘으면 버튼은 두고 제출할 때 칸 아래에 알린다',
   expect(onClose).not.toHaveBeenCalled();
 });
 
-// 이름 중복 알림은 거절하라고 안내하므로 거절에서는 그 밖의 실패와 같은 알림을 쓴다.
-it.each<ReviewFailure>(['unknown', 'duplicate-name'])(
-  '%s 실패면 창과 적은 사유를 남기고 다시 보낼 수 있다',
-  async (failure) => {
-    mutateAsync.mockRejectedValue(new Error('실패'));
-    getReviewFailure.mockResolvedValue(failure);
-    const { onClose, invalidateQueries } = renderDialog();
-
-    typeReason('저장소가 비공개입니다.');
-    fireEvent.click(button('거절'));
-
-    await waitFor(() => expect(button('거절')).toBeEnabled());
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith('요청을 처리하지 못했습니다', {
-      description: '잠시 뒤 다시 시도하세요.',
-    });
-    expect(reasonField()).toHaveValue('저장소가 비공개입니다.');
-    expect(onClose).not.toHaveBeenCalled();
-    expect(invalidateQueries).not.toHaveBeenCalled();
-  },
-);
-
-it('이미 처리된 신청이면 알리고 닫은 뒤 목록을 다시 받는다', async () => {
+it('다시 보낼 수 있는 실패면 창과 적은 사유를 남긴다', async () => {
   mutateAsync.mockRejectedValue(new Error('실패'));
-  getReviewFailure.mockResolvedValue('processed');
-  const { onClose, invalidateQueries } = renderDialog();
+  getReviewFailure.mockResolvedValue('unknown');
+  const { onClose, onDone, refetchQueries } = renderDialog();
 
   typeReason('저장소가 비공개입니다.');
   fireEvent.click(button('거절'));
 
-  await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
-  expect(toast.error).toHaveBeenCalledExactlyOnceWith('이미 처리된 신청입니다', {
-    description: '목록을 다시 불러옵니다.',
+  await waitFor(() => expect(toast.error).toHaveBeenCalledOnce());
+  await waitFor(() => expect(button('거절')).toBeEnabled());
+  expect(toast.error).toHaveBeenCalledWith('요청을 처리하지 못했습니다', {
+    description: '잠시 뒤 다시 시도하세요.',
   });
-  expect(invalidateQueries).toHaveBeenCalledExactlyOnceWith({ queryKey: ['project-reviews'] });
+  expect(reasonField()).toHaveValue('저장소가 비공개입니다.');
+  expect(onClose).not.toHaveBeenCalled();
+  expect(onDone).not.toHaveBeenCalled();
+  expect(refetchQueries).not.toHaveBeenCalled();
+});
+
+it.each<[ReviewFailure, string]>([
+  ['processed', '이미 처리된 신청입니다'],
+  ['missing', '신청을 찾을 수 없습니다'],
+  ['changed', '신청 내용이 바뀌었습니다'],
+])('%s 실패면 목록을 다시 받고 알린 뒤 닫는다', async (failure, title) => {
+  const error = new Error('실패');
+  mutateAsync.mockRejectedValue(error);
+  getReviewFailure.mockResolvedValue(failure);
+  const { onClose, onDone, refetchQueries } = renderDialog();
+  // 내용만 바뀐 신청은 새 내용을 보도록 그대로 둔다.
+  const [called, notCalled] = failure === 'changed' ? [onClose, onDone] : [onDone, onClose];
+
+  typeReason('저장소가 비공개입니다.');
+  fireEvent.click(button('거절'));
+
+  await waitFor(() => expect(called).toHaveBeenCalledOnce());
+  expect(notCalled).not.toHaveBeenCalled();
+  expect(getReviewFailure).toHaveBeenCalledWith(
+    expect.any(QueryClient),
+    'reject',
+    { group: 'deletion', id: 5 },
+    error,
+  );
+  expect(toast.error).toHaveBeenCalledExactlyOnceWith(title, expect.anything());
+  expect(refetchQueries).toHaveBeenCalledOnce();
 });
 
 it('거절하는 동안 버튼을 막고 닫지 않으며 한 번만 보낸다', async () => {
   const request = Promise.withResolvers<void>();
   mutateAsync.mockReturnValue(request.promise);
-  const { onClose } = renderDialog();
+  const { onClose, onDone } = renderDialog();
 
   typeReason('저장소가 비공개입니다.');
   fireEvent.click(button('거절'));
@@ -140,5 +153,5 @@ it('거절하는 동안 버튼을 막고 닫지 않으며 한 번만 보낸다',
 
   await act(async () => request.resolve());
   expect(mutateAsync).toHaveBeenCalledOnce();
-  expect(onClose).toHaveBeenCalledOnce();
+  expect(onDone).toHaveBeenCalledOnce();
 });

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { post } from '@/shared/api';
 
 import type { ProjectReview } from '../model/types';
+import { assertReviewCurrent } from './assertReviewCurrent';
 import { markReviewProcessed } from './markReviewProcessed';
 import { projectReviewQueries } from './projectReviewQueries';
 import { PROJECT_REVIEW_URL } from './projectReviewUrl';
@@ -29,8 +30,11 @@ export const useAcceptProjectReview = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    // 응답 본문은 화면에서 쓰지 않는다.
-    mutationFn: (review: ProjectReview) => post<void>(PROJECT_REVIEW_URL.accept(getTarget(review))),
+    mutationFn: async (review: ProjectReview) => {
+      await assertReviewCurrent(queryClient, review);
+      // 응답 본문은 화면에서 쓰지 않는다.
+      await post<void>(PROJECT_REVIEW_URL.accept(getTarget(review)));
+    },
     onSuccess: async (_data, review) => {
       markReviewProcessed(queryClient, getTarget(review), { requestStatus: 'ACCEPTED' });
       await Promise.all(

@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import { Badge } from '@datagsm/core/shared/ui/badge';
 import { Button } from '@datagsm/core/shared/ui/button';
 import { EmptyState } from '@datagsm/core/shared/ui/empty-state';
@@ -289,6 +291,10 @@ const ReviewDetail = ({ review, onAccept, onReject }: ReviewDetailProps) => {
   const isPending = requestStatus === 'PENDING';
   const isRejected = requestStatus === 'REJECTED';
 
+  // 다른 탭에 다녀오면 상세를 자동으로 다시 받는다. 그 사이 학생이 다시 신청했으면 내용이 저절로 바뀌므로 알린다.
+  const [firstRequestedAt] = useState(requestedAt);
+  const isChanged = isPending && requestedAt !== firstRequestedAt;
+
   const projectId = getProjectId(review);
   const projectQuery = useQuery({
     ...projectReviewQueries.project(projectId ?? 0),
@@ -347,6 +353,11 @@ const ReviewDetail = ({ review, onAccept, onReject }: ReviewDetailProps) => {
       }
     >
       <div className="flex flex-col gap-6">
+        {isChanged && (
+          <Notice role="status">
+            보는 동안 학생이 다시 신청해 내용이 바뀌었습니다. 새 내용을 확인한 뒤 처리하세요.
+          </Notice>
+        )}
         {isDeletion && isPending && (
           <Notice kind="warning">
             승인하면 공개 목록과 OpenAPI에서 빠집니다. 신청 이력도 함께 정리됩니다.

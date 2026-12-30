@@ -21,7 +21,8 @@ import { RejectReviewDialog } from './RejectReviewDialog';
 type DialogState = { kind: 'accept' | 'reject'; review: ProjectReview } | null;
 
 // Figma "관리자 / 프로젝트 심사"(1089:53347): 신청 목록 · 신청 상세.
-// 고른 신청은 화면 상태로 둔다. 고르지 않았거나 고른 신청이 지금 쪽에 없으면(처리해서 빠졌거나 쪽을 넘김) 첫 신청을 보여 준다.
+// 보고 있는 신청은 화면 상태로 고정한다. 처음 보여 주는 첫 신청도 마찬가지다. 목록을 자동으로 다시 받아
+// 순서가 바뀌거나 다음 쪽으로 밀려도 그대로 두고, 필터·쪽을 바꾸거나 처리를 마쳤을 때만 비워 첫 신청으로 옮긴다.
 // 빈 목록과 불러오기 실패는 오른쪽 칸을 비워 둔다(1089:72755, 1089:72826).
 export const ProjectReviewsScreen = () => {
   const [group, setGroup] = useState<ReviewGroup>('edit');
@@ -49,41 +50,56 @@ export const ProjectReviewsScreen = () => {
     },
   });
 
-  const reviews = list.data?.reviews;
-  const selected =
-    reviews?.find((review) => review.group === picked?.group && review.id === picked.id) ??
-    reviews?.[0] ??
-    null;
+  // 쪽을 넘기는 동안 보이는 이전 쪽의 첫 신청은 고르지 않는다.
+  const first = list.isPlaceholderData ? undefined : list.data?.reviews[0];
+  if (!picked && first) setPicked({ group: first.group, id: first.id });
+
+  const setPage = (next: number) => {
+    // 보던 쪽이 없어져 ListTable이 스스로 앞쪽으로 옮길 때는 보던 신청을 그대로 둔다.
+    const isPageGone = page * (size ?? 0) >= (list.data?.totalElements ?? 0);
+    if (!isPageGone) setPicked(null);
+    paging.setPage(next);
+  };
   const closeDialog = () => setDialog(null);
+  const finishReview = () => {
+    setDialog(null);
+    setPicked(null);
+  };
 
   return (
     <PanelLayout layout="main-side">
       <ProjectReviewListPanel
         group={group}
         status={status}
-        onGroupChange={setGroup}
-        onStatusChange={setStatus}
-        paging={paging}
+        onGroupChange={(next) => {
+          setGroup(next);
+          setPicked(null);
+        }}
+        onStatusChange={(next) => {
+          setStatus(next);
+          setPicked(null);
+        }}
+        paging={{ ...paging, setPage }}
         list={list.data}
         isError={list.isError && !list.data}
         onRetry={() => void list.refetch()}
-        selected={selected}
+        selected={picked}
         onSelect={setPicked}
       />
-      {list.isPending && <ProjectReviewDetailSkeleton />}
-      {selected && (
+      {!picked && (list.isPending || list.isPlaceholderData) && <ProjectReviewDetailSkeleton />}
+      {picked && (
         <ProjectReviewDetailPanel
-          key={`${selected.group}-${selected.id}`}
-          target={selected}
+          key={`${picked.group}-${picked.id}`}
+          target={picked}
           onAccept={(review) => setDialog({ kind: 'accept', review })}
           onReject={(review) => setDialog({ kind: 'reject', review })}
         />
       )}
       {dialog?.kind === 'accept' && (
-        <AcceptReviewDialog review={dialog.review} onClose={closeDialog} />
+        <AcceptReviewDialog review={dialog.review} onClose={closeDialog} onDone={finishReview} />
       )}
       {dialog?.kind === 'reject' && (
-        <RejectReviewDialog review={dialog.review} onClose={closeDialog} />
+        <RejectReviewDialog review={dialog.review} onClose={closeDialog} onDone={finishReview} />
       )}
     </PanelLayout>
   );

@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider, type QueryKey } from '@tanstack/react
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { post } from '@/shared/api';
+import { get, post } from '@/shared/api';
 
 import type { ProjectReview } from '../model/types';
 import { projectReviewQueries } from './projectReviewQueries';
@@ -13,6 +13,7 @@ import { useRejectProjectReview } from './useRejectProjectReview';
 
 vi.mock('@/shared/api', () => ({ get: vi.fn(), post: vi.fn() }));
 
+const getMock = vi.mocked(get);
 const postMock = vi.mocked(post);
 const params = { requestStatus: 'PENDING', page: 0, size: 10 } as const;
 
@@ -29,9 +30,10 @@ const KEYS: Record<string, QueryKey> = {
 };
 
 // 훅이 읽는 값만 채운다.
-const update = { group: 'edit', request: { id: 3, originalProjectId: 10 } } as ProjectReview;
-const create = { group: 'edit', request: { id: 3, originalProjectId: null } } as ProjectReview;
-const deletion = { group: 'deletion', request: { id: 3, projectId: 10 } } as ProjectReview;
+const base = { id: 3, requestStatus: 'PENDING', requestedAt: '2026-11-18T14:02:00' } as const;
+const update = { group: 'edit', request: { ...base, originalProjectId: 10 } } as ProjectReview;
+const create = { group: 'edit', request: { ...base, originalProjectId: null } } as ProjectReview;
+const deletion = { group: 'deletion', request: { ...base, projectId: 10 } } as ProjectReview;
 
 let queryClient: QueryClient;
 
@@ -43,6 +45,8 @@ const getInvalidated = () =>
 
 beforeEach(() => {
   postMock.mockReset();
+  // 처리 직전에 다시 받는 상세. 기본은 관리자가 본 것과 같다.
+  getMock.mockReset().mockResolvedValue({ data: base });
   queryClient = new QueryClient();
   Object.values(KEYS).forEach((queryKey) => queryClient.setQueryData(queryKey, null));
 });
@@ -79,17 +83,55 @@ describe('useAcceptProjectReview', () => {
 
 describe('useRejectProjectReview', () => {
   it.each([
-    ['edit', '/v1/projects/requests/3/reject', ['수정목록', '수정상세']],
-    ['deletion', '/v1/projects/deletion-requests/3/reject', ['삭제목록', '삭제상세']],
+    ['수정', update, '/v1/projects/requests/3/reject', ['수정목록', '수정상세']],
+    ['삭제', deletion, '/v1/projects/deletion-requests/3/reject', ['삭제목록', '삭제상세']],
   ] as const)(
     '%s 신청을 사유와 함께 거절하고 그 신청의 상세와 목록만 무효화한다',
-    async (group, url, invalidated) => {
+    async (_kind, review, url, invalidated) => {
       const { result } = renderHook(() => useRejectProjectReview(), { wrapper });
 
-      await act(() => result.current.mutateAsync({ group, id: 3, reason: '설명이 부족합니다' }));
+      await act(() => result.current.mutateAsync({ review, reason: '설명이 부족합니다' }));
 
       expect(postMock).toHaveBeenCalledWith(url, { reason: '설명이 부족합니다' });
       expect(getInvalidated()).toEqual(invalidated);
     },
   );
+});
+
+describe('처리 직전 확인', () => {
+  const useBoth = () => ({ accept: useAcceptProjectReview(), reject: useRejectProjectReview() });
+
+  it.each([
+    ['다시 신청됐으면', { requestedAt: '2026-11-18T15:30:00' }, 'changed'],
+    ['이미 처리됐으면', { requestStatus: 'ACCEPTED' }, 'processed'],
+  ])('%s 승인도 거절도 보내지 않는다', async (_case, latest, reason) => {
+    getMock.mockResolvedValue({ data: { ...base, ...latest } });
+    // 앱처럼 staleTime이 있고 방금 받은 상세가 있어도 다시 받아야 한다.
+    queryClient.setDefaultOptions({ queries: { staleTime: 60_000 } });
+    queryClient.setQueryData(
+      projectReviewQueries.detail({ group: 'edit', id: 3 }).queryKey,
+      update,
+    );
+    const { result } = renderHook(useBoth, { wrapper });
+
+    await act(() =>
+      expect(result.current.accept.mutateAsync(update)).rejects.toMatchObject({ reason }),
+    );
+    await act(() =>
+      expect(
+        result.current.reject.mutateAsync({ review: update, reason: '설명이 부족합니다' }),
+      ).rejects.toMatchObject({ reason }),
+    );
+
+    expect(postMock).not.toHaveBeenCalled();
+  });
+
+  it('확인하지 못하면 보내지 않는다', async () => {
+    getMock.mockRejectedValue(new Error('실패'));
+    const { result } = renderHook(useBoth, { wrapper });
+
+    await act(() => expect(result.current.accept.mutateAsync(update)).rejects.toThrow('실패'));
+
+    expect(postMock).not.toHaveBeenCalled();
+  });
 });

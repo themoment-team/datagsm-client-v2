@@ -42,12 +42,15 @@ const ACCEPT_TEXT: Record<ReviewKind, AcceptText> = {
 
 interface AcceptReviewDialogProps {
   review: ProjectReview;
+  // 처리하지 못하고 닫는다. 같은 신청을 계속 본다.
   onClose: () => void;
+  // 처리했거나 더 처리할 수 없는 신청이라 닫는다.
+  onDone: () => void;
 }
 
 // Figma "승인 확인"(신규 1089:65949, 수정 1089:67404, 삭제 1089:68831)과 "승인하는 중"(1089:72354).
 // 실패해도 창을 닫고 알림만 남긴다. 다시 시도하려면 상세에서 승인을 다시 누른다.
-export const AcceptReviewDialog = ({ review, onClose }: AcceptReviewDialogProps) => {
+export const AcceptReviewDialog = ({ review, onClose, onDone }: AcceptReviewDialogProps) => {
   const queryClient = useQueryClient();
   const { mutateAsync } = useAcceptProjectReview();
   // mutation의 isPending은 실패하면 바로 꺼진다. 실패 이유를 알아보는 동안에도 버튼을 막으려고 따로 둔다.
@@ -63,10 +66,12 @@ export const AcceptReviewDialog = ({ review, onClose }: AcceptReviewDialogProps)
     try {
       await mutateAsync(review);
       toast(`${object} 승인했습니다`);
+      onDone();
     } catch (error) {
-      toastReviewFailure(queryClient, await getReviewFailure(queryClient, target, error));
-    } finally {
-      onClose();
+      const failure = await getReviewFailure(queryClient, 'accept', target, error);
+      await toastReviewFailure(queryClient, failure);
+      if (failure === 'processed' || failure === 'missing') onDone();
+      else onClose();
     }
   };
 

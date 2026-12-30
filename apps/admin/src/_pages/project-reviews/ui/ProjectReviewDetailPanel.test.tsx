@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type {
@@ -87,11 +87,11 @@ const deletion = (overrides: Partial<ProjectDeletionRequest> = {}): ProjectRevie
 const onAccept = vi.fn();
 const onReject = vi.fn();
 
-const renderPanel = (group: ReviewTarget['group'] = 'edit') =>
+const createClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+const renderPanel = (group: ReviewTarget['group'] = 'edit', queryClient = createClient()) =>
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={queryClient}>
       <ProjectReviewDetailPanel target={{ group, id: 1 }} onAccept={onAccept} onReject={onReject} />
     </QueryClientProvider>,
   );
@@ -360,6 +360,20 @@ describe('삭제 신청', () => {
 });
 
 describe('상세 불러오기', () => {
+  it('보는 동안 다시 신청돼 내용이 바뀌면 알린다', async () => {
+    const queryClient = createClient();
+    getDetail.mockResolvedValue(edit());
+    renderPanel('edit', queryClient);
+    await screen.findByRole('heading', { level: 2, name: 'GSM 버스' });
+    expect(screen.queryByText(/보는 동안/)).not.toBeInTheDocument();
+
+    getDetail.mockResolvedValue(edit({ name: '새 버스', requestedAt: '2026-11-18T15:30:00' }));
+    await act(() => queryClient.refetchQueries({ queryKey: ['detail'] }));
+
+    expect(await screen.findByRole('heading', { level: 2, name: '새 버스' })).toBeInTheDocument();
+    expect(screen.getByText(/보는 동안 학생이 다시 신청해/)).toBeInTheDocument();
+  });
+
   it('불러오는 중이라고 알린다', () => {
     getDetail.mockReturnValue(new Promise(() => {}));
     renderPanel();
