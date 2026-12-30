@@ -64,6 +64,21 @@ test('좁은 화면에서 3칸을 펼치면 칸을 더 줄이지 않고 본문�
   ).toBe(0);
 });
 
+test('창 폭이 1440을 넘나들어 문서 칸이 저절로 접히고 펼쳐져도 칸 안의 포커스와 검색어가 남는다', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 720 });
+  await page.goto('/clients');
+  await page.getByRole('searchbox', { name: '문서 검색' }).fill('토큰');
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(page.getByRole('button', { name: '관련 문서 펼치기' })).toBeFocused();
+
+  await page.setViewportSize({ width: 1440, height: 720 });
+  await expect(page.getByRole('button', { name: '관련 문서 접기' })).toBeFocused();
+  await expect(page.getByRole('searchbox', { name: '문서 검색' })).toHaveValue('토큰');
+});
+
 test.describe('접기·펼치기 애니메이션', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
