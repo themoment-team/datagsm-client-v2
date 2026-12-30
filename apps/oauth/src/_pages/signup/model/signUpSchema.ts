@@ -22,6 +22,20 @@ const DEPARTMENT_VALUES = TEACHER_DEPARTMENTS.map(({ value }) => value) as [
   ...TeacherDepartment[],
 ];
 
+// 가입할 때 받는 동의다. 제3자 제공은 학생 데이터에만 해당해 선생님에게는 받지 않는다.
+const AGREEMENT_MESSAGE = {
+  agreedTerms: '이용약관에 동의하세요',
+  agreedCollection: '개인정보 수집·이용에 동의하세요',
+  agreedProvision: '개인정보 제3자 제공에 동의하세요',
+} as const;
+
+export type SignUpAgreementName = keyof typeof AGREEMENT_MESSAGE;
+
+export const REQUIRED_AGREEMENTS: Record<SignUpObjectType, readonly SignUpAgreementName[]> = {
+  STUDENT: ['agreedTerms', 'agreedCollection', 'agreedProvision'],
+  TEACHER: ['agreedTerms', 'agreedCollection'],
+};
+
 // 칸 순서대로 검사해 위에서부터 오류를 보인다. 범위는 서버 CreateAccountReqDto 검증과 같다(비밀번호 8~100자, 이름 10자, 소개 100자).
 // verified는 입력칸이 아니라 이메일 인증을 마쳤는지다. 마치지 않았으면 인증 코드 칸에 알린다.
 const createSignUpSchema = (objectType: SignUpObjectType) =>
@@ -35,7 +49,9 @@ const createSignUpSchema = (objectType: SignUpObjectType) =>
       name: z.string().trim().max(10, '성함은 10자까지 입력할 수 있습니다'),
       department: z.string(),
       description: z.string().trim().max(100, '소개는 100자까지 입력할 수 있습니다'),
-      agreed: z.boolean(),
+      agreedTerms: z.boolean(),
+      agreedCollection: z.boolean(),
+      agreedProvision: z.boolean(),
     })
     .superRefine((values, ctx) => {
       const issue = (path: string, message: string) =>
@@ -59,7 +75,9 @@ const createSignUpSchema = (objectType: SignUpObjectType) =>
         }
       }
 
-      if (!values.agreed) issue('agreed', '개인정보 처리방침에 동의하세요');
+      for (const name of REQUIRED_AGREEMENTS[objectType]) {
+        if (!values[name]) issue(name, AGREEMENT_MESSAGE[name]);
+      }
     });
 
 export const STUDENT_SIGN_UP_SCHEMA = createSignUpSchema('STUDENT');
@@ -76,7 +94,9 @@ export const SIGN_UP_DEFAULT_VALUES: SignUpFormValues = {
   name: '',
   department: '',
   description: '',
-  agreed: false,
+  agreedTerms: false,
+  agreedCollection: false,
+  agreedProvision: false,
 };
 
 // 인가 서버 POST /v1/accounts 본문(CreateAccountReqDto)이다. 학생은 선생님 항목을 보내지 않는다.

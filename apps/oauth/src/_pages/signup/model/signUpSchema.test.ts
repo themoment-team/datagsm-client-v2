@@ -14,7 +14,9 @@ const VALID = {
   verified: true,
   password: 'password1',
   passwordConfirm: 'password1',
-  agreed: true,
+  agreedTerms: true,
+  agreedCollection: true,
+  agreedProvision: true,
 };
 
 const messages = (schema: typeof STUDENT_SIGN_UP_SCHEMA, values: typeof VALID) =>
@@ -55,10 +57,14 @@ describe('학생 가입', () => {
     ).toBe('비밀번호가 일치하지 않습니다');
   });
 
-  it('처리방침에 동의하지 않으면 알린다', () => {
-    expect(messages(STUDENT_SIGN_UP_SCHEMA, { ...VALID, agreed: false }).agreed).toBe(
-      '개인정보 처리방침에 동의하세요',
-    );
+  it.each([
+    ['agreedTerms', '이용약관에 동의하세요'],
+    ['agreedCollection', '개인정보 수집·이용에 동의하세요'],
+    ['agreedProvision', '개인정보 제3자 제공에 동의하세요'],
+  ])('%s에 동의하지 않으면 그 칸에만 알린다', (name, message) => {
+    expect(messages(STUDENT_SIGN_UP_SCHEMA, { ...VALID, [name]: false })).toEqual({
+      [name]: message,
+    });
   });
 
   it('선생님 항목은 검사하지 않는다', () => {
@@ -74,6 +80,12 @@ describe('선생님 가입', () => {
       name: '성함을 입력하세요',
       department: '소속 부서를 고르세요',
     });
+  });
+
+  it('제3자 제공 동의는 받지 않는다', () => {
+    const values = { ...VALID, name: '김선생', department: 'GRADE', agreedProvision: false };
+
+    expect(TEACHER_SIGN_UP_SCHEMA.safeParse(values).success).toBe(true);
   });
 
   it('성함은 10자, 소개는 100자까지다', () => {

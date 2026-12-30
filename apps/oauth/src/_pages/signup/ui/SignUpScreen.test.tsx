@@ -41,14 +41,18 @@ const verify = async () => {
   await screen.findByText('인증되었습니다');
 };
 
-const agreeCheckbox = () =>
-  screen.getByRole('checkbox', { name: '개인정보 처리방침에 동의합니다' });
+const agreeCheckboxes = () => screen.getAllByRole('checkbox');
+const checkbox = (name: string) => screen.getByRole('checkbox', { name });
+const toggleAgreements = () => agreeCheckboxes().forEach((box) => fireEvent.click(box));
+const COLLECTION_CHECKBOX = '[필수] 개인정보 수집·이용 동의';
+const COLLECTION_BUTTON = '개인정보 수집·이용 동의 전문 보기';
+const COLLECTION_PANEL = '개인정보 수집·이용 동의';
 const signUpButton = () => screen.getByRole('button', { name: '가입하기' });
 
 const fillPasswordsAndAgree = () => {
   type(screen.getByLabelText('비밀번호'), 'password1');
   type(screen.getByLabelText('비밀번호 확인'), 'password1');
-  fireEvent.click(agreeCheckbox());
+  toggleAgreements();
 };
 
 it('처음에는 코드 칸을 잠그고, 코드 전송과 가입하기를 막는다', () => {
@@ -87,13 +91,17 @@ it('필수 칸을 모두 채우고 동의해야 가입하기를 켜고, 하나�
   type(screen.getByLabelText('비밀번호 확인'), 'password1');
   expect(signUpButton()).toBeDisabled();
 
-  fireEvent.click(agreeCheckbox());
+  toggleAgreements();
   expect(signUpButton()).toBeEnabled();
 
-  fireEvent.click(agreeCheckbox());
-  expect(signUpButton()).toBeDisabled();
+  // 셋 중 하나만 풀어도 막는다.
+  for (const box of agreeCheckboxes()) {
+    fireEvent.click(box);
+    expect(signUpButton()).toBeDisabled();
+    fireEvent.click(box);
+    expect(signUpButton()).toBeEnabled();
+  }
 
-  fireEvent.click(agreeCheckbox());
   type(screen.getByLabelText('비밀번호 확인'), '  ');
   expect(signUpButton()).toBeDisabled();
 });
@@ -115,7 +123,7 @@ it('형식이 틀린 칸은 가입하기를 막지 않고, 누르면 칸 아래�
   await verify();
   type(screen.getByLabelText('비밀번호'), 'password');
   type(screen.getByLabelText('비밀번호 확인'), 'password2');
-  fireEvent.click(agreeCheckbox());
+  toggleAgreements();
   expect(signUpButton()).toBeEnabled();
 
   fireEvent.click(signUpButton());
@@ -223,50 +231,79 @@ it('인증한 뒤 코드가 만료돼 가입이 404면 다시 인증하게 한�
   expect(screen.getByRole('button', { name: '재전송' })).toBeEnabled();
 });
 
-it('전문 보기로 처리방침 창을 열고, 동의하면 체크하고 닫는다', () => {
+it('전문 보기로 동의서를 열고, 동의하면 그 칸만 체크하고 닫는다', () => {
   renderScreen();
 
-  fireEvent.click(screen.getByRole('button', { name: '전문 보기' }));
-  const panel = screen.getByRole('region', { name: '개인정보 처리방침' });
+  fireEvent.click(screen.getByRole('button', { name: COLLECTION_BUTTON }));
+  const panel = screen.getByRole('region', { name: COLLECTION_PANEL });
   expect(
-    within(panel).getByRole('heading', { level: 3, name: '1. 처리 목적' }),
+    within(panel).getByRole('heading', { level: 3, name: '2. 수집 항목' }),
   ).toBeInTheDocument();
 
   fireEvent.click(within(panel).getByRole('button', { name: '동의합니다' }));
 
-  expect(screen.queryByRole('region', { name: '개인정보 처리방침' })).not.toBeInTheDocument();
-  expect(agreeCheckbox()).toBeChecked();
+  expect(screen.queryByRole('region', { name: COLLECTION_PANEL })).not.toBeInTheDocument();
+  expect(checkbox(COLLECTION_CHECKBOX)).toBeChecked();
+  expect(agreeCheckboxes().filter((box) => (box as HTMLInputElement).checked)).toHaveLength(1);
 });
 
-it('처리방침 창을 열면 제목으로, 닫거나 동의하면 전문 보기로 포커스를 옮기고 열림 상태를 연결한다', () => {
+it('개인정보 처리방침은 동의받지 않고 보여 주기만 한다', () => {
   renderScreen();
-  const openButton = screen.getByRole('button', { name: '전문 보기' });
+  const openButton = screen.getByRole('button', { name: '개인정보 처리방침 보기' });
+
+  fireEvent.click(openButton);
+  const panel = screen.getByRole('region', { name: '개인정보 처리방침' });
+  expect(within(panel).queryByRole('button', { name: '동의합니다' })).not.toBeInTheDocument();
+
+  fireEvent.click(within(panel).getByRole('button', { name: '닫기' }));
+  expect(openButton).toHaveFocus();
+  agreeCheckboxes().forEach((box) => expect(box).not.toBeChecked());
+});
+
+it('문서 창을 열면 제목으로, 닫거나 동의하면 창을 연 버튼으로 포커스를 옮기고 열림 상태를 연결한다', () => {
+  renderScreen();
+  const openButton = screen.getByRole('button', { name: COLLECTION_BUTTON });
+  const termsButton = screen.getByRole('button', { name: '이용약관 전문 보기' });
   expect(openButton).toHaveAttribute('aria-expanded', 'false');
   expect(openButton).not.toHaveAttribute('aria-controls');
 
   fireEvent.click(openButton);
-  const panel = screen.getByRole('region', { name: '개인정보 처리방침' });
+  const panel = screen.getByRole('region', { name: COLLECTION_PANEL });
   expect(openButton).toHaveAttribute('aria-expanded', 'true');
   expect(openButton).toHaveAttribute('aria-controls', panel.id);
+  expect(termsButton).toHaveAttribute('aria-expanded', 'false');
   expect(within(panel).getByRole('heading', { level: 2 })).toHaveFocus();
 
-  fireEvent.click(within(panel).getByRole('button', { name: '닫기' }));
-  expect(openButton).toHaveFocus();
-  expect(openButton).toHaveAttribute('aria-expanded', 'false');
+  // 넓은 화면에서는 창을 닫지 않고 다른 문서를 바로 열 수 있다.
+  fireEvent.click(termsButton);
+  expect(screen.queryByRole('region', { name: COLLECTION_PANEL })).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 2, name: '이용약관' })).toHaveFocus();
+  fireEvent.click(screen.getByRole('button', { name: '닫기' }));
+  expect(termsButton).toHaveFocus();
 
   fireEvent.click(openButton);
   fireEvent.click(screen.getByRole('button', { name: '동의합니다' }));
   expect(openButton).toHaveFocus();
+  expect(openButton).toHaveAttribute('aria-expanded', 'false');
 });
 
-it('처리방침 창이 열려 있어도 폼은 그대로 두어 입력값이 남는다', () => {
+it('문서 창이 열려 있어도 폼은 그대로 두어 입력값이 남는다', () => {
   renderScreen();
   type(screen.getByLabelText('비밀번호'), 'password1');
 
-  fireEvent.click(screen.getByRole('button', { name: '전문 보기' }));
+  fireEvent.click(screen.getByRole('button', { name: COLLECTION_BUTTON }));
   fireEvent.click(screen.getByRole('button', { name: '닫기' }));
 
   expect(screen.getByLabelText('비밀번호')).toHaveValue('password1');
+});
+
+it('선생님에게는 제3자 제공 동의를 받지 않는다', () => {
+  renderScreen('TEACHER');
+
+  expect(agreeCheckboxes()).toHaveLength(2);
+  expect(
+    screen.queryByRole('checkbox', { name: '[필수] 개인정보 제3자 제공 동의' }),
+  ).not.toBeInTheDocument();
 });
 
 it('선생님은 성함·소속 부서까지 채워야 가입하기를 켜고, 소개는 비워도 된다', async () => {
