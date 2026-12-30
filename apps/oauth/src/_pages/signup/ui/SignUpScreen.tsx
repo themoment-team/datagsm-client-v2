@@ -410,7 +410,7 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
                       'h-18.5',
                     )}
                   >
-                    <ScrollArea className="h-full">
+                    <ScrollArea className="h-full" scrollbarInset="field">
                       <textarea
                         {...fieldControl}
                         {...register('description')}
