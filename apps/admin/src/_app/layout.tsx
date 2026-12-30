@@ -1,11 +1,8 @@
 import { ThemeProvider } from '@datagsm/core/features/theme-toggle';
-import { buildIdpLogoutUrl } from '@datagsm/core/shared/auth/server';
 import { createSiteMetadata } from '@datagsm/core/shared/seo';
 import { Toaster } from '@datagsm/core/shared/ui/toast';
-import { AppShell } from '@datagsm/core/widgets/app-shell';
 import type { Metadata } from 'next';
 
-import { ADMIN_SIDEBAR_FOOTER_ITEMS, ADMIN_SIDEBAR_ITEMS } from '@/_app/config';
 import { TanStackProvider } from '@/_app/providers';
 import { env } from '@/shared/config';
 
@@ -28,16 +25,9 @@ export const RootLayout = ({
     <html lang="ko" suppressHydrationWarning>
       <body className="bg-background text-foreground antialiased">
         <ThemeProvider>
-          <TanStackProvider>
-            <AppShell
-              items={ADMIN_SIDEBAR_ITEMS}
-              footerItems={ADMIN_SIDEBAR_FOOTER_ITEMS}
-              badge="관리자"
-              idpLogoutUrl={buildIdpLogoutUrl(env)}
-            >
-              {children}
-            </AppShell>
-          </TanStackProvider>
+          {/* 사이드바는 app/(shell)의 ProtectedLayout이 권한을 확인한 뒤 깐다.
+              404는 권한과 상관없이 사이드바가 남도록 app/not-found.tsx가 ShellLayout을 직접 쓴다. */}
+          <TanStackProvider>{children}</TanStackProvider>
           <Toaster />
         </ThemeProvider>
       </body>
