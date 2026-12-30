@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { HelpPanel } from './HelpPanel';
@@ -142,6 +142,46 @@ describe('HelpPanel', () => {
     rerender(panel(false, '토큰'));
 
     expect(screen.getByRole('button', { name: '관련 문서 접기' })).not.toHaveFocus();
+  });
+
+  // 화면 폭이 1440을 넘나들면 버튼을 누르지 않아도 접히거나 펼쳐진다(useHelpCollapsed).
+  describe('버튼을 누르지 않고 접힘이 바뀔 때', () => {
+    const panel = (collapsed: boolean) => (
+      <>
+        <HelpPanel
+          collapsed={collapsed}
+          onCollapsedChange={vi.fn()}
+          synced
+          onSync={vi.fn()}
+          searchValue="토큰"
+          onSearchChange={vi.fn()}
+          docHref="https://docs.datagsm.kr"
+        >
+          <p>문서 본문</p>
+        </HelpPanel>
+        <button>칸 밖</button>
+      </>
+    );
+
+    it('칸 안에 있던 포커스는 새로 그려진 토글 버튼으로 옮겨 간다', () => {
+      const { rerender } = render(panel(false));
+      act(() => screen.getByRole('searchbox', { name: '문서 검색' }).focus());
+
+      rerender(panel(true));
+      expect(screen.getByRole('button', { name: '관련 문서 펼치기' })).toHaveFocus();
+
+      rerender(panel(false));
+      expect(screen.getByRole('button', { name: '관련 문서 접기' })).toHaveFocus();
+    });
+
+    it('포커스가 칸 밖으로 나갔으면 가져가지 않는다', () => {
+      const { rerender } = render(panel(false));
+      act(() => screen.getByRole('searchbox', { name: '문서 검색' }).focus());
+      act(() => screen.getByRole('button', { name: '칸 밖' }).focus());
+
+      rerender(panel(true));
+      expect(screen.getByRole('button', { name: '칸 밖' })).toHaveFocus();
+    });
   });
 
   // 폭 전환(PanelLayout 300ms) 동안 좁은 칸에서 글자가 줄바꿈되며 움직이지 않도록 내용은 그 뒤에 나타난다.

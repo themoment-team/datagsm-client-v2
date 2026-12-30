@@ -72,6 +72,8 @@ export const HelpPanel = ({
   // 반영되지 않았으면(부모가 값을 바꾸지 않음) 그 렌더에서 기억을 지워, 나중에 다른 이유로
   // collapsed가 바뀔 때 엉뚱하게 포커스를 가져가지 않게 한다.
   const focusTargetRef = useRef<boolean | null>(null);
+  // 포커스가 칸 안에 있는지. 화면 폭이 1440을 넘나들어 저절로 접히거나 펼쳐질 때(useHelpCollapsed)도 포커스를 잃지 않게 한다.
+  const focusWithinRef = useRef(false);
   const [toggled, setToggled] = useState(false);
   const prerendered = useSyncExternalStore(
     subscribeNever,
@@ -92,6 +94,18 @@ export const HelpPanel = ({
     if (target === collapsed) toggleRef.current?.focus();
   });
 
+  useEffect(() => {
+    if (focusWithinRef.current) toggleRef.current?.focus();
+  }, [collapsed]);
+
+  const trackFocus = () => {
+    focusWithinRef.current = true;
+  };
+  // 다른 창으로 옮겨 가며 생긴 blur는 document.activeElement가 그대로라 칸을 떠난 것으로 보지 않는다.
+  const trackBlur = (event: React.FocusEvent<HTMLElement>) => {
+    focusWithinRef.current = event.currentTarget.contains(document.activeElement);
+  };
+
   if (collapsed) {
     return (
       <button
@@ -100,6 +114,8 @@ export const HelpPanel = ({
         aria-label="관련 문서 펼치기"
         aria-expanded={false}
         onClick={() => toggle(false)}
+        onFocus={trackFocus}
+        onBlur={trackBlur}
         className={cn(
           'flex h-full min-h-0 w-full cursor-pointer items-center justify-center border-r border-glass-line bg-glass-fill text-foreground backdrop-blur-glass hover:bg-[linear-gradient(var(--color-hover),var(--color-hover))]',
           className,
@@ -115,6 +131,8 @@ export const HelpPanel = ({
       aria-label="관련 문서"
       fill
       data-help-prerendered={prerendered ? '' : undefined}
+      onFocus={trackFocus}
+      onBlur={trackBlur}
       className={cn(
         'border-r border-glass-line bg-glass-fill backdrop-blur-glass',
         toggled && childrenFadeInClassName,

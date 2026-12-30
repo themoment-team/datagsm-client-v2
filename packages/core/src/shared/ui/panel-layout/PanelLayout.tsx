@@ -87,6 +87,9 @@ interface PanelBaseProps {
   className?: string;
   // 하이드레이션 전의 관련 문서 칸 표시(HelpPanel). PanelLayout이 읽는다.
   'data-help-prerendered'?: '';
+  // 칸 안에 포커스가 있는지 알아야 하는 관련 문서 칸(HelpPanel)이 쓴다.
+  onFocus?: React.FocusEventHandler<HTMLElement>;
+  onBlur?: React.FocusEventHandler<HTMLElement>;
 }
 
 // 칸 이름은 반드시 하나를 받는다. 이름 없는 section은 랜드마크로 노출되지 않아 보조기기가 칸을 구분하지 못한다.
@@ -110,9 +113,9 @@ export const Panel = ({
   fill = false,
   as: Tag = 'section',
   className,
-  ...labelProps
+  ...rootProps
 }: PanelProps) => (
-  <Tag className={cn('flex min-h-0 min-w-0 flex-col gap-8 py-6', className)} {...labelProps}>
+  <Tag className={cn('flex min-h-0 min-w-0 flex-col gap-8 py-6', className)} {...rootProps}>
     {header && <div className="flex shrink-0 flex-col gap-8 px-6">{header}</div>}
     <ScrollArea
       scrollbarInset="panel"
