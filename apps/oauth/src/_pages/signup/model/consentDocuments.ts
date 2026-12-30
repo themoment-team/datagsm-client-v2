@@ -34,7 +34,7 @@ export const COLLECTION_CONSENT: Record<SignUpObjectType, AgreementDocument> = {
       },
       {
         title: '3. 보유 및 이용 기간',
-        items: ['계정 정보: 회원 탈퇴 때까지', ...STUDENT_RETENTION],
+        items: ['비밀번호: 회원 탈퇴 때까지', ...STUDENT_RETENTION],
       },
       {
         title: REFUSAL,
