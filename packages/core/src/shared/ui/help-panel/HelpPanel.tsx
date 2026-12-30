@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { cn } from '@datagsm/core/shared/lib';
 import { HelpTitle } from '@datagsm/core/shared/ui/help-title';
@@ -11,7 +11,7 @@ import { SearchField } from '@datagsm/core/shared/ui/search-field';
 import { TextAnchor, TextLink } from '@datagsm/core/shared/ui/text-button';
 
 interface HelpPanelProps {
-  // 접힘 여부. 저장하지 않으므로 화면을 옮기거나 새로고침하면 다시 펼쳐진다(이슈 #54).
+  // 접힘 여부. useHelpCollapsed가 준 값을 넘긴다(1440보다 좁은 화면은 접힌 채로 시작한다).
   // 기능 화면은 core widgets/related-docs의 RelatedDocsLayout이 이 값과 칸 폭을 함께 들고 바꾼다.
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
@@ -36,6 +36,11 @@ const fadeInClassName =
 // 펼침은 칸(section)이 유리 바탕이라 그대로 두고 머리·본문·바닥만 나타나게 한다.
 const childrenFadeInClassName =
   '*:transition-opacity *:delay-300 *:duration-150 *:starting:opacity-0 motion-reduce:*:transition-none';
+
+// 서버가 보낸 HTML은 화면 폭을 몰라 늘 펼친 모양이다. 1440보다 좁은 화면에서 펼쳐 보였다가 접히지 않도록,
+// 하이드레이션 전에는 data-help-prerendered를 보고 PanelLayout이 칸을 72로 줄이고 여기서는 내용을 숨긴다.
+const prerenderedClassName = 'max-[1439.98px]:overflow-hidden max-[1439.98px]:*:invisible';
+const subscribeNever = () => () => {};
 
 // Figma DataGSMv2 "WF/Help panel"(970:390)을 옮겼다. 화면 왼쪽의 관련 문서 칸이다.
 // - 바탕: 펼침·접힘 모두 wf/glass-fill 칠, 오른쪽 1px wf/glass-line 선, WF/Glass(36) 블러(backdrop-blur-glass).
@@ -67,7 +72,14 @@ export const HelpPanel = ({
   // 반영되지 않았으면(부모가 값을 바꾸지 않음) 그 렌더에서 기억을 지워, 나중에 다른 이유로
   // collapsed가 바뀔 때 엉뚱하게 포커스를 가져가지 않게 한다.
   const focusTargetRef = useRef<boolean | null>(null);
+  // 포커스가 칸 안에 있는지. 화면 폭이 1440을 넘나들어 저절로 접히거나 펼쳐질 때(useHelpCollapsed)도 포커스를 잃지 않게 한다.
+  const focusWithinRef = useRef(false);
   const [toggled, setToggled] = useState(false);
+  const prerendered = useSyncExternalStore(
+    subscribeNever,
+    () => false,
+    () => true,
+  );
 
   const toggle = (next: boolean) => {
     focusTargetRef.current = next;
@@ -82,6 +94,18 @@ export const HelpPanel = ({
     if (target === collapsed) toggleRef.current?.focus();
   });
 
+  useEffect(() => {
+    if (focusWithinRef.current) toggleRef.current?.focus();
+  }, [collapsed]);
+
+  const trackFocus = () => {
+    focusWithinRef.current = true;
+  };
+  // 다른 창으로 옮겨 가며 생긴 blur는 document.activeElement가 그대로라 칸을 떠난 것으로 보지 않는다.
+  const trackBlur = (event: React.FocusEvent<HTMLElement>) => {
+    focusWithinRef.current = event.currentTarget.contains(document.activeElement);
+  };
+
   if (collapsed) {
     return (
       <button
@@ -90,6 +114,8 @@ export const HelpPanel = ({
         aria-label="관련 문서 펼치기"
         aria-expanded={false}
         onClick={() => toggle(false)}
+        onFocus={trackFocus}
+        onBlur={trackBlur}
         className={cn(
           'flex h-full min-h-0 w-full cursor-pointer items-center justify-center border-r border-glass-line bg-glass-fill text-foreground backdrop-blur-glass hover:bg-[linear-gradient(var(--color-hover),var(--color-hover))]',
           className,
@@ -104,9 +130,13 @@ export const HelpPanel = ({
     <Panel
       aria-label="관련 문서"
       fill
+      data-help-prerendered={prerendered ? '' : undefined}
+      onFocus={trackFocus}
+      onBlur={trackBlur}
       className={cn(
         'border-r border-glass-line bg-glass-fill backdrop-blur-glass',
         toggled && childrenFadeInClassName,
+        prerendered && prerenderedClassName,
         className,
       )}
       header={
