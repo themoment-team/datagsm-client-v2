@@ -38,7 +38,8 @@ const STATUSES: Options<StudentStatus> = [
   ['GRADUATE', '졸업'],
   ['WITHDRAWN', '자퇴'],
 ];
-// 서버는 성별·구분·학과순도 받지만, 값이 같은 학생끼리는 순서가 정해지지 않아 쪽을 넘길 때 학생이 겹치거나 빠진다. 그래서 두지 않는다.
+// 서버는 성별·구분·학과순도 받지만, 운영 서버는 값이 같은 학생끼리 순서를 정하지 않아 쪽을 넘길 때 학생이 겹치거나 빠진다.
+// 서버 develop은 모든 정렬에 ID를 보조 기준으로 더해 고쳤다(datagsm-server#535). 운영에 배포되면 세 정렬을 더할 수 있다.
 const SORTS: Options<StudentSortBy> = [
   ['STUDENT_NUMBER', '학번순'],
   ['NAME', '이름순'],
