@@ -1,6 +1,6 @@
 {/* Figma "Doc/학생 데이터 OpenAPI"(1089:127053) 본문이다. 관련 문서 카드도 같은 본문을 쓰므로 문구는 Figma를 따른다. 요청 파라미터 표에 빠진 줄과 '졸업생·자퇴생 조회'부터의 소제목은 v1(api/http/student)을 서버 datagsm-openapi 코드(QueryStudentReqDto, StudentResDto, CreateStudentReqDto, UpdateStudentReqDto)에 맞춰 더했다. 긴 파라미터 이름이 한 줄에 들어가도록 첫 칸을 넓혔다. 첫 문단의 쓰기 안내, 인증의 UUID 문장, 엔드포인트의 student:* 안내, 응답 필드의 specialty·githubId 설명과 '정보 수정 요청' 문단, 수정의 '반을 바꾸면 학과도 바뀜', 쓰기 API의 공통 오류 안내, '변경 이벤트'는 v1에서 되살렸다(서버 StudentResDto, RequestStudentDataEditServiceImpl, ModifyStudentServiceImpl로 확인). 이름·이메일 길이는 v1(10자·25자)이 아니라 서버 CreateStudentReqDto(30자·50자)를 따른다. */}
 
-학생 데이터를 HTTP 요청으로 가져옵니다. 회원가입하고 개인정보 처리방침에 동의한 학생의 데이터만 제공합니다.
+학생 데이터를 HTTP 요청으로 가져옵니다. DataGSM에 회원가입한 학생의 데이터만 제공합니다.
 
 쓰기 권한 범위가 있는 API 키로는 학생을 생성하거나 수정할 수도 있습니다. 방법은 아래 '학생 생성', '학생 수정'에 있습니다.
 

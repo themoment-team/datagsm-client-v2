@@ -8,6 +8,7 @@ import { Button } from '@datagsm/core/shared/ui/button';
 import { CheckboxOption } from '@datagsm/core/shared/ui/checkbox-option';
 import { fieldBoxVariants, FormField } from '@datagsm/core/shared/ui/form-field';
 import { WarningIcon } from '@datagsm/core/shared/ui/icon';
+import { ScrollArea } from '@datagsm/core/shared/ui/scroll-area';
 import { SelectField } from '@datagsm/core/shared/ui/select-field';
 import { TextButton, TextLink } from '@datagsm/core/shared/ui/text-button';
 import { TextField } from '@datagsm/core/shared/ui/text-field';
@@ -22,8 +23,13 @@ import { CODE_LENGTH, parseSchoolEmail, SCHOOL_EMAIL_DOMAIN, useCodeTimer } from
 import { AuthWindow } from '@/shared/ui/auth-window';
 
 import { createAccount, sendSignUpCode, verifySignUpCode } from '../api/signUpActions';
+import type { AgreementDocument } from '../model/agreementDocument';
+import { PRIVACY_POLICY } from '../model/privacyPolicy';
+import { SIGN_UP_AGREEMENTS } from '../model/signUpAgreements';
 import {
+  REQUIRED_AGREEMENTS,
   SIGN_UP_DEFAULT_VALUES,
+  type SignUpAgreementName,
   type SignUpObjectType,
   STUDENT_SIGN_UP_SCHEMA,
   TEACHER_DEPARTMENTS,
@@ -31,7 +37,7 @@ import {
   toCreateAccountRequest,
 } from '../model/signUpSchema';
 import { usePendingVerify } from '../model/usePendingVerify';
-import { PrivacyPolicyPanel } from './PrivacyPolicyPanel';
+import { AgreementPanel } from './AgreementPanel';
 import { SignUpDonePage } from './SignUpDonePage';
 
 const MESSAGE = {
@@ -64,17 +70,27 @@ const SCREEN = {
 // Server Function 호출 자체가 실패해도(네트워크 끊김, 배포 교체) 화면이 멈추지 않게 실패 결과로 바꾼다.
 const failed = (): ActionResult => ({ ok: false, status: 0, message: '' });
 
+interface OpenDocument {
+  document: AgreementDocument;
+  // 동의받는 문서면 '동의합니다'를 누를 때 체크할 칸이다. 처리방침은 알리기만 해서 없다.
+  agreement?: SignUpAgreementName;
+  // 닫으면 포커스를 돌려줄, 창을 연 버튼이다.
+  opener: HTMLButtonElement;
+}
+
 interface SignUpScreenProps {
   objectType: SignUpObjectType;
   clientUrl: string;
 }
 
-// Figma DataGSMv2 "회원가입 / 학생"·"회원가입 / 선생님"과 Flow 9(코드 전송 → 인증 → 처리방침 동의 → 가입), 회원가입 케이스들이다.
+// Figma DataGSMv2 "회원가입 / 학생"·"회원가입 / 선생님"과 Flow 9(코드 전송 → 인증 → 동의 → 가입), 회원가입 케이스들이다.
 // - 이메일: 아이디 + 고정 도메인 + '코드 전송'(보낸 뒤 '재전송'). 인증을 마치면 이메일·버튼·코드 칸을 잠근다.
 // - 인증 코드: 보내기 전에는 잠겨 있고, 보낸 뒤 칸 오른쪽에 남은 시간을 센다. 8자리를 채우면 바로 확인한다(확인 버튼이 없다).
-// - 처리방침: '전문 보기'는 회원가입 창 옆에(좁은 화면에서는 창 자리에) 전문 창을 띄운다. '동의합니다'를 누르면 체크된다.
+// - 동의: 이용약관, 개인정보 수집·이용, 제3자 제공(학생만)을 따로 받는다. 「개인정보 보호법」 제22조가 나눠 받으라고 정한다.
+//   '전문 보기'는 회원가입 창 옆에(좁은 화면에서는 창 자리에) 그 문서를 띄우고, 창의 '동의합니다'를 누르면 그 칸만 체크된다.
+// - 개인정보 처리방침: 동의받지 않고 볼 수만 있게 한다.
 // - 가입하기: 필수 입력을 마치기 전에는 비활성(Flow 9 · 1~4)이다. 이메일 아이디·비밀번호·비밀번호 확인이 차 있고(앞뒤 공백 제외),
-//   인증 코드 8자리, 처리방침 동의, 선생님은 성함·소속 부서까지다(소개는 선택). 형식과 확인 일치는 누른 뒤 칸마다 보인다.
+//   인증 코드 8자리, 필수 동의, 선생님은 성함·소속 부서까지다(소개는 선택). 형식과 확인 일치는 누른 뒤 칸마다 보인다.
 //   인증 확인이 실패한 채 8자리가 남아 있으면 버튼이 켜지고, 누르면 확인을 다시 보낸다(onInvalidSubmit).
 // - 코드 전송·재전송: 이메일 아이디가 비어 있으면 비활성이다.
 export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
@@ -95,19 +111,11 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
     resolver: zodResolver(screen.schema),
     defaultValues: SIGN_UP_DEFAULT_VALUES,
   });
-  const [emailId, code, verified, password, passwordConfirm, name, department, agreed] = useWatch({
+  const [emailId, code, verified, password, passwordConfirm, name, department] = useWatch({
     control,
-    name: [
-      'emailId',
-      'code',
-      'verified',
-      'password',
-      'passwordConfirm',
-      'name',
-      'department',
-      'agreed',
-    ],
+    name: ['emailId', 'code', 'verified', 'password', 'passwordConfirm', 'name', 'department'],
   });
+  const agreements = useWatch({ control, name: REQUIRED_AGREEMENTS[objectType] });
   const emailFilled = emailId.trim() !== '';
   const filled =
     emailFilled &&
@@ -115,14 +123,13 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
     [password, passwordConfirm, ...(isTeacher ? [name, department] : [])].every(
       (value) => value.trim() !== '',
     ) &&
-    agreed;
+    agreements.every(Boolean);
 
   const [sending, setSending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [policyOpen, setPolicyOpen] = useState(false);
-  const policyId = useId();
-  const policyButtonRef = useRef<HTMLButtonElement>(null);
-  const policyTitleRef = useRef<HTMLHeadingElement>(null);
+  const [openDocument, setOpenDocument] = useState<OpenDocument | null>(null);
+  const panelId = useId();
+  const panelTitleRef = useRef<HTMLHeadingElement>(null);
   const [done, setDone] = useState(false);
 
   const codeTimer = useCodeTimer({
@@ -224,16 +231,27 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
     void verifyCode(code);
   };
 
-  // 처리방침 창을 열면 포커스를 창 제목으로, 닫으면 '전문 보기'로 옮긴다.
+  // 문서 창을 열면 포커스를 창 제목으로, 닫으면 창을 연 버튼으로 옮긴다.
   // 좁은 화면에서는 창과 폼이 서로 자리를 바꿔 숨겨지므로, 보이는 상태를 먼저 그린 뒤(flushSync) 옮긴다.
-  const openPolicy = () => {
-    flushSync(() => setPolicyOpen(true));
-    policyTitleRef.current?.focus();
+  const showDocument = (next: OpenDocument) => {
+    flushSync(() => setOpenDocument(next));
+    panelTitleRef.current?.focus();
   };
 
-  const closePolicy = () => {
-    flushSync(() => setPolicyOpen(false));
-    policyButtonRef.current?.focus();
+  const closeDocument = () => {
+    flushSync(() => setOpenDocument(null));
+    openDocument?.opener.focus();
+  };
+
+  const agree = (agreement: SignUpAgreementName) => {
+    setValue(agreement, true, { shouldValidate: true });
+    closeDocument();
+  };
+
+  // 문서를 여는 버튼과 창을 잇는 속성이다. 지금 이 문서가 열려 있을 때만 창을 가리킨다.
+  const disclosureProps = (document: AgreementDocument) => {
+    const expanded = openDocument?.document === document;
+    return { 'aria-expanded': expanded, 'aria-controls': expanded ? panelId : undefined };
   };
 
   const onSubmit = async (values: z.output<typeof STUDENT_SIGN_UP_SCHEMA>) => {
@@ -271,20 +289,21 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
   }
 
   const codeSent = codeTimer.sent;
+  const openAgreement = openDocument?.agreement;
 
   return (
     <AuthWindow
       title={screen.title}
       aside={
-        policyOpen && (
-          <PrivacyPolicyPanel
-            id={policyId}
-            titleRef={policyTitleRef}
-            onClose={closePolicy}
-            onAgree={() => {
-              setValue('agreed', true, { shouldValidate: true });
-              closePolicy();
-            }}
+        openDocument && (
+          <AgreementPanel
+            // 넓은 화면에서 다른 문서를 바로 열면 스크롤을 처음부터 시작하게 새로 그린다.
+            key={openDocument.document.title}
+            id={panelId}
+            document={openDocument.document}
+            titleRef={panelTitleRef}
+            onClose={closeDocument}
+            onAgree={openAgreement && (() => agree(openAgreement))}
           />
         )
       }
@@ -381,50 +400,71 @@ export const SignUpScreen = ({ objectType, clientUrl }: SignUpScreenProps) => {
                   </option>
                 ))}
               </SelectField>
-              {/* Figma 설명 칸: 높이 74, 위아래 11. 여러 줄 입력이라 TextField(input) 대신 textarea를 같은 선으로 그린다. */}
+              {/* Figma 설명 칸: 높이 74, 위아래 11(선 1 + 여백 10). 여러 줄 입력이라 TextField(input) 대신 textarea를 같은 선으로 그린다.
+                  두 줄까지는 그대로 들어가고, 넘치면 textarea가 글만큼 늘어나(field-sizing) 바깥 ScrollArea가 디자인 스크롤바로 스크롤한다. */}
               <FormField error={errors.description?.message}>
                 {(fieldControl) => (
-                  <textarea
-                    {...fieldControl}
-                    {...register('description')}
-                    maxLength={100}
-                    aria-label="소개"
-                    placeholder="학생에게 보일 소개를 입력하세요"
+                  <div
                     className={cn(
                       fieldBoxVariants({ invalid: Boolean(errors.description) }),
-                      'h-18.5 resize-none bg-transparent px-4 py-2.75 text-body-16-regular text-foreground outline-none placeholder:text-foreground-muted',
+                      'h-18.5',
                     )}
-                  />
+                  >
+                    <ScrollArea className="h-full" scrollbarInset="field">
+                      <textarea
+                        {...fieldControl}
+                        {...register('description')}
+                        rows={2}
+                        maxLength={100}
+                        aria-label="소개"
+                        placeholder="학생에게 보일 소개를 입력하세요"
+                        className="block field-sizing-content min-h-18 w-full resize-none bg-transparent px-4 py-2.5 text-body-16-regular text-foreground outline-none placeholder:text-foreground-muted"
+                      />
+                    </ScrollArea>
+                  </div>
                 )}
               </FormField>
             </>
           )}
         </div>
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2">
-            <CheckboxOption
-              {...register('agreed')}
-              padding="none"
-              label="개인정보 처리방침에 동의합니다"
-              aria-invalid={errors.agreed ? true : undefined}
-              className="flex-1"
-            />
-            <TextButton
-              ref={policyButtonRef}
-              type="button"
-              aria-expanded={policyOpen}
-              aria-controls={policyOpen ? policyId : undefined}
-              onClick={openPolicy}
-            >
-              전문 보기
-            </TextButton>
-          </div>
-          {errors.agreed && (
-            <p role="alert" className="flex items-center gap-1 text-label-14 text-error">
-              <WarningIcon />
-              <span className="min-w-0 flex-1">{errors.agreed.message}</span>
-            </p>
-          )}
+          {SIGN_UP_AGREEMENTS[objectType].map(({ name, label, document }) => (
+            <div key={name} className="flex flex-col gap-2">
+              <div className="flex items-center gap-2">
+                <CheckboxOption
+                  {...register(name)}
+                  padding="none"
+                  label={label}
+                  aria-invalid={errors[name] ? true : undefined}
+                  className="flex-1"
+                />
+                <TextButton
+                  aria-label={`${document.title} 전문 보기`}
+                  {...disclosureProps(document)}
+                  onClick={(event) =>
+                    showDocument({ document, agreement: name, opener: event.currentTarget })
+                  }
+                >
+                  전문 보기
+                </TextButton>
+              </div>
+              {errors[name] && (
+                <p role="alert" className="flex items-center gap-1 text-label-14 text-error">
+                  <WarningIcon />
+                  <span className="min-w-0 flex-1">{errors[name].message}</span>
+                </p>
+              )}
+            </div>
+          ))}
+          <TextButton
+            className="self-start"
+            {...disclosureProps(PRIVACY_POLICY)}
+            onClick={(event) =>
+              showDocument({ document: PRIVACY_POLICY, opener: event.currentTarget })
+            }
+          >
+            개인정보 처리방침 보기
+          </TextButton>
         </div>
         <div className="flex flex-col items-start gap-4">
           {/* 재전송을 기다리는 동안에는 남은 코드를 다시 확인하지 않으므로(onInvalidSubmit) 함께 막는다. */}

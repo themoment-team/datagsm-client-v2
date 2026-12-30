@@ -8,6 +8,7 @@ import { cn } from '@datagsm/core/shared/lib';
 import { SCROLL_RESTORE_ATTRIBUTE, trackScrollRestoration } from './scrollRestoration';
 
 type ScrollOrientation = 'vertical' | 'horizontal' | 'both';
+type ScrollbarInset = 'inner' | 'panel' | 'field';
 
 interface ScrollAreaProps {
   children: React.ReactNode;
@@ -20,7 +21,8 @@ interface ScrollAreaProps {
   // 세로 막대를 끝에서 얼마나 안쪽에 둘지 정한다. 가로 막대는 언제나 아래에서 4px 안쪽이다.
   // inner: 4px. 표 본문, 선택 목록처럼 내용 바로 옆에 붙는 스크롤 영역 (Figma 1402:58107)
   // panel: 12px. 칸 본문. 칸의 오른쪽 여백 24 안에 들어가 내용과 8px 떨어진다 (Figma 1046:41776)
-  scrollbarInset?: 'inner' | 'panel';
+  // field: inner와 같고 위아래도 4px 띄운다. 선이 있는 입력칸처럼 막대 끝이 선에 바로 닿는 곳
+  scrollbarInset?: ScrollbarInset;
   // 스크롤 영역의 이름. 주면 스크롤되는 상자가 이름 있는 영역(region)이 되어 보조기기에서 찾을 수 있다.
   // 키보드 포커스(tabIndex)는 Base UI가 내용이 넘칠 때 스스로 준다.
   label?: string;
@@ -37,7 +39,7 @@ const Scrollbar = ({
   inset,
 }: {
   orientation: 'vertical' | 'horizontal';
-  inset: 'inner' | 'panel';
+  inset: ScrollbarInset;
 }) => (
   <BaseScrollArea.Scrollbar
     orientation={orientation}
@@ -45,6 +47,7 @@ const Scrollbar = ({
       'flex rounded-xs bg-line',
       orientation === 'vertical' && 'w-1 justify-center',
       orientation === 'vertical' && (inset === 'panel' ? 'me-3' : 'me-1'),
+      orientation === 'vertical' && inset === 'field' && 'my-1',
       orientation === 'horizontal' && 'mb-1 h-1 flex-col justify-center',
     )}
   >

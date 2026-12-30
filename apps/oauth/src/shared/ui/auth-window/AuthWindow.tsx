@@ -2,7 +2,7 @@ import { cn } from '@datagsm/core/shared/lib';
 import { Brand } from '@datagsm/core/shared/ui/brand';
 import type { ComponentProps, ReactNode } from 'react';
 
-// 인증 창 한 장의 면(글래스, 528px, 안쪽 24, 덩어리 간격 16)이다. 창 옆에 띄우는 보조 창(개인정보 처리방침)도 이 면을 쓴다.
+// 인증 창 한 장의 면(글래스, 528px, 안쪽 24, 덩어리 간격 16)이다. 창 옆에 띄우는 보조 창(회원가입 약관·동의서)도 이 면을 쓴다.
 // 글래스는 Figma 효과 스타일 WF/Glass를 같은 이름의 토큰 backdrop-blur-glass(--blur-glass)로 옮겼다. Figma GLASS는 굴절이 들어간 효과라 CSS 블러로는 비슷하게만 보인다.
 export const AuthPanel = ({ className, ...props }: ComponentProps<'section'>) => (
   <section
