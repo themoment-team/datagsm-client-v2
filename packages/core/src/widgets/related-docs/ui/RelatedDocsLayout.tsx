@@ -11,6 +11,7 @@ import {
 
 import type { DocPath } from '@datagsm/core/entities/doc';
 import { cn } from '@datagsm/core/shared/lib';
+import { useHelpCollapsed } from '@datagsm/core/shared/ui/help-panel';
 import { PanelLayout } from '@datagsm/core/shared/ui/panel-layout';
 
 import {
@@ -44,7 +45,7 @@ interface RelatedDocsLayoutProps {
 const KEYBOARD_STEP = 16;
 
 // 관련 문서 칸이 있는 기능 화면의 본문이다. 칸 구성, 관련 문서 칸 접기·펼치기, 폭 조절을 한곳에서 맡는다.
-// 접힘 여부는 저장하지 않아 화면을 옮기거나 새로고침하면 펼쳐진다(이슈 #54). 폭은 구성마다 쿠키에 저장한다
+// 접힘 여부는 저장하지 않는다(이슈 #54). 1440보다 좁은 화면은 접힌 채로 시작한다(useHelpCollapsed). 폭은 구성마다 쿠키에 저장한다
 // (model/relatedDocsWidth, 사용자 요청). 첫 화면에 저장한 폭을 쓰려면 앱 레이아웃에 RelatedDocsWidthScript가 있어야 한다.
 // 폭 조절은 Figma에 없고 사용자 요청으로 더했다. 관련 문서 칸 오른쪽 경계(폭 8의 손잡이)를 끌거나,
 // 손잡이에 포커스를 두고 ←·→(16씩)·Home(최소)·End(최대)로 바꾼다. 두 번 누르면 Figma 기본 폭으로 돌아간다.
@@ -57,7 +58,7 @@ export const RelatedDocsLayout = ({
   children,
   className,
 }: RelatedDocsLayoutProps) => {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useHelpCollapsed();
   // 조절한 폭은 쿠키처럼 칸 구성마다 따로 둔다. 화면 안에서 구성이 바뀌어도(빈 목록 half → triple) 섞이지 않게 한다.
   const [widths, setWidths] = useState<Partial<Record<RelatedDocsLayoutKind, number>>>({});
   const width = widths[layout] ?? null;
@@ -137,7 +138,7 @@ export const RelatedDocsLayout = ({
   return (
     <PanelLayout
       ref={layoutRef}
-      layout={layout}
+      layout={collapsed ? `${layout}-collapsed` : layout}
       style={{ gridTemplateColumns: getRelatedDocsColumns(layout, { collapsed, width }) }}
       className={cn(
         resizing && 'cursor-col-resize transition-none select-none [&_*]:cursor-col-resize',
@@ -167,7 +168,8 @@ export const RelatedDocsLayout = ({
             onPointerCancel={endResize}
             onDoubleClick={resetWidth}
             onKeyDown={resizeWithKeyboard}
-            className="group absolute inset-y-0 -right-1 z-10 flex w-2 cursor-col-resize touch-none justify-center"
+            // 1440보다 좁은 화면은 하이드레이션 전에 칸이 접혀 보이므로(HelpPanel) 손잡이도 함께 숨긴다.
+            className="group absolute inset-y-0 -right-1 z-10 flex w-2 cursor-col-resize touch-none justify-center max-[1439.98px]:in-has-[[data-help-prerendered]]:hidden"
           >
             <span
               className={cn(
