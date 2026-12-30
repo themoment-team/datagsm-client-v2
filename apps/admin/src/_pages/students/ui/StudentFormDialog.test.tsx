@@ -70,7 +70,13 @@ const onClose = vi.fn();
 const onCreated = vi.fn();
 const onSaved = vi.fn();
 
+// 저장 직전에 다시 받는 학생. 따로 정하지 않으면 창을 연 학생과 같다.
+let latest: Student | undefined;
+const getStudents = vi.fn();
+const getClubs = vi.fn();
+
 const renderDialog = (editing?: Student) => {
+  latest ??= editing;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const invalidate = vi.spyOn(client, 'invalidateQueries');
 
@@ -103,7 +109,14 @@ const fillRequired = () => {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  get.mockResolvedValue(ok({ totalPages: 1, totalElements: clubs.length, clubs }));
+  latest = undefined;
+  getClubs.mockResolvedValue(ok({ totalPages: 1, totalElements: clubs.length, clubs }));
+  getStudents.mockImplementation(() =>
+    Promise.resolve(ok({ totalPages: 1, totalElements: 1, students: latest ? [latest] : [] })),
+  );
+  get.mockImplementation((url: string, config: unknown) =>
+    url === '/v1/students' ? getStudents(config) : getClubs(),
+  );
   post.mockResolvedValue(ok(student));
   put.mockResolvedValue(ok(student));
   patch.mockResolvedValue(undefined);
@@ -183,8 +196,60 @@ it('재학생 수정은 PUT만 보내고 폐지된 동아리와 화면에 없는
   expect(patch).not.toHaveBeenCalled();
 });
 
+it('창을 연 뒤 바뀐 값은 남기고 고친 칸만 덮어쓴다', async () => {
+  latest = { ...student, githubId: 'new-id', specialty: '인프라', autonomousClub: null };
+  renderDialog(student);
+  await waitForClubs();
+  change('기숙사 호실', '401');
+  click('저장');
+
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(getStudents).toHaveBeenCalledWith({
+    params: expect.objectContaining({
+      studentId: 7,
+      includeGraduates: true,
+      includeWithdrawn: true,
+    }),
+  });
+  expect(put.mock.lastCall?.[1]).toMatchObject({
+    dormitoryRoomNumber: 401,
+    majorClubId: 9,
+    autonomousClubId: null,
+    specialty: '인프라',
+    githubId: 'new-id',
+  });
+});
+
+it.each([
+  ['학번이 지워졌으면', { ...student, studentNumber: null }],
+  ['졸업했으면', graduate],
+])('창을 연 뒤 %s 보내지 않고 알린다', async (_case, changed) => {
+  latest = changed;
+  renderDialog(student);
+  change('기숙사 호실', '401');
+  click('저장');
+
+  expect(await screen.findByText(/^그 사이 학생 정보가 바뀌어/)).toBeInTheDocument();
+  expect(put).not.toHaveBeenCalled();
+  expect(patch).not.toHaveBeenCalled();
+  expect(onSaved).not.toHaveBeenCalled();
+});
+
+it('저장 직전 조회에 실패하면 구분도 바꾸지 않고 멈춘다', async () => {
+  getStudents.mockRejectedValueOnce(serverError);
+  renderDialog(graduate);
+  change('구분', 'GENERAL_STUDENT');
+  change('학번', '3101');
+  click('저장');
+
+  expect(await screen.findByText(/^학생 정보를 저장하지 못했습니다/)).toBeInTheDocument();
+  expect(screen.queryByText(PARTLY_SAVED)).not.toBeInTheDocument();
+  expect(patch).not.toHaveBeenCalled();
+  expect(put).not.toHaveBeenCalled();
+});
+
 it('동아리를 불러오지 못하면 칸을 막고, 저장해도 지금 동아리를 남긴다', async () => {
-  get.mockRejectedValue(serverError);
+  getClubs.mockRejectedValue(serverError);
   renderDialog(student);
   expect(await screen.findByRole('button', { name: '다시 시도' })).toBeInTheDocument();
   expect(screen.getByLabelText('자율동아리')).toBeDisabled();
@@ -286,7 +351,8 @@ it('이미 쓰는 학번으로 되돌리면 구분만 바뀌었다고 알리고,
   unmount();
 
   // 목록을 다시 받으면 학번이 없는 재학생으로 온다.
-  renderDialog({ ...graduate, role: 'GENERAL_STUDENT' });
+  latest = { ...graduate, role: 'GENERAL_STUDENT' };
+  renderDialog(latest);
   expect(screen.queryByText(PARTLY_SAVED)).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
   change('학번', '3102');

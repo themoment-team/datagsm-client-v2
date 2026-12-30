@@ -167,12 +167,27 @@ export const toCreateStudentRequest = ({
   dormitoryRoomNumber: dormitoryRoom,
 });
 
-// 서버 PUT은 빠진 선택 값을 지운다. 화면에 없는 전공과 GitHub 아이디는 기존 값을 그대로 보낸다.
+// 서버 PUT은 모든 값을 바꾸고 빠진 선택 값을 지운다. 창을 연 뒤 바뀐 값을 되돌리지 않게, 저장 직전에 받은 학생(latest)에
+// 고친 칸만 덮어쓴다. 화면에 없는 전공과 GitHub 아이디도 latest의 값을 보낸다.
+// 그 사이 졸업·자퇴하거나 학번이 지워져 고친 칸만으로는 재학생으로 저장할 수 없으면 null을 준다.
 export const toUpdateStudentRequest = (
-  student: Student,
-  values: StudentFormValues,
-): UpdateStudentRequest => ({
-  ...toCreateStudentRequest(values),
-  specialty: student.specialty,
-  githubId: student.githubId,
-});
+  latest: Student,
+  input: StudentFormInput,
+  dirtyFields: Partial<Record<keyof StudentFormInput, boolean>>,
+): UpdateStudentRequest | null => {
+  const changed = Object.fromEntries(
+    Object.entries(input).filter(([field]) => dirtyFields[field as keyof StudentFormInput]),
+  );
+  const { data: values } = StudentFormSchema.safeParse({
+    ...toStudentFormInput(latest),
+    ...changed,
+  });
+
+  return values
+    ? {
+        ...toCreateStudentRequest(values),
+        specialty: latest.specialty,
+        githubId: latest.githubId,
+      }
+    : null;
+};

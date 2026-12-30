@@ -84,7 +84,7 @@ it('학과는 학번의 반으로 정하고 학번이 틀리면 비운다', () =
   expect(getMajorByStudentNumber('130')).toBeNull();
 });
 
-it('수정 요청에는 화면에 없는 전공과 GitHub 아이디를 기존 값으로 싣는다', () => {
+it('수정 요청은 최신 학생에 고친 칸만 덮어쓰고, 재학생으로 저장할 수 없으면 null이다', () => {
   const student: Student = {
     id: 7,
     name: '김유찬',
@@ -104,16 +104,33 @@ it('수정 요청에는 화면에 없는 전공과 GitHub 아이디를 기존 �
     githubId: 'octocat',
     githubUrl: null,
   };
-  const values = StudentFormSchema.parse(toStudentFormInput(student));
+  const edited = { ...toStudentFormInput(student), dormitoryRoom: '401' };
+  const latest: Student = {
+    ...student,
+    number: 8,
+    studentNumber: 2108,
+    majorClub: null,
+    specialty: '인프라',
+    githubId: 'new-id',
+  };
 
-  expect(toUpdateStudentRequest(student, values)).toMatchObject({
+  expect(toUpdateStudentRequest(latest, edited, { dormitoryRoom: true })).toMatchObject({
+    name: '김유찬',
     grade: 2,
     classNum: 1,
-    number: 7,
-    dormitoryRoomNumber: 315,
-    majorClubId: 1,
-    autonomousClubId: null,
-    specialty: '백엔드',
-    githubId: 'octocat',
+    number: 8,
+    dormitoryRoomNumber: 401,
+    majorClubId: null,
+    specialty: '인프라',
+    githubId: 'new-id',
   });
+
+  const reset: Student = { ...latest, studentNumber: null };
+  expect(toUpdateStudentRequest(reset, edited, { dormitoryRoom: true })).toBeNull();
+  expect(
+    toUpdateStudentRequest(reset, edited, { dormitoryRoom: true, studentNumber: true }),
+  ).toMatchObject({ number: 7 });
+  expect(
+    toUpdateStudentRequest({ ...latest, role: 'GRADUATE' }, edited, { dormitoryRoom: true }),
+  ).toBeNull();
 });

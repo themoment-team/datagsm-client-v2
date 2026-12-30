@@ -23,7 +23,7 @@ import {
 } from '@/entities/student';
 
 import { useCreateStudent } from '../api/useCreateStudent';
-import { useUpdateStudent } from '../api/useUpdateStudent';
+import { StudentChangedError, useUpdateStudent } from '../api/useUpdateStudent';
 import {
   EMPTY_STUDENT_FORM,
   ENROLLED_STUDENT_ROLES,
@@ -34,7 +34,6 @@ import {
   type StudentFormValues,
   toCreateStudentRequest,
   toStudentFormInput,
-  toUpdateStudentRequest,
 } from '../model/studentFormSchema';
 import { StudentFormClubFields } from './StudentFormClubFields';
 
@@ -77,10 +76,11 @@ export const StudentFormDialog = ({
   const {
     register,
     control,
+    getValues,
     handleSubmit,
     setError,
     clearErrors,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, dirtyFields },
   } = useForm({
     resolver: zodResolver(StudentFormSchema),
     defaultValues: student ? toStudentFormInput(student) : EMPTY_STUDENT_FORM,
@@ -107,6 +107,12 @@ export const StudentFormDialog = ({
   };
 
   const handleError = (error: unknown, fallback: string) => {
+    if (error instanceof StudentChangedError) {
+      setError('root.server', {
+        message: '그 사이 학생 정보가 바뀌어 저장하지 못했습니다. 창을 닫고 다시 열어 확인하세요.',
+      });
+      return;
+    }
     if (!(error instanceof ApiError)) throw error;
 
     const field = getConflictField(error);
@@ -152,7 +158,7 @@ export const StudentFormDialog = ({
     }
 
     try {
-      await update.mutateAsync(toUpdateStudentRequest(student, values));
+      await update.mutateAsync({ input: getValues(), dirtyFields });
       onSaved();
     } catch (error) {
       handleError(error, '학생 정보를 저장하지 못했습니다');
