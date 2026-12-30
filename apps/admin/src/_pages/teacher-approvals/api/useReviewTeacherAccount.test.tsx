@@ -108,13 +108,13 @@ describe.each([
     },
   );
 
-  it('서버 오류(500)면 목록을 그대로 두고 다시 받지 않는다', async () => {
-    const error = apiError(500);
+  it.each([500, 0])('그 밖의 실패(%i)면 신청을 목록에 둔 채 다시 받게 한다', async (status) => {
+    const error = apiError(status);
     request.mockRejectedValue(error);
 
     await expect(review(decision)).resolves.toEqual({
       error,
-      listInvalidated: false,
+      listInvalidated: true,
       myInvalidated: false,
       list: accountList,
       pendingList: accountList,

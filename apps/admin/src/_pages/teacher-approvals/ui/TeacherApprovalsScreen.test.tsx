@@ -217,7 +217,7 @@ it.each([
   { action: '승인', request: patch, status: 409 },
   { action: '거절', request: del, status: 404 },
 ] as const)(
-  '다른 관리자가 먼저 처리한 신청($action, $status)이면 알리고 목록을 다시 받는다',
+  '이미 처리된 신청($action, $status)이면 알리고 목록을 다시 받는다',
   async ({ action, request, status }) => {
     request.mockImplementation(async () => {
       remove(first.id);
@@ -229,9 +229,7 @@ it.each([
     fireEvent.click(within(dialog).getByRole('button', { name: action }));
 
     await waitForDialogToClose();
-    expect(toast.error.mock.calls.map(([message]) => message)).toEqual([
-      '다른 관리자가 먼저 처리한 요청입니다',
-    ]);
+    expect(toast.error.mock.calls.map(([message]) => message)).toEqual(['이미 처리된 요청입니다']);
     expect(toast).not.toHaveBeenCalled();
     expect(await findDetail('라마바')).toBeInTheDocument();
     expect(queryRowButton(first)).not.toBeInTheDocument();
@@ -274,7 +272,7 @@ it.each([
 
 it.each([
   { result: '승인한', error: null },
-  { result: '다른 관리자가 먼저 처리한', error: apiError(409) },
+  { result: '이미 처리된', error: apiError(409) },
 ])('$result 신청은 목록을 다시 받지 못해도 목록에서 빠진다', async ({ error }) => {
   patch.mockImplementation(async () => {
     get.mockRejectedValue(apiError(500));
@@ -287,6 +285,39 @@ it.each([
 
   await waitForDialogToClose();
   expect(get).toHaveBeenCalledTimes(2);
+  expect(await findDetail('라마바')).toBeInTheDocument();
+  expect(queryRowButton(first)).not.toBeInTheDocument();
+});
+
+it('처리가 끝나면 목록을 다시 받는 동안 기다리지 않고 창을 닫는다', async () => {
+  patch.mockImplementation(async () => {
+    get.mockReturnValue(new Promise(() => {}));
+  });
+  renderScreen();
+  const dialog = await openConfirm('가나다', '승인');
+
+  fireEvent.click(within(dialog).getByRole('button', { name: '승인' }));
+
+  await waitForDialogToClose();
+  expect(get).toHaveBeenCalledTimes(2);
+  expect(toast).toHaveBeenCalledExactlyOnceWith('선생님 역할을 승인했습니다');
+  expect(await findDetail('라마바')).toBeInTheDocument();
+});
+
+it('서버가 처리했는데 응답만 끊기면 실패로 알리고 목록을 다시 받아 처리된 신청을 뺀다', async () => {
+  patch.mockImplementation(async () => {
+    remove(first.id);
+    throw new ApiError({ status: 0, code: 'ECONNABORTED', message: 'timeout' });
+  });
+  renderScreen();
+  const dialog = await openConfirm('가나다', '승인');
+
+  fireEvent.click(within(dialog).getByRole('button', { name: '승인' }));
+
+  await waitForDialogToClose();
+  expect(toast.error.mock.calls.map(([message]) => message)).toEqual([
+    '요청을 처리하지 못했습니다',
+  ]);
   expect(await findDetail('라마바')).toBeInTheDocument();
   expect(queryRowButton(first)).not.toBeInTheDocument();
 });

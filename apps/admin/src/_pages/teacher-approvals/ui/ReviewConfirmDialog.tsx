@@ -29,7 +29,7 @@ export const ReviewConfirmDialog = ({ account, decision, onClose }: ReviewConfir
       toast(isApprove ? '선생님 역할을 승인했습니다' : '요청을 거절했습니다');
     } catch (error) {
       if (isAlreadyReviewed(error)) {
-        toast.error('다른 관리자가 먼저 처리한 요청입니다');
+        toast.error('이미 처리된 요청입니다');
       } else if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
         toast.error(error.message);
       } else {
