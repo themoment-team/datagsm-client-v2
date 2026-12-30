@@ -195,7 +195,8 @@ export const StudentFormDialog = ({
         onCancel={() => setIsConfirming(false)}
       >
         <p className="text-body-16-regular text-foreground">
-          학과, 학번, 기숙사 호실, 전공동아리, 자율동아리가 지워집니다.
+          학과, 학번, 전공, 기숙사 호실, 전공동아리, 자율동아리가 지워집니다. 동아리 부장이면 부장
+          지정도 해제됩니다.
         </p>
         <Notice kind="warning">지워진 정보는 되돌릴 수 없습니다.</Notice>
         {serverErrorNotice}

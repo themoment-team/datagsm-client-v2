@@ -46,8 +46,8 @@ export const GraduateThirdGradeButton = () => {
         onCancel={() => setConfirmOpen(false)}
       >
         <p>
-          3학년 학생 전체의 재학 여부를 졸업으로 바꿉니다. 학번, 학과, 기숙사 호실, 동아리도
-          지워집니다.
+          3학년 학생 전체의 재학 여부를 졸업으로 바꿉니다. 학과, 학번, 전공, 기숙사 호실, 동아리도
+          지워지고 동아리 부장 지정도 해제됩니다.
         </p>
         <Notice kind="warning">졸업 처리는 되돌릴 수 없습니다.</Notice>
       </ConfirmDialog>

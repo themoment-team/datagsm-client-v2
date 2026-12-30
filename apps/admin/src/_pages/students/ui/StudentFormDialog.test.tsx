@@ -285,6 +285,7 @@ it('졸업생으로 바꾸면 확인을 받은 뒤 구분만 보낸다', async (
   click('저장');
 
   expect(screen.getByRole('alertdialog')).toHaveTextContent('김유찬 학생을 졸업생으로 바꿀까요?');
+  expect(screen.getByRole('alertdialog')).toHaveTextContent(/전공, .*동아리 부장이면 부장 지정도/);
   expect(patch).not.toHaveBeenCalled();
 
   click('이전');
