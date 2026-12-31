@@ -34,7 +34,7 @@ interface ApiKeyListPanelProps {
   isFailed: boolean;
   onRetry: () => void;
   selectedId: number | null;
-  onSelect: (apiKeyId: number) => void;
+  onSelect: (apiKey: ApiKey) => void;
 }
 
 // Figma "관리자 / API 키 관리"(1089:53033)의 목록 칸이다.
@@ -94,7 +94,7 @@ export const ApiKeyListPanel = ({
                 <button
                   type="button"
                   aria-pressed={isSelected}
-                  onClick={() => onSelect(apiKey.id)}
+                  onClick={() => onSelect(apiKey)}
                   className="max-w-full cursor-pointer truncate text-left align-middle after:absolute after:inset-0"
                 >
                   {getApiKeyName(apiKey)}

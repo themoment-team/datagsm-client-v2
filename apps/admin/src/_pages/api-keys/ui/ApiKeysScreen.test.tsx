@@ -1,9 +1,10 @@
 import { ApiError } from '@datagsm/core/shared/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
-import { formatLongDate } from '../lib/apiKeyDisplay';
+import { apiKeyQueries } from '../api/apiKeyQueries';
+import { formatLongDate, getApiKeyStatus } from '../lib/apiKeyDisplay';
 import type { ApiKey, ApiKeyListParams } from '../model/apiKey';
 import { ApiKeysScreen } from './ApiKeysScreen';
 
@@ -37,7 +38,7 @@ const apiError = (status: number) =>
 const respondList = async (_url: string, { params }: { params: ApiKeyListParams }) => {
   const { page, size, isExpired } = params;
   const matched = stored.filter(
-    ({ expiresInDays }) => isExpired === undefined || (expiresInDays === 0) === isExpired,
+    (apiKey) => isExpired === undefined || (getApiKeyStatus(apiKey) === 'expired') === isExpired,
   );
 
   return ok({
@@ -57,13 +58,15 @@ beforeEach(() => {
   get.mockImplementation(respondList);
 });
 
-const renderScreen = () => {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const createQueryClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const renderScreen = (queryClient = createQueryClient()) => {
   render(
     <QueryClientProvider client={queryClient}>
       <ApiKeysScreen />
     </QueryClientProvider>,
   );
+
+  return { refetchList: () => act(() => queryClient.invalidateQueries()) };
 };
 
 const findDetail = (name: string) => screen.findByRole('region', { name });
@@ -130,13 +133,78 @@ it('필터를 고르면 그 조건으로 다시 요청하고, 맞는 키가 없�
 
 it('새 필터의 목록을 받는 동안에는 이전 목록의 키를 처리할 수 없다', async () => {
   renderScreen();
-  const detail = await findDetail('급식 알리미 서버');
+  await findDetail('급식 알리미 서버');
 
   get.mockReturnValue(new Promise(() => {}));
   fireEvent.change(screen.getByLabelText('만료 여부'), { target: { value: 'true' } });
 
-  expect(within(detail).getByRole('button', { name: '삭제' })).toBeDisabled();
-  expect(within(detail).getByRole('button', { name: '기한 연장' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: '급식 알리미 서버' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '삭제' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '기한 연장' })).not.toBeInTheDocument();
+});
+
+it('고르지 않고 보던 첫 키도 목록 순서가 바뀌면 그대로 둔다', async () => {
+  const { refetchList } = renderScreen();
+  await findDetail('급식 알리미 서버');
+
+  stored = [createApiKey(9, '새 키', 30.5), ...stored];
+  await refetchList();
+
+  expect(await screen.findByRole('button', { name: '새 키' })).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: '급식 알리미 서버' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: '급식 알리미 서버' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+it('고른 키가 다음 쪽으로 밀려나도 그대로 두고, 연장하면 새 만료일을 보여 준다', async () => {
+  stored = Array.from({ length: 17 }, (_, index) => createApiKey(index + 1, `키 ${index + 1}`, 5));
+  const { refetchList } = renderScreen();
+  await select('키 17');
+
+  stored = [createApiKey(99, '새 키', 30.5), ...stored];
+  await refetchList();
+
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: '키 17' })).not.toBeInTheDocument(),
+  );
+  const detail = screen.getByRole('region', { name: '키 17' });
+
+  patch.mockResolvedValue(
+    ok({ ...createApiKey(17, '키 17', 30.5), expiresAt: '2099-08-19T09:00:00' }),
+  );
+  fireEvent.click(within(detail).getByRole('button', { name: '기한 연장' }));
+  const dialog = await screen.findByRole('dialog');
+  typeDays(dialog, '30');
+  clickIn(dialog, '연장');
+  await screen.findByText('만료 기한을 연장했습니다');
+  clickIn(screen.getByRole('dialog'), '확인');
+
+  expect(patch).toHaveBeenCalledWith('/v1/auth/api-keys/17/expiration', { days: 30 });
+  expect(within(await findDetail('키 17')).getByText('2099년 8월 19일')).toBeInTheDocument();
+});
+
+it('쪽을 넘기면 새 쪽의 첫 키를 보여 준다', async () => {
+  stored = Array.from({ length: 18 }, (_, index) => createApiKey(index + 1, `키 ${index + 1}`, 5));
+  renderScreen();
+  await select('키 2');
+
+  fireEvent.click(screen.getByRole('button', { name: '다음 쪽' }));
+
+  expect(await findDetail('키 18')).toBeInTheDocument();
+});
+
+it('한 줄짜리 빈 목록이 캐시에 있어도 높이를 재고 목록을 요청한다', async () => {
+  const queryClient = createQueryClient();
+  queryClient.setQueryData(apiKeyQueries.list({ page: 0, size: 1 }).queryKey, {
+    totalPages: 0,
+    totalElements: 0,
+    apiKeys: [],
+  });
+  renderScreen(queryClient);
+
+  expect(await findDetail('급식 알리미 서버')).toBeInTheDocument();
 });
 
 it('발급된 키가 없으면 빈 상태를 보여 준다', async () => {

@@ -32,10 +32,18 @@ const FORM_ID = 'extend-api-key-form';
 interface ExtendApiKeyDialogProps {
   apiKey: ApiKey;
   onClose: () => void;
+  onExtended: (extended: ApiKey) => void;
+  // 키가 서버에 더 없을 때 부른다. 창도 닫아야 한다.
+  onGone: () => void;
 }
 
 // Figma Flow 21: 연장 일수 입력(1089:64236, 입력 전 2521:49606) → 연장 완료(1089:64535).
-export const ExtendApiKeyDialog = ({ apiKey, onClose }: ExtendApiKeyDialogProps) => {
+export const ExtendApiKeyDialog = ({
+  apiKey,
+  onClose,
+  onExtended,
+  onGone,
+}: ExtendApiKeyDialogProps) => {
   const { mutateAsync } = useExtendApiKey(apiKey.id);
   const [newExpiresAt, setNewExpiresAt] = useState<string | null>(null);
   const {
@@ -60,11 +68,13 @@ export const ExtendApiKeyDialog = ({ apiKey, onClose }: ExtendApiKeyDialogProps)
 
   const onSubmit = async (values: ExtendApiKeyRequest) => {
     try {
-      setNewExpiresAt((await mutateAsync(values)).expiresAt);
+      const extended = await mutateAsync(values);
+      setNewExpiresAt(extended.expiresAt);
+      onExtended(extended);
     } catch (error) {
       toastApiError(error, '만료 기한을 연장하지 못했습니다');
       // 다시 시도할 수 있는 실패면 적은 일수를 잃지 않게 창을 열어 둔다.
-      if (isApiKeyGone(error)) onClose();
+      if (isApiKeyGone(error)) onGone();
     }
   };
 

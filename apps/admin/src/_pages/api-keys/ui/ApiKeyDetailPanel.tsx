@@ -16,11 +16,9 @@ const TITLE_ID = 'api-key-detail-title';
 const PANEL_CLASS = 'bg-glass-fill backdrop-blur-glass';
 
 interface ApiKeyDetailPanelProps {
-  // 보여 줄 키. 목록을 받기 전이거나 목록이 비었거나 불러오지 못하면 null이다.
+  // 보여 줄 키. 목록을 받는 중이거나 목록이 비었거나 불러오지 못하면 null이다.
   apiKey: ApiKey | null;
   isLoading: boolean;
-  // 다음 쪽이나 새 필터의 목록을 받는 동안, 보이는 이전 목록의 키를 처리하지 못하게 한다.
-  disabled: boolean;
   onExtend: (apiKey: ApiKey) => void;
   onDelete: (apiKey: ApiKey) => void;
 }
@@ -30,7 +28,6 @@ interface ApiKeyDetailPanelProps {
 export const ApiKeyDetailPanel = ({
   apiKey,
   isLoading,
-  disabled,
   onExtend,
   onDelete,
 }: ApiKeyDetailPanelProps) => {
@@ -69,11 +66,11 @@ export const ApiKeyDetailPanel = ({
       }
       footer={
         <div className="flex gap-2 [&>*]:flex-1">
-          <Button variant="secondary" disabled={disabled} onClick={() => onDelete(apiKey)}>
+          <Button variant="secondary" onClick={() => onDelete(apiKey)}>
             <TrashIcon />
             삭제
           </Button>
-          <Button disabled={disabled || isExtendBlocked} onClick={() => onExtend(apiKey)}>
+          <Button disabled={isExtendBlocked} onClick={() => onExtend(apiKey)}>
             기한 연장
           </Button>
         </div>
