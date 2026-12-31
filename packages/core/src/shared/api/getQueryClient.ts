@@ -7,6 +7,11 @@ const makeQueryClient = () =>
         staleTime: 60 * 1000,
         retry: 1,
       },
+      mutations: {
+        // 기본값('online')이면 오프라인일 때 실패하지 않고 멈췄다가 연결되면 뒤늦게 요청을 보낸다.
+        // 삭제 같은 요청이 사용자가 모르는 때에 실행되지 않게 바로 보내고 실패를 알린다.
+        networkMode: 'always',
+      },
     },
   });
 
