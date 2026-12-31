@@ -123,8 +123,9 @@ export const ListTable = ({
               {isLoading
                 ? Array.from({ length: size ?? FIGMA_ROWS }, (_, index) => (
                     <TableRow key={index}>
-                      {columns.map(({ label }) => (
-                        <TableCell key={label}>
+                      {columns.map(({ label, className }) => (
+                        // 화면 폭에 따라 열을 숨기는 className이 머리와 함께 듣게 한다.
+                        <TableCell key={label} className={className}>
                           <Skeleton className="h-4" />
                         </TableCell>
                       ))}

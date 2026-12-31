@@ -29,5 +29,8 @@ export const useListSelection = <T extends { id: number }>(
     },
   });
 
-  return { selected, getCheckboxProps };
+  // 고른 행을 보여 주는 칸에서 하나를 뺀다. 그 행이 지금 목록에 없어도 되고, 이전 목록이 보이는 동안에도 된다.
+  const deselect = (id: number) => setSelected((current) => current.filter((row) => row.id !== id));
+
+  return { selected, getCheckboxProps, deselect };
 };
