@@ -13,9 +13,22 @@ export const HELP_MAX_WIDTH = 4000;
 // 폭을 조절할 때 나머지 칸이 지키는 폭의 합. 칸마다 400이다.
 const REST_MIN_WIDTH: Record<RelatedDocsLayoutKind, number> = { triple: 800, half: 400 };
 
-// 관련 문서 칸을 이 폭까지 넓힐 수 있다. 화면이 좁아 최소 폭보다 작으면 최소 폭이고, HELP_MAX_WIDTH를 넘지 않는다.
+// DEFAULT_HELP_WIDTH를 본문 폭(px)으로 계산한 값이다.
+export const getHelpDefaultWidth = (layout: RelatedDocsLayoutKind, layoutWidth: number) =>
+  layout === 'triple' ? (layoutWidth * 544) / 1648 : layoutWidth / 2;
+
+// 관련 문서 칸을 이 폭까지 넓힐 수 있다. 나머지 칸 최소 폭을 뺀 폭이되 기본 폭보다 작아지지 않는다.
+// 1440 화면(본문 1168)의 triple은 1168 - 800 = 368이 기본 폭 386보다 좁다. 368로 줄이면 상세 칸이 Figma 비율보다 넓어져
+// 확인 창(AlertPanelPopup)과 폭이 어긋나므로 기본 폭까지는 허용한다. 최소 폭보다 작으면 최소 폭이고, HELP_MAX_WIDTH를 넘지 않는다.
 export const getHelpMaxWidth = (layout: RelatedDocsLayoutKind, layoutWidth: number) =>
-  Math.min(HELP_MAX_WIDTH, Math.max(HELP_MIN_WIDTH, layoutWidth - REST_MIN_WIDTH[layout]));
+  Math.min(
+    HELP_MAX_WIDTH,
+    Math.max(
+      HELP_MIN_WIDTH,
+      layoutWidth - REST_MIN_WIDTH[layout],
+      Math.round(getHelpDefaultWidth(layout, layoutWidth)),
+    ),
+  );
 
 export const clampHelpWidth = (layout: RelatedDocsLayoutKind, width: number, layoutWidth: number) =>
   Math.round(Math.min(Math.max(width, HELP_MIN_WIDTH), getHelpMaxWidth(layout, layoutWidth)));
@@ -29,10 +42,6 @@ const DEFAULT_HELP_WIDTH: Record<RelatedDocsLayoutKind, string> = {
   half: '50%',
 };
 
-// DEFAULT_HELP_WIDTH를 본문 폭(px)으로 계산한 값이다.
-export const getHelpDefaultWidth = (layout: RelatedDocsLayoutKind, layoutWidth: number) =>
-  layout === 'triple' ? (layoutWidth * 544) / 1648 : layoutWidth / 2;
-
 interface ColumnsState {
   collapsed: boolean;
   // 이번에 끌거나 키보드로 정한 관련 문서 칸 폭(px). null이면 저장한 폭(CSS 변수), 그것도 없으면 Figma 기본 폭(비율)이다.
@@ -42,7 +51,7 @@ interface ColumnsState {
 // grid-template-columns 값이다. 접기·펼치기와 폭 조절이 300ms 동안 이어서 바뀌도록 모든 칸을 길이·백분율(calc)로 적는다.
 // 브라우저는 fr과 px 사이를 이어 주지 못한다.
 // - 관련 문서 칸: 접히면 72. 펼치면 정한 폭 → 저장한 폭 → Figma 비율 순으로 쓰고, 화면이 줄어도 나머지 칸 최소 폭을
-//   넘지 않게 clamp로 막는다(범위는 getHelpMaxWidth와 같다). 지원하는 가장 좁은 본문(1264)에서도 Figma 비율은 clamp 범위 안이다.
+//   넘지 않게 clamp로 막는다(범위는 getHelpMaxWidth와 같다). 위쪽 한계는 Figma 비율보다 작아지지 않으므로 기본 폭은 줄지 않는다.
 // - triple의 나머지 두 칸: 펼침은 544 : 560, 접힘은 반씩 (Figma 970:25486, 788.5 / 787.5).
 // - half의 나머지 칸: 남은 폭 전부.
 export const getRelatedDocsColumns = (
@@ -55,7 +64,7 @@ export const getRelatedDocsColumns = (
       : `var(${getRelatedDocsWidthVariable(layout)}, ${DEFAULT_HELP_WIDTH[layout]})`;
   const help = collapsed
     ? `${HELP_COLLAPSED_WIDTH}px`
-    : `clamp(${HELP_MIN_WIDTH}px, ${preferred}, min(calc(100% - ${REST_MIN_WIDTH[layout]}px), ${HELP_MAX_WIDTH}px))`;
+    : `clamp(${HELP_MIN_WIDTH}px, ${preferred}, min(max(calc(100% - ${REST_MIN_WIDTH[layout]}px), ${DEFAULT_HELP_WIDTH[layout]}), ${HELP_MAX_WIDTH}px))`;
 
   if (layout === 'half') return `${help} calc(100% - ${help})`;
 

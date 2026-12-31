@@ -19,8 +19,23 @@ const resizeWindow = (width: number) => {
   act(() => resizeCallbacks.forEach((callback) => callback()));
 };
 
+// jsdom에는 matchMedia가 없다. 1440보다 좁은 화면인지는 setNarrow로 정한다.
+let narrow = false;
+const mediaCallbacks = new Set<() => void>();
+const setNarrow = (next: boolean) => {
+  narrow = next;
+  act(() => mediaCallbacks.forEach((callback) => callback()));
+};
+
 beforeEach(() => {
   layoutWidth = 1648;
+  narrow = false;
+  mediaCallbacks.clear();
+  vi.stubGlobal('matchMedia', () => ({
+    matches: narrow,
+    addEventListener: (_: string, callback: () => void) => mediaCallbacks.add(callback),
+    removeEventListener: (_: string, callback: () => void) => mediaCallbacks.delete(callback),
+  }));
   resizeCallbacks.length = 0;
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: HTMLElement,
@@ -73,6 +88,30 @@ it('3칸은 Figma 비율로 시작하고 접으면 72와 반씩으로 바뀌며 
   fireEvent.click(screen.getByRole('button', { name: '관련 문서 접기' }));
   expect(columnsOf(container)).toBe(columns('triple', { collapsed: true, width: null }));
   expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+});
+
+it('1440보다 좁은 화면은 관련 문서 칸을 접은 채로 시작하고, 넓어지면 펼친다', () => {
+  narrow = true;
+  const { container } = renderLayout('triple');
+  expect(screen.getByRole('button', { name: '관련 문서 펼치기' })).toBeInTheDocument();
+  expect(columnsOf(container)).toBe(columns('triple', { collapsed: true, width: null }));
+  expect(container.firstChild).toHaveAttribute('data-panel-layout', 'triple-collapsed');
+
+  setNarrow(false);
+  expect(columnsOf(container)).toBe(tripleDefault());
+  expect(container.firstChild).toHaveAttribute('data-panel-layout', 'triple');
+});
+
+it('사용자가 접거나 펼친 뒤에는 화면 폭이 바뀌어도 그 선택을 지킨다', () => {
+  narrow = true;
+  renderLayout('triple');
+
+  fireEvent.click(screen.getByRole('button', { name: '관련 문서 펼치기' }));
+  expect(screen.getByRole('button', { name: '관련 문서 접기' })).toBeInTheDocument();
+
+  setNarrow(false);
+  setNarrow(true);
+  expect(screen.getByRole('button', { name: '관련 문서 접기' })).toBeInTheDocument();
 });
 
 it('2등분은 반씩으로 시작하고 접으면 나머지 칸이 남은 폭을 모두 쓴다', () => {
