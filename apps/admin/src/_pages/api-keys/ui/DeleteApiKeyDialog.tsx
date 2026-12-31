@@ -4,10 +4,12 @@ import { ConfirmDialog } from '@datagsm/core/shared/ui/dialog';
 import { Notice } from '@datagsm/core/shared/ui/notice';
 import { toast } from '@datagsm/core/shared/ui/toast';
 
+import { toastApiError } from '@/shared/lib/toast-api-error';
+
 import { useDeleteApiKey } from '../api/useDeleteApiKey';
 import { getDialogName } from '../lib/apiKeyDisplay';
 import type { ApiKey } from '../model/apiKey';
-import { toastApiKeyFailure } from './toastApiKeyFailure';
+import { ApiKeyInfoTable } from './ApiKeyInfoTable';
 
 interface DeleteApiKeyDialogProps {
   apiKey: ApiKey;
@@ -23,7 +25,7 @@ export const DeleteApiKeyDialog = ({ apiKey, onClose }: DeleteApiKeyDialogProps)
       await mutateAsync();
       toast('API 키를 삭제했습니다');
     } catch (error) {
-      toastApiKeyFailure(error, 'API 키를 삭제하지 못했습니다');
+      toastApiError(error, 'API 키를 삭제하지 못했습니다');
     } finally {
       onClose();
     }
@@ -39,6 +41,7 @@ export const DeleteApiKeyDialog = ({ apiKey, onClose }: DeleteApiKeyDialogProps)
       onConfirm={() => void handleConfirm()}
       onCancel={onClose}
     >
+      <ApiKeyInfoTable apiKey={apiKey} />
       <p>이 키로 보내는 요청은 바로 막힙니다.</p>
       <Notice kind="warning">삭제된 API 키는 되돌릴 수 없습니다.</Notice>
     </ConfirmDialog>

@@ -4,20 +4,28 @@ import { useState } from 'react';
 
 import { Button } from '@datagsm/core/shared/ui/button';
 import { Dialog } from '@datagsm/core/shared/ui/dialog';
+import { Notice } from '@datagsm/core/shared/ui/notice';
 import { TextField } from '@datagsm/core/shared/ui/text-field';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 
+import { toastApiError } from '@/shared/lib/toast-api-error';
+
 import { isApiKeyGone } from '../api/apiKeyCache';
 import { useExtendApiKey } from '../api/useExtendApiKey';
-import { formatLongDate, getDialogName } from '../lib/apiKeyDisplay';
+import {
+  compareDate,
+  formatLongDate,
+  getDialogName,
+  getExtendedExpiresAt,
+} from '../lib/apiKeyDisplay';
 import type { ApiKey } from '../model/apiKey';
 import {
   EXTEND_DAYS_MESSAGE,
   type ExtendApiKeyRequest,
   ExtendApiKeySchema,
 } from '../model/extendApiKeySchema';
-import { toastApiKeyFailure } from './toastApiKeyFailure';
+import { ApiKeyInfoTable } from './ApiKeyInfoTable';
 
 const FORM_ID = 'extend-api-key-form';
 
@@ -40,6 +48,11 @@ export const ExtendApiKeyDialog = ({ apiKey, onClose }: ExtendApiKeyDialogProps)
     defaultValues: { days: '' },
   });
   const days = useWatch({ control, name: 'days' });
+  // 보낼 수 있는 일수를 적었을 때만 새 만료일을 미리 계산한다.
+  const validDays = ExtendApiKeySchema.safeParse({ days }).data?.days;
+  const expectedExpiresAt = validDays === undefined ? null : getExtendedExpiresAt(validDays);
+  const isShortened =
+    expectedExpiresAt !== null && compareDate(expectedExpiresAt, apiKey.expiresAt) < 0;
 
   const close = () => {
     if (!isSubmitting) onClose();
@@ -49,7 +62,7 @@ export const ExtendApiKeyDialog = ({ apiKey, onClose }: ExtendApiKeyDialogProps)
     try {
       setNewExpiresAt((await mutateAsync(values)).expiresAt);
     } catch (error) {
-      toastApiKeyFailure(error, '만료 기한을 연장하지 못했습니다');
+      toastApiError(error, '만료 기한을 연장하지 못했습니다');
       // 다시 시도할 수 있는 실패면 적은 일수를 잃지 않게 창을 열어 둔다.
       if (isApiKeyGone(error)) onClose();
     }
@@ -62,7 +75,11 @@ export const ExtendApiKeyDialog = ({ apiKey, onClose }: ExtendApiKeyDialogProps)
         key="extended"
         open
         onClose={onClose}
-        title="만료 기한을 연장했습니다"
+        title={
+          compareDate(newExpiresAt, apiKey.expiresAt) > 0
+            ? '만료 기한을 연장했습니다'
+            : '만료일을 변경했습니다'
+        }
         step="2 / 2"
         actions={<Button onClick={onClose}>확인</Button>}
       >
@@ -89,8 +106,8 @@ export const ExtendApiKeyDialog = ({ apiKey, onClose }: ExtendApiKeyDialogProps)
         </>
       }
     >
+      <ApiKeyInfoTable apiKey={apiKey} />
       <form id={FORM_ID} noValidate onSubmit={(event) => void handleSubmit(onSubmit)(event)}>
-        {/* 서버는 원래 만료일에 더하지 않고 오늘부터 센다. 남은 기간보다 짧게 적으면 만료일이 앞당겨지므로 알린다. */}
         <TextField
           label="연장 일수"
           inputMode="numeric"
@@ -101,6 +118,12 @@ export const ExtendApiKeyDialog = ({ apiKey, onClose }: ExtendApiKeyDialogProps)
           {...register('days')}
         />
       </form>
+      {/* 서버는 원래 만료일에 더하지 않고 오늘부터 센다. 남은 기간보다 짧게 적으면 만료일이 앞당겨지므로 미리 알린다. */}
+      {isShortened && (
+        <Notice kind="warning" role="status">
+          만료일이 {formatLongDate(expectedExpiresAt)}로 앞당겨집니다.
+        </Notice>
+      )}
     </Dialog>
   );
 };

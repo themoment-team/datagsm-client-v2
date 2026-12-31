@@ -2,20 +2,14 @@ import { Badge } from '@datagsm/core/shared/ui/badge';
 import { Button } from '@datagsm/core/shared/ui/button';
 import { EmptyState } from '@datagsm/core/shared/ui/empty-state';
 import { TrashIcon } from '@datagsm/core/shared/ui/icon';
+import { Notice } from '@datagsm/core/shared/ui/notice';
 import { Panel, PanelTitle } from '@datagsm/core/shared/ui/panel-layout';
 import { ScrollArea } from '@datagsm/core/shared/ui/scroll-area';
 import { Skeleton } from '@datagsm/core/shared/ui/skeleton';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeaderCell,
-  TableRow,
-} from '@datagsm/core/shared/ui/table';
 
-import { formatLongDate, getApiKeyName } from '../lib/apiKeyDisplay';
+import { getApiKeyName, isRenewalPeriodOver, RENEWAL_PERIOD_DAYS } from '../lib/apiKeyDisplay';
 import type { ApiKey } from '../model/apiKey';
+import { ApiKeyInfoTable } from './ApiKeyInfoTable';
 import { ApiKeyStatusBadge } from './ApiKeyStatusBadge';
 
 const TITLE_ID = 'api-key-detail-title';
@@ -59,6 +53,7 @@ export const ApiKeyDetailPanel = ({
   }
 
   const name = getApiKeyName(apiKey);
+  const isExtendBlocked = isRenewalPeriodOver(apiKey);
 
   return (
     <Panel
@@ -78,35 +73,19 @@ export const ApiKeyDetailPanel = ({
             <TrashIcon />
             삭제
           </Button>
-          <Button disabled={disabled} onClick={() => onExtend(apiKey)}>
+          <Button disabled={disabled || isExtendBlocked} onClick={() => onExtend(apiKey)}>
             기한 연장
           </Button>
         </div>
       }
     >
       <div className="flex flex-col gap-6">
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell className="w-35">항목</TableHeaderCell>
-              <TableHeaderCell>내용</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            <TableRow>
-              <TableCell className="text-foreground-muted">ID</TableCell>
-              <TableCell>{apiKey.id}</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="text-foreground-muted">API 키</TableCell>
-              <TableCell className="font-mono text-code-12">{apiKey.apiKey}</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableCell className="text-foreground-muted">만료일</TableCell>
-              <TableCell>{formatLongDate(apiKey.expiresAt)}</TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
+        <ApiKeyInfoTable apiKey={apiKey} />
+        {isExtendBlocked && (
+          <Notice>
+            갱신 기간(만료 뒤 {RENEWAL_PERIOD_DAYS}일)이 지나 기한을 연장할 수 없습니다.
+          </Notice>
+        )}
         <section aria-labelledby="api-key-scopes-title" className="flex flex-col gap-2">
           <h3 id="api-key-scopes-title" className="text-heading-20 text-foreground">
             권한 범위

@@ -16,8 +16,9 @@ import { ApiKeyStatusBadge } from './ApiKeyStatusBadge';
 const TITLE_ID = 'api-keys-title';
 
 // Figma 폭(32·152·나머지·96·88)에 칸 여백(첫·끝 칸 20, 가운데 칸 16)을 더했다.
+// ID는 Figma의 32에 네 자리부터 잘려서, 다섯 자리까지 보이게 52로 넓혔다.
 const COLUMNS = [
-  { label: 'ID', className: 'w-13' },
+  { label: 'ID', className: 'w-18' },
   { label: '설명', className: 'w-42' },
   { label: 'API 키' },
   { label: '만료일', className: 'w-28' },

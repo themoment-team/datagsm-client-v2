@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
+import { formatLongDate } from '../lib/apiKeyDisplay';
 import type { ApiKey, ApiKeyListParams } from '../model/apiKey';
 import { ApiKeysScreen } from './ApiKeysScreen';
 
@@ -173,7 +174,8 @@ it('일수를 적어야 연장할 수 있고, 연장하면 목록과 상세의 �
   typeDays(dialog, '30');
   fireEvent.click(submit);
 
-  expect(await screen.findByText('새 만료일은 2099년 8월 19일입니다.')).toBeInTheDocument();
+  expect(await screen.findByText('만료 기한을 연장했습니다')).toBeInTheDocument();
+  expect(screen.getByText('새 만료일은 2099년 8월 19일입니다.')).toBeInTheDocument();
   expect(patch).toHaveBeenCalledWith('/v1/auth/api-keys/3/expiration', { days: 30 });
 
   clickIn(screen.getByRole('dialog'), '확인');
@@ -182,6 +184,51 @@ it('일수를 적어야 연장할 수 있고, 연장하면 목록과 상세의 �
   expect(within(detail).getByText('사용 중')).toBeInTheDocument();
   expect(screen.getByRole('cell', { name: '2099.08.19' })).toBeInTheDocument();
 });
+
+it('남은 기간보다 짧게 적으면 만료일이 앞당겨진다고 미리 알리고, 완료 창도 연장이라고 하지 않는다', async () => {
+  const changed = createApiKey(1, '급식 알리미 서버', 10);
+  patch.mockResolvedValue(ok(changed));
+  renderScreen();
+  const dialog = await openDialog('급식 알리미 서버', '기한 연장');
+
+  typeDays(dialog, '60');
+  expect(within(dialog).queryByRole('status')).not.toBeInTheDocument();
+  typeDays(dialog, '10');
+  expect(within(dialog).getByRole('status')).toHaveTextContent(
+    `만료일이 ${formatLongDate(changed.expiresAt)}로 앞당겨집니다.`,
+  );
+
+  clickIn(dialog, '연장');
+
+  expect(await screen.findByText('만료일을 변경했습니다')).toBeInTheDocument();
+  expect(screen.queryByText('만료 기한을 연장했습니다')).not.toBeInTheDocument();
+});
+
+it('갱신 기간이 지난 키는 연장할 수 없고 이유를 알린다', async () => {
+  stored = [createApiKey(4, '오래된 키', -16)];
+  renderScreen();
+
+  const detail = await findDetail('오래된 키');
+
+  expect(within(detail).getByRole('button', { name: '기한 연장' })).toBeDisabled();
+  expect(within(detail).getByRole('button', { name: '삭제' })).toBeEnabled();
+  expect(
+    within(detail).getByText('갱신 기간(만료 뒤 15일)이 지나 기한을 연장할 수 없습니다.'),
+  ).toBeInTheDocument();
+});
+
+it.each(['기한 연장', '삭제'] as const)(
+  '%s 창에서 ID와 키 값으로 어떤 키인지 확인할 수 있다',
+  async (action) => {
+    renderScreen();
+    const dialog = await openDialog('test', action);
+
+    expect(within(dialog).getByRole('cell', { name: '3' })).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('cell', { name: '7c2d9a43-****-****-****-********d1a2' }),
+    ).toBeInTheDocument();
+  },
+);
 
 it('범위를 벗어난 일수는 보내지 않고 칸 아래에 알린다', async () => {
   renderScreen();
