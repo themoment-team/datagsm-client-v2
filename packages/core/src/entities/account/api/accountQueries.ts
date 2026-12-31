@@ -1,7 +1,7 @@
 import type { ApiGet, ApiResponse } from '@datagsm/core/shared/api';
 import { queryOptions } from '@tanstack/react-query';
 
-import type { MyAccount } from '../model/account';
+import type { AccountList, AccountListParams, MyAccount } from '../model/account';
 import { ACCOUNT_URL } from './accountUrl';
 
 // core는 앱의 HTTP 메서드를 가져올 수 없으므로 get을 받는다. 브라우저에서는 앱의 @/shared/api,
@@ -16,5 +16,12 @@ export const accountQueries = {
         const { id, email, role } = (await get<ApiResponse<MyAccount>>(ACCOUNT_URL.my)).data;
         return { id, email, role };
       },
+    }),
+  lists: () => [...accountQueries.all(), 'list'] as const,
+  // 목록 응답에 상세 화면이 쓰는 값이 모두 있어 계정 하나를 따로 조회하지 않는다.
+  list: (get: ApiGet, params: AccountListParams) =>
+    queryOptions({
+      queryKey: [...accountQueries.lists(), params],
+      queryFn: async () => (await get<ApiResponse<AccountList>>(ACCOUNT_URL.list, { params })).data,
     }),
 };

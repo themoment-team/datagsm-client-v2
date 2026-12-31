@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from 'react';
 
+import { TEACHER_DEPARTMENTS } from '@datagsm/core/entities/account';
 import { formatRemainingTime } from '@datagsm/core/entities/auth-session';
 import { cn } from '@datagsm/core/shared/lib';
 import { Button } from '@datagsm/core/shared/ui/button';
@@ -26,7 +27,6 @@ import {
   SIGN_UP_DEFAULT_VALUES,
   type SignUpObjectType,
   STUDENT_SIGN_UP_SCHEMA,
-  TEACHER_DEPARTMENTS,
   TEACHER_SIGN_UP_SCHEMA,
   toCreateAccountRequest,
 } from '../model/signUpSchema';
